@@ -236,7 +236,7 @@ S.cur=hashProp();
 /* simple login for now: name + phone, kept on this device. Password / OTP comes later */
 try{S.login=JSON.parse(localStorage.getItem('proman_login')||'null')}catch(e){S.login=null}
 const phone10=p=>String(p||'').replace(/\D/g,'').slice(-10);
-const mine=p=>!p.by||(S.login&&p.by===S.login.phone);
+const mine=p=>!p.by||!S.login?.phone||p.by===S.login.phone;
 /* properties: real ones in lists/props; rooms saved before properties existed belong to "main", built from the old settings */
 function allProps(){const o={...S.props};
   if(!o.main){const s=S.settings;if(Object.values(S.rooms).some(r=>!r.propId)||s.name||s.ownerName)
@@ -259,6 +259,12 @@ const FB_CFG={apiKey:'AIzaSyATd9F50lAUA-RCVKzNyEEM1KDPSA-QLcc',authDomain:'listo
 const FBV='https://www.gstatic.com/firebasejs/12.19.0/';
 const LK='proman_local_v1';
 const clean=o=>JSON.parse(JSON.stringify(o));
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+/* password login (18 Dec 2026, owner): mobile number + password, kept in Firebase as 91XXXXXXXXXX@phone.proman.app.
+   Setting a password on a phone that already has data links that same account, so nothing moves; on any other phone
+   the same number and password open the same data, photos included. */
+const PDOM='phone.proman.app',pmail=ph=>'91'+ph+'@'+PDOM;
+const SUPPORT_WA='7012282360';
 const Store={mode:'loading',fb:null,uid:null,
   modeText(){return this.mode==='db'?T('✓ ഓൺലൈനിൽ സേവ് ആകുന്നു (ഈ ഫോണിന്റെ അക്കൗണ്ട്)','✓ Saved online (this phone’s account)')
     :this.mode==='local'?T('⚠ ഇന്റർനെറ്റ് ഇല്ല – ഈ ഫോണിൽ മാത്രം സേവ് ആകുന്നു','⚠ No internet – saved on this phone only'):T('ലോഡ് ചെയ്യുന്നു…','Loading…')},
@@ -274,20 +280,33 @@ const Store={mode:'loading',fb:null,uid:null,
       const app=Ap.getApps().find(a=>a.name==='proman')||Ap.initializeApp(FB_CFG,'proman'),auth=Au.getAuth(app);
       let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){db=F.getFirestore(app)}
       if(auth.authStateReady)await auth.authStateReady();
-      if(!auth.currentUser)await Au.signInAnonymously(auth);
+      // a phone that chose "without password" before (or was set up before passwords came) keeps its own account
+      if(!auth.currentUser&&S.login&&lsGet('proman_pw')!=='1')await Au.signInAnonymously(auth);
       clearTimeout(timer);
-      const wasLocal=this.mode==='local',localData=wasLocal?{rooms:{...S.rooms},props:{...S.props}}:null;
-      this.fb={F,db,auth};this.uid=auth.currentUser.uid;this.mode='db';
-      let gR=false,gP=false;const ready=()=>{if(gR&&gP){S.ready=true;render()}};
-      F.onSnapshot(this.ref(),s=>{const v=s.data()||{};S.settings={...S.settings,...(v.settings||{})};if(S.settings.lang&&S.settings.lang!==LANG&&!setLang.touched)setLang(S.settings.lang,false);else if(S.ready)render()},e=>console.log(e));
-      F.onSnapshot(this.ref('props'),snap=>{const p={};snap.docs.forEach(d=>{p[d.id]={...d.data(),id:d.id}});S.props=p;gP=true;ready()},e=>{console.log(e);toast(T('ഡാറ്റ ലോഡ് ആയില്ല','Could not load data')+' ('+(e.code||'')+')');gP=true;ready()});
-      F.onSnapshot(this.ref('rooms'),snap=>{const r={};snap.docs.forEach(d=>{r[d.id]={...d.data(),id:d.id}});S.rooms=r;gR=true;ready()},e=>{console.log(e);gR=true;ready()});
-      if(S.login)this.saveProfile();
+      const wasLocal=this.mode==='local';let localData=wasLocal?{rooms:{...S.rooms},props:{...S.props}}:null;
+      if(!localData)try{const d=JSON.parse(localStorage.getItem(LK)||'null');if(d&&(Object.keys(d.rooms||{}).length||Object.keys(d.props||{}).length))localData={rooms:d.rooms||{},props:d.props||{}}}catch(e){}
+      this.fb={F,db,auth,Au};this.mode='db';
+      if(!auth.currentUser){S.login=null;S.ready=true;render();return}   // new phone: the login screen
+      const em=auth.currentUser.email||'';
+      if(!S.login)S.login=em.endsWith('@'+PDOM)?{name:'',phone:em.slice(2,12)}:{name:'',phone:''};   // signed in but the saved name was cleared
+      if(em.endsWith('@'+PDOM))lsSet('proman_pw','1');
+      this.attach();
       // anything saved on this phone while Firebase could not be reached goes online now
       if(localData){for(const p of Object.values(localData.props))this.saveProp(p);for(const r of Object.values(localData.rooms))this.saveRoom(r);try{localStorage.removeItem(LK)}catch(e){}}
     }catch(e){clearTimeout(timer);console.log(e);this.local()}
   },
-  saveProfile(){if(this.mode!=='db'||!S.login)return;const {F}=this.fb;this.w(F.setDoc(this.ref(),{profile:{name:S.login.name,phone:S.login.phone,at:Date.now()}},{merge:true}))},
+  unsub:[],
+  anon(){return !!this.fb?.auth.currentUser?.isAnonymous},
+  attach(){const {F,auth}=this.fb;this.detach();this.uid=auth.currentUser.uid;S.ready=false;
+    let gR=false,gP=false;const ready=()=>{if(gR&&gP){S.ready=true;render()}};
+    this.unsub.push(F.onSnapshot(this.ref(),s=>{const v=s.data()||{};S.settings={...S.settings,...(v.settings||{})};
+      if(v.profile&&S.login&&!S.login.name&&v.profile.name){S.login.name=v.profile.name;lsSet('proman_login',JSON.stringify(S.login))}
+      if(S.settings.lang&&S.settings.lang!==LANG&&!setLang.touched)setLang(S.settings.lang,false);else if(S.ready)render()},e=>console.log(e)));
+    this.unsub.push(F.onSnapshot(this.ref('props'),snap=>{const p={};snap.docs.forEach(d=>{p[d.id]={...d.data(),id:d.id}});S.props=p;gP=true;ready()},e=>{console.log(e);toast(T('ഡാറ്റ ലോഡ് ആയില്ല','Could not load data')+' ('+(e.code||'')+')');gP=true;ready()}));
+    this.unsub.push(F.onSnapshot(this.ref('rooms'),snap=>{const r={};snap.docs.forEach(d=>{r[d.id]={...d.data(),id:d.id}});S.rooms=r;gR=true;ready()},e=>{console.log(e);gR=true;ready()}));
+    if(S.login)this.saveProfile();render()},
+  detach(){this.unsub.forEach(f=>{try{f()}catch(e){}});this.unsub=[];S.rooms={};S.props={};for(const k in photoCache)delete photoCache[k]},
+  saveProfile(){if(this.mode!=='db'||!S.login||!this.uid)return;const {F}=this.fb,pr={phone:S.login.phone,at:Date.now()};if(S.login.name)pr.name=S.login.name;this.w(F.setDoc(this.ref(),{profile:pr},{merge:true}))},
   async saveRoom(r){r=clean(r);S.rooms[r.id]=r;if(this.mode==='db')this.w(this.fb.F.setDoc(this.ref('rooms',r.id),r));else this.persistLocal();render()},
   async delRoom(id){delete S.rooms[id];if(this.mode==='db')this.w(this.fb.F.deleteDoc(this.ref('rooms',id)));else this.persistLocal();render()},
   async saveProp(p){p=clean(p);S.props[p.id]=p;if(this.mode==='db')this.w(this.fb.F.setDoc(this.ref('props',p.id),p));else this.persistLocal();render()},
@@ -381,16 +400,23 @@ function draw(){
   $('#mlabel').textContent=mlabel(ym(now))+T(' · ഇന്ന് ',' · Today ')+fdate(iso(now));
   const m=$('#main');
   document.body.classList.toggle('login',!S.login);
+  if(!S.login&&Store.mode==='loading'){m.innerHTML=`<div class="none">${T('ലോഡ് ചെയ്യുന്നു…','Loading…')}</div>`;return}
   if(!S.login){$('#top').style.backgroundImage='';
-    m.innerHTML=`<form id="lf" class="lbox"><h2>${T('ലോഗിൻ','Log in')}</h2><p class="mut">${T('നിങ്ങളുടെ പേരും ഫോൺ നമ്പറും നൽകുക.','Enter your name and phone number.')}</p>
-      ${fld('l-name',T('പേര്','Name'),'','text','required autocomplete="name"')}${fld('l-phone',T('ഫോൺ നമ്പർ','Phone number'),'','tel','required inputmode="tel" autocomplete="tel"')}
-      <button class="pri" style="width:100%;margin-top:14px">${T('ലോഗിൻ ചെയ്യുക','Log in')}</button>
-      <p class="hint" style="margin-top:12px">${T('ഇപ്പോൾ പാസ്‌വേഡ് ഇല്ല — അത് പിന്നീട് ചേർക്കും.','No password yet — it will be added later.')}</p>
+    const lm=S.lmode||'in',cloud=Store.mode==='db',tab=(k,l)=>`<button type="button" class="chip" data-lmode="${k}" aria-pressed="${lm===k}">${l}</button>`;
+    m.innerHTML=`<form id="lf" class="lbox" data-mode="${cloud?lm:'local'}"><h2>${lm==='new'&&cloud?T('പുതിയ അക്കൗണ്ട്','New account'):T('ലോഗിൻ','Log in')}</h2>
+      ${cloud?`<div class="chips" style="margin:10px 0 4px">${tab('in',T('ലോഗിൻ','Log in'))}${tab('new',T('പുതിയ അക്കൗണ്ട്','New account'))}</div>`:`<p class="hint">${T('ഇന്റർനെറ്റ് ഇല്ല – ഈ ഫോണിൽ മാത്രം.','No internet – this phone only.')}</p>`}
+      ${lm==='new'||!cloud?fld('l-name',T('പേര്','Name'),'','text','required autocomplete="name"'):''}
+      ${fld('l-phone',T('മൊബൈൽ നമ്പർ','Mobile number'),'','tel','required inputmode="tel" autocomplete="username"')}
+      ${cloud?fld('l-pw',T('പാസ്‌വേഡ്','Password'),'','password',`required minlength="6" autocomplete="${lm==='new'?'new-password':'current-password'}"`):''}
+      ${cloud&&lm==='new'?fld('l-pw2',T('പാസ്‌വേഡ് വീണ്ടും','Password again'),'','password','required minlength="6" autocomplete="new-password"'):''}
+      <button class="pri" style="width:100%;margin-top:14px" id="l-go">${lm==='new'&&cloud?T('അക്കൗണ്ട് ഉണ്ടാക്കുക','Create account'):T('ലോഗിൻ ചെയ്യുക','Log in')}</button>
+      ${cloud?`<p class="hint" style="margin-top:12px">${lm==='new'?T('പാസ്‌വേഡ് കുറഞ്ഞത് 6 അക്ഷരം. ഏത് ഫോണിലും ഇതേ നമ്പറും പാസ്‌വേഡും നൽകിയാൽ നിങ്ങളുടെ ഡാറ്റ വരും.','Password: at least 6 characters. The same number and password open your data on any phone.')
+        :T('പാസ്‌വേഡ് മറന്നോ? ','Forgot password? ')+`<a href="https://wa.me/91${SUPPORT_WA}" target="_blank" rel="noopener">WhatsApp ${SUPPORT_WA}</a>`}</p>`:''}
       <p class="hint" style="text-align:center;margin-top:10px"><button type="button" class="ghost" id="lang2">${LANG==='en'?'മലയാളം':'English'}</button></p></form>`;return}
   if(!S.cur){
     $('#top').style.backgroundImage='';
     $('#bname').textContent=T('എന്റെ പ്രോപ്പർട്ടികൾ','My properties');
-    $('#pinfo').textContent=T('ലോഗിൻ: ','Logged in: ')+S.login.name+' · '+S.login.phone;
+    $('#pinfo').textContent=T('ലോഗിൻ: ','Logged in: ')+(S.login.name||'')+' · '+S.login.phone+(Store.anon()?T(' · പാസ്‌വേഡ് ഇല്ല',' · no password'):'');
     $('#open-set').style.display='';$('#open-set').textContent=T('ലോഗൗട്ട്','Log out');
     const props=Object.values(allProps()).filter(mine).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
     const vis=allProps(),all=Object.values(S.rooms).filter(r=>vis[r.propId||'main']&&mine(vis[r.propId||'main'])),t=sums(all,now);
@@ -398,8 +424,9 @@ function draw(){
     $('#s-rooms').textContent=props.length+' ('+all.length+')';
     $('#s-got').textContent=money(t.got);$('#s-pend').textContent=money(t.pend);$('#s-adv').textContent=money(t.adv);
     if(!S.ready){m.innerHTML=`<div class="none">${T('ലോഡ് ചെയ്യുന്നു…','Loading…')}</div>`;return}
-    if(!props.length){m.innerHTML=`<div class="empty"><h2>${T('ആദ്യത്തെ പ്രോപ്പർട്ടി ചേർക്കൂ','Add your first property')}</h2><p class="mut">${T('പ്രോപ്പർട്ടിയുടെ പേര്, ലൊക്കേഷൻ, ഫോട്ടോ എന്നിവ ചേർക്കുക. പിന്നെ അതിലെ റൂമുകളും വാടകക്കാരെയും ചേർക്കാം.','Add the property name, location and a photo. Then add its rooms and tenants.')}</p><div class="btns"><button class="pri" data-act="newp">${T('+ പ്രോപ്പർട്ടി ചേർക്കുക','+ Add property')}</button><button data-act="sample">${T('ഉദാഹരണ പ്രോപ്പർട്ടി കാണിക്കുക','Show a sample property')}</button><button data-act="imp">${T('പഴയ ProMan-ൽ നിന്ന് ഇമ്പോർട്ട്','Import from old ProMan')}</button></div></div>`;return}
-    m.innerHTML='<div class="pgrid">'+props.map(p=>{const rs=roomsOf(p.id),x=sums(rs,now);
+    if(!props.length){m.innerHTML=(Store.anon()?`<div class="box" style="max-width:560px;margin:14px auto 0"><b>${T('പാസ്‌വേഡ് ഇല്ല','No password')}</b> – ${T('ഡാറ്റ ഈ ഫോണിൽ മാത്രം.','data on this phone only.')} <button class="ghost" data-act="setpw">${T('പാസ്‌വേഡ് സെറ്റ് ചെയ്യുക','Set password')}</button></div>`:'')+`<div class="empty"><h2>${T('ആദ്യത്തെ പ്രോപ്പർട്ടി ചേർക്കൂ','Add your first property')}</h2><p class="mut">${T('പ്രോപ്പർട്ടിയുടെ പേര്, ലൊക്കേഷൻ, ഫോട്ടോ എന്നിവ ചേർക്കുക. പിന്നെ അതിലെ റൂമുകളും വാടകക്കാരെയും ചേർക്കാം.','Add the property name, location and a photo. Then add its rooms and tenants.')}</p><div class="btns"><button class="pri" data-act="newp">${T('+ പ്രോപ്പർട്ടി ചേർക്കുക','+ Add property')}</button><button data-act="sample">${T('ഉദാഹരണ പ്രോപ്പർട്ടി കാണിക്കുക','Show a sample property')}</button><button data-act="imp">${T('പഴയ ProMan-ൽ നിന്ന് ഇമ്പോർട്ട്','Import from old ProMan')}</button></div></div>`;return}
+    const nopw=Store.anon()?`<div class="box" style="max-width:1000px;margin:0 auto 14px;border-color:var(--acc)"><b>${T('⚠ ഡാറ്റ ഈ ഫോണിൽ മാത്രമാണ്.','⚠ Your data is on this phone only.')}</b> ${T('പാസ്‌വേഡ് സെറ്റ് ചെയ്താൽ മറ്റേത് ഫോണിലും കമ്പ്യൂട്ടറിലും ഫോട്ടോകളോടെ എല്ലാം കിട്ടും.','Set a password to open everything, photos included, on any phone or computer.')}<div class="acts"><button class="pri" data-act="setpw">${T('പാസ്‌വേഡ് സെറ്റ് ചെയ്യുക','Set password')}</button></div></div>`:'';
+    m.innerHTML=nopw+'<div class="pgrid">'+props.map(p=>{const rs=roomsOf(p.id),x=sums(rs,now);
       return `<button class="pcard" data-openp="${esc(p.id)}"><div class="cv">${p.photo?`<span data-cover="${esc(p.photo)}"></span>`:BLD_SVG}</div><div class="bd"><h3>${esc(p.name||DEF_NAME())}</h3><div class="loc">${esc(p.location||T('ലൊക്കേഷൻ ചേർത്തിട്ടില്ല','No location added'))}</div>
       <div class="nums"><span><b>${rs.length}${num(p.totalRooms)>rs.length?'/'+num(p.totalRooms):''}</b>${T('റൂമുകൾ','rooms')}</span><span><b>${x.occ}</b>${T('താമസമുള്ളത്','occupied')}</span><span class="due"><b>${money(x.pend)}</b>${T('കിട്ടാനുള്ളത്','pending')}</span></div></div></button>`}).join('')
       +`<button class="pcard add" data-act="newp">${T('+ പ്രോപ്പർട്ടി ചേർക്കുക','+ Add property')}</button></div>`
@@ -607,6 +634,39 @@ async function saveProp(){const g=i=>$('#'+i).value.trim(),name=g('s-name');if(!
   catch(e){console.log(e);toast(T('സേവ് ആയില്ല','Not saved'));b.disabled=false}}
 const propMapLink=p=>p.mapLink||(p.location?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((p.name?p.name+', ':'')+p.location):'');
 
+/* ---------- password ---------- */
+const authMsg=e=>({'auth/email-already-in-use':T('ഈ നമ്പറിന് ഇതിനകം പാസ്‌വേഡ് ഉണ്ട് – ലോഗിൻ ചെയ്യുക.','This number already has a password – log in.'),
+  'auth/credential-already-in-use':T('ഈ നമ്പറിന് ഇതിനകം പാസ്‌വേഡ് ഉണ്ട് – ലോഗിൻ ചെയ്യുക.','This number already has a password – log in.'),
+  'auth/invalid-credential':T('നമ്പറോ പാസ്‌വേഡോ തെറ്റാണ്.','Wrong number or password.'),'auth/wrong-password':T('നമ്പറോ പാസ്‌വേഡോ തെറ്റാണ്.','Wrong number or password.'),
+  'auth/user-not-found':T('ഈ നമ്പറിൽ അക്കൗണ്ട് ഇല്ല – “പുതിയ അക്കൗണ്ട്” തിരഞ്ഞെടുക്കുക.','No account with this number – choose “New account”.'),
+  'auth/weak-password':T('പാസ്‌വേഡ് കുറഞ്ഞത് 6 അക്ഷരം വേണം.','Password needs at least 6 characters.'),
+  'auth/too-many-requests':T('ഒരുപാട് ശ്രമങ്ങൾ. കുറച്ച് കഴിഞ്ഞ് ശ്രമിക്കുക.','Too many tries. Try again a little later.'),
+  'auth/network-request-failed':T('ഇന്റർനെറ്റ് ഇല്ല.','No internet.')}[e?.code]||(e?.message||String(e)));
+/** this account's rooms, properties and photos, to bring into another account */
+async function grabAll(){const {F}=Store.fb;let photos=[];try{photos=(await F.getDocs(Store.ref('photos'))).docs.map(d=>[d.id,d.data().img])}catch(e){}
+  return {props:Object.values(S.props),rooms:Object.values(S.rooms),photos}}
+async function putAll(d,phone){for(const [k,img] of d.photos)if(img)await Store.putPhoto(k,img);
+  for(const p of d.props)await Store.saveProp({...p,by:phone});for(const r of d.rooms)await Store.saveRoom(r)}
+async function passwordLogin(mode,phone,pw,name){
+  const {Au,auth}=Store.fb,email=pmail(phone),cur=auth.currentUser,carry=cur&&cur.isAnonymous&&(Object.keys(S.rooms).length||Object.keys(S.props).length);
+  if(mode==='new'&&cur&&cur.isAnonymous){
+    await Au.linkWithCredential(cur,Au.EmailAuthProvider.credential(email,pw));          // same account: the data stays where it is
+    for(const p of Object.values(S.props))if(p.by!==phone)Store.saveProp({...p,by:phone});
+  }else{
+    let d=null;if(carry&&mode==='in')d=await grabAll();
+    if(mode==='new')await Au.createUserWithEmailAndPassword(auth,email,pw);else await Au.signInWithEmailAndPassword(auth,email,pw);
+    S.login={name:name||'',phone};Store.attach();
+    if(d){await putAll(d,phone);toast(T('ഈ ഫോണിലെ ഡാറ്റയും ചേർത്തു','This phone’s data was added too'))}
+  }
+  S.login={name:name||S.login?.name||'',phone};lsSet('proman_login',JSON.stringify(S.login));lsSet('proman_pw','1');
+  if(!Store.uid||Store.uid!==auth.currentUser.uid)Store.attach();else Store.saveProfile();
+}
+function openSetPw(){openSheet(`<form id="spf"><div class="sh"><div><h2>${T('പാസ്‌വേഡ് സെറ്റ് ചെയ്യുക','Set password')}</h2><small>${T('ഇതിനകം ചേർത്ത ഡാറ്റ അതുപോലെ നിൽക്കും.','The data already here stays as it is.')}</small></div>${X()}</div>
+  <fieldset>${fld('sp-name',T('പേര്','Name'),S.login?.name||'','text','required autocomplete="name"')}${fld('sp-phone',T('മൊബൈൽ നമ്പർ','Mobile number'),S.login?.phone||'','tel','required inputmode="tel" autocomplete="username"')}
+   ${fld('sp-pw',T('പാസ്‌വേഡ് (കുറഞ്ഞത് 6 അക്ഷരം)','Password (at least 6 characters)'),'','password','required minlength="6" autocomplete="new-password"')}${fld('sp-pw2',T('പാസ്‌വേഡ് വീണ്ടും','Password again'),'','password','required minlength="6" autocomplete="new-password"')}
+   <p class="hint" style="margin:8px 0 0">${T('മറ്റൊരു ഫോണിൽ: ProMan തുറന്ന് ഇതേ നമ്പറും പാസ്‌വേഡും നൽകി ലോഗിൻ ചെയ്യുക.','On another phone: open ProMan and log in with this number and password.')}</p></fieldset>
+  <div class="bar"><button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri" id="sp-go">${T('സേവ്','Save')}</button></div></form>`,{kind:'setpw'})}
+
 /* ---------- import a backup (from the "Copy backup" button here or in the old ProMan at claude.ai). Photos are not in a backup. ---------- */
 function openImport(){openSheet(`<form id="imf"><div class="sh"><div><h2>${T('ബാക്കപ്പ് ഇമ്പോർട്ട്','Import backup')}</h2><small>${T('പഴയ ProMan-ലെ പ്രോപ്പർട്ടി → വിവരങ്ങൾ → “ബാക്കപ്പ് കോപ്പി ചെയ്യുക”, ഇവിടെ പേസ്റ്റ് ചെയ്യുക.','In the old ProMan: property → Details → “Copy backup”, then paste here.')}</small></div>${X()}</div>
   <fieldset><label for="im-t">${T('ബാക്കപ്പ്','Backup')}<textarea id="im-t" style="height:200px;font-family:monospace;font-size:13px"></textarea></label><p class="hint" style="margin:8px 0 0">${T('ഐഡി ഫോട്ടോകളും പ്രോപ്പർട്ടി ഫോട്ടോയും ബാക്കപ്പിൽ ഇല്ല – അവ വീണ്ടും ചേർക്കണം.','ID photos and the property photo are not in a backup – add them again.')}</p></fieldset>
@@ -638,6 +698,7 @@ document.addEventListener('click',async e=>{
   const sent=e.target.closest('[data-sent]');if(sent){const r=S.rooms[sent.dataset.sent];if(r){const c=structuredClone(r);c.lastReminder=iso(new Date());Store.saveRoom(c).catch(()=>{})}return}
   const v=e.target.closest('[data-view]');if(v){const img=photoCache[v.dataset.view]||F?.pending?.[v.dataset.view];if(img){$('#vimg').src=img;$('#viewer').classList.add('on')}return}
   if(e.target.id==='lang2'){setLang(LANG==='en'?'ml':'en');return}
+  const lmt=e.target.closest('[data-lmode]');if(lmt){S.lmode=lmt.dataset.lmode;render();return}
   const ch=e.target.closest('[data-f]');if(ch){S.filter=ch.dataset.f;render();return}
   const op=e.target.closest('[data-openp]');if(op){goProp(op.dataset.openp);return}
   const t=e.target.closest('[data-room]');if(t){openRoom(t.dataset.room);return}
@@ -648,6 +709,7 @@ document.addEventListener('click',async e=>{
   else if(act==='prop')openProp(id||S.cur);
   else if(act==='newp')openProp(null);
   else if(act==='imp')openImport();
+  else if(act==='setpw')openSetPw();
   else if(act==='expall'){const v=allProps(),ps=Object.values(v).filter(mine),ids=new Set(ps.map(p=>p.id));try{await navigator.clipboard.writeText(JSON.stringify({props:Object.fromEntries(ps.map(p=>[p.id,p])),rooms:Object.values(S.rooms).filter(r=>ids.has(r.propId||'main'))},null,1));toast(T('കോപ്പി ചെയ്തു','Copied'))}catch(err){toast(T('കോപ്പി ആയില്ല','Could not copy'))}}
   else if(act==='rmpph'){PF.photo='';drawPPhoto()}
   else if(act==='delp'){const p=allProps()[id],rs=roomsOf(id);if(!(await ask(T((p.name||'')+' പ്രോപ്പർട്ടിയും അതിലെ '+rs.length+' റൂമുകളും പൂർണ്ണമായി ഡിലീറ്റ് ചെയ്യണോ? ഇത് തിരിച്ചെടുക്കാൻ പറ്റില്ല.','Delete '+(p.name||'')+' and its '+rs.length+' rooms completely? This cannot be undone.'),T('ഡിലീറ്റ്','Delete'))))return;
@@ -677,9 +739,25 @@ document.addEventListener('change',async e=>{if(e.target.dataset?.pfile){const f
   for(const f of e.target.files){try{const img=await shrink(f),k='p'+uid();F.pending[k]=img;F.occs[+i].photos=[...(F.occs[+i].photos||[]),k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}
   drawOccs()});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
-  if(f.id==='lf'){const name=$('#l-name').value.trim(),ph=phone10($('#l-phone').value);
-    if(!name){toast(T('പേര് വേണം','Name is needed'));return}if(ph.length!==10){toast(T('10 അക്ക ഫോൺ നമ്പർ നൽകുക','Enter a 10-digit phone number'));return}
-    S.login={name,phone:ph};try{localStorage.setItem('proman_login',JSON.stringify(S.login))}catch(e){}Store.saveProfile();goProp(null);return}
+  if(f.id==='lf'){const mode=f.dataset.mode,ph=phone10($('#l-phone').value),name=$('#l-name')?.value.trim()||'';
+    if(ph.length!==10){toast(T('10 അക്ക മൊബൈൽ നമ്പർ നൽകുക','Enter a 10-digit mobile number'));return}
+    if(mode==='local'){if(!name){toast(T('പേര് വേണം','Name is needed'));return}S.login={name,phone:ph};lsSet('proman_login',JSON.stringify(S.login));goProp(null);return}
+    const pw=$('#l-pw').value;if(pw.length<6){toast(T('പാസ്‌വേഡ് കുറഞ്ഞത് 6 അക്ഷരം വേണം.','Password needs at least 6 characters.'));return}
+    if(mode==='new'){if(!name){toast(T('പേര് വേണം','Name is needed'));return}if(pw!==$('#l-pw2').value){toast(T('രണ്ട് പാസ്‌വേഡും ഒന്നല്ല','The two passwords differ'));return}}
+    const b=$('#l-go');b.disabled=true;
+    try{await passwordLogin(mode,ph,pw,name);goProp(null);toast(T('ലോഗിൻ ആയി','Logged in'))}catch(err){console.log(err);toast(authMsg(err));b.disabled=false}
+    return}
+  if(f.id==='spf'){const name=$('#sp-name').value.trim(),ph=phone10($('#sp-phone').value),pw=$('#sp-pw').value;
+    if(!name){toast(T('പേര് വേണം','Name is needed'));return}if(ph.length!==10){toast(T('10 അക്ക മൊബൈൽ നമ്പർ നൽകുക','Enter a 10-digit mobile number'));return}
+    if(pw.length<6){toast(T('പാസ്‌വേഡ് കുറഞ്ഞത് 6 അക്ഷരം വേണം.','Password needs at least 6 characters.'));return}if(pw!==$('#sp-pw2').value){toast(T('രണ്ട് പാസ്‌വേഡും ഒന്നല്ല','The two passwords differ'));return}
+    const b=$('#sp-go');b.disabled=true;
+    try{await passwordLogin('new',ph,pw,name);closeSheet();toast(T('പാസ്‌വേഡ് സെറ്റ് ആയി. ഇനി ഏത് ഫോണിലും ലോഗിൻ ചെയ്യാം.','Password set. You can now log in on any phone.'));render()}
+    catch(err){console.log(err);b.disabled=false;
+      if(err?.code==='auth/email-already-in-use'||err?.code==='auth/credential-already-in-use'){
+        if(await ask(T('ഈ നമ്പറിന് ഇതിനകം അക്കൗണ്ട് ഉണ്ട്. ആ അക്കൗണ്ടിൽ ലോഗിൻ ചെയ്ത് ഈ ഫോണിലെ ഡാറ്റയും അതിലേക്ക് ചേർക്കണോ? (ആ അക്കൗണ്ടിന്റെ പാസ്‌വേഡ് ആണ് മുകളിൽ നൽകിയതെങ്കിൽ മാത്രം)','This number already has an account. Log in to it and add this phone’s data to it? (Only if the password above is that account’s password.)'),T('ലോഗിൻ','Log in'))){
+          try{await passwordLogin('in',ph,pw,name);closeSheet();goProp(null)}catch(e2){toast(authMsg(e2))}}
+      }else toast(authMsg(err))}
+    return}
   if(f.id==='rf')saveForm();
   else if(f.id==='pf'){const r=structuredClone(S.rooms[S.ui.id]);r.payments=r.payments||{};r.payments[S.ui.m]={amt:num($('#p-amt').value),date:$('#p-date').value||iso(new Date()),mode:$('#p-mode').value,note:$('#p-note').value.trim()};
     try{await Store.saveRoom(r);toast(T('സേവ് ചെയ്തു','Saved'));openRoom(r.id)}catch(err){toast(T('സേവ് ആയില്ല','Not saved'))}}
@@ -690,7 +768,10 @@ $('#q').addEventListener('input',e=>{S.q=e.target.value;render()});
 $('#add-room').addEventListener('click',()=>openForm(null));
 $('#rem').addEventListener('click',openReminders);
 $('#open-set').addEventListener('click',async()=>{if(S.cur)return openProp(S.cur);
-  if(await ask(T('ലോഗൗട്ട് ചെയ്യണോ?','Log out?'),T('ലോഗൗട്ട്','Log out'))){S.login=null;try{localStorage.removeItem('proman_login')}catch(e){}render()}});
+  if(Store.anon()){if(!(await ask(T('പാസ്‌വേഡ് ഇല്ലാതെ ലോഗൗട്ട് ചെയ്താൽ ഈ ഫോണിലെ ഡാറ്റ തിരികെ കിട്ടില്ല. ആദ്യം പാസ്‌വേഡ് സെറ്റ് ചെയ്യുക.','Logging out without a password loses this phone’s data. Set a password first.'),T('പാസ്‌വേഡ് സെറ്റ് ചെയ്യുക','Set password'))))return;openSetPw();return}
+  if(!(await ask(T('ലോഗൗട്ട് ചെയ്യണോ?','Log out?'),T('ലോഗൗട്ട്','Log out'))))return;
+  try{if(Store.mode==='db'){Store.detach();await Store.fb.Au.signOut(Store.fb.auth)}}catch(e){}
+  S.login=null;S.lmode='in';lsSet('proman_login',null);lsSet('proman_pw',null);Store.uid=null;goProp(null)});
 $('#back').addEventListener('click',()=>goProp(null));
 addEventListener('hashchange',()=>{const h=hashProp();if(h!==S.cur){S.cur=h;closeSheet();render()}});
 $('#lang').addEventListener('click',()=>setLang(LANG==='en'?'ml':'en'));
