@@ -237,11 +237,13 @@ const MN_EN=['January','February','March','April','May','June','July','August','
 /* option lists: [stored value, Malayalam, English]. ID types and pay modes keep old Malayalam values */
 const ID_TYPES=[['ആധാർ','ആധാർ','Aadhaar'],['വോട്ടർ ഐഡി','വോട്ടർ ഐഡി','Voter ID'],['ഡ്രൈവിംഗ് ലൈസൻസ്','ഡ്രൈവിംഗ് ലൈസൻസ്','Driving licence'],['പാൻ കാർഡ്','പാൻ കാർഡ്','PAN card'],['പാസ്പോർട്ട്','പാസ്പോർട്ട്','Passport'],['മറ്റുള്ളവ','മറ്റുള്ളവ','Other']];
 const MODES=[['ക്യാഷ്','ക്യാഷ്','Cash'],['UPI / GPay','UPI / GPay','UPI / GPay'],['ബാങ്ക്','ബാങ്ക്','Bank']];
-const PTYPE=[['res','റെസിഡൻഷ്യൽ','Residential'],['com','കൊമേഴ്സ്യൽ','Commercial'],['mix','രണ്ടും (മിക്സഡ്)','Both (mixed)'],['resort','റിസോർട്ട്','Resort']];
+const PTYPE=[['res','റെസിഡൻഷ്യൽ','Residential'],['com','കൊമേഴ്സ്യൽ','Commercial'],['mix','രണ്ടും (മിക്സഡ്)','Both (mixed)'],['resort','റിസോർട്ട്','Resort'],['hotel','ഹോട്ടൽ / ലോഡ്ജ്','Hotel / lodge'],['homestay','ഹോംസ്റ്റേ / സർവീസ്ഡ് അപ്പാർട്ട്മെന്റ്','Homestay / serviced apartment']];
+/* stays (18 Dec 2026): resorts, hotels, lodges, homestays – rooms booked by the night, not rented by the month */
+const STAY=['resort','hotel','homestay'],isStay=p=>STAY.includes(p?.ptype);
 const COLLECT=[['bank','ബാങ്ക് വഴി','By bank'],['upi','GPay / UPI','GPay / UPI'],['cash','ക്യാഷ്','Cash']];
 const COLLECT_R=[['','പ്രോപ്പർട്ടിയുടേത് പോലെ','Same as the property'],...COLLECT];
 const AGR=[['','—','—'],['yes','ഉണ്ട്','Yes'],['no','ഇല്ല','No']];
-const UTYPE=[['room','റൂം','Room'],['cottage','കോട്ടേജ്','Cottage'],['villa','വില്ല','Villa'],['suite','സ്യൂട്ട്','Suite'],['tent','ടെന്റ്','Tent'],['dorm','ഡോർമിറ്ററി','Dormitory'],['house','ഹൗസ്ബോട്ട് / വീട്','Houseboat / house']];
+const UTYPE=[['room','റൂം','Room'],['std','സ്റ്റാൻഡേർഡ് റൂം','Standard room'],['dlx','ഡീലക്സ് റൂം','Deluxe room'],['fam','ഫാമിലി റൂം','Family room'],['cottage','കോട്ടേജ്','Cottage'],['villa','വില്ല','Villa'],['suite','സ്യൂട്ട്','Suite'],['tent','ടെന്റ്','Tent'],['dorm','ഡോർമിറ്ററി','Dormitory'],['house','ഹൗസ്ബോട്ട് / വീട്','Houseboat / house']];
 const BSTAT=[['enq','അന്വേഷണം','Enquiry'],['ok','കൺഫേം','Confirmed'],['in','ചെക്ക്-ഇൻ ആയി','Checked in'],['out','ചെക്ക്-ഔട്ട് ആയി','Checked out'],['cancel','ക്യാൻസൽ','Cancelled']];
 const BSRC=[['direct','നേരിട്ട്','Direct'],['phone','ഫോൺ / WhatsApp','Phone / WhatsApp'],['agent','ഏജന്റ്','Agent'],['booking','Booking.com','Booking.com'],['airbnb','Airbnb','Airbnb'],['mmt','MakeMyTrip / Goibibo','MakeMyTrip / Goibibo'],['other','മറ്റുള്ളവ','Other']];
 const USAGE=[['res','റെസിഡൻഷ്യൽ','Residential'],['com','കൊമേഴ്സ്യൽ','Commercial']];
@@ -477,28 +479,28 @@ function draw(){
     $('#bname').textContent=T('എന്റെ പ്രോപ്പർട്ടികൾ','My properties');
     $('#pinfo').textContent=T('ലോഗിൻ: ','Logged in: ')+(S.login.name||'')+' · '+S.login.phone+(Store.anon()?T(' · പാസ്‌വേഡ് ഇല്ല',' · no password'):'');
     $('#open-set').style.display='';$('#open-set').textContent=T('ലോഗൗട്ട്','Log out');
-    const allp=Object.values(allProps()).filter(mine),inSec=p=>S.sec==='all'||(S.sec==='res'?['res','mix',undefined,''].includes(p.ptype):S.sec==='com'?['com','mix'].includes(p.ptype):p.ptype==='resort');
+    const allp=Object.values(allProps()).filter(mine),inSec=p=>S.sec==='all'||(S.sec==='res'?['res','mix',undefined,''].includes(p.ptype):S.sec==='com'?['com','mix'].includes(p.ptype):(S.sec==='hotel'?['hotel','homestay'].includes(p.ptype):p.ptype==='resort'));
     const props=allp.filter(inSec).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
     const vis=allProps(),all=Object.values(S.rooms).filter(r=>vis[r.propId||'main']&&mine(vis[r.propId||'main'])),t=sums(all,now);
     $('#l-rooms').textContent=T('പ്രോപ്പർട്ടി (റൂമുകൾ)','Properties (rooms)');
     $('#s-rooms').textContent=props.length+' ('+all.length+')';
     $('#s-got').textContent=money(t.got);$('#s-pend').textContent=money(t.pend);$('#s-adv').textContent=money(t.adv);
     if(!S.ready){m.innerHTML=`<div class="none">${T('ലോഡ് ചെയ്യുന്നു…','Loading…')}</div>`;return}
-    if(!props.length){m.innerHTML=(Store.anon()?`<div class="box" style="max-width:560px;margin:14px auto 0"><b>${T('പാസ്‌വേഡ് ഇല്ല','No password')}</b> – ${T('ഡാറ്റ ഈ ഫോണിൽ മാത്രം.','data on this phone only.')} <button class="ghost" data-act="setpw">${T('പാസ്‌വേഡ് സെറ്റ് ചെയ്യുക','Set password')}</button></div>`:'')+`<div class="empty"><h2>${T('ആദ്യത്തെ പ്രോപ്പർട്ടി ചേർക്കൂ','Add your first property')}</h2><p class="mut">${T('പ്രോപ്പർട്ടിയുടെ പേര്, ലൊക്കേഷൻ, ഫോട്ടോ എന്നിവ ചേർക്കുക. പിന്നെ അതിലെ റൂമുകളും വാടകക്കാരെയും ചേർക്കാം.','Add the property name, location and a photo. Then add its rooms and tenants.')}</p><div class="btns"><button class="pri" data-act="newp">${T('+ പ്രോപ്പർട്ടി ചേർക്കുക','+ Add property')}</button><button data-act="sample">${T('ഉദാഹരണ പ്രോപ്പർട്ടി കാണിക്കുക','Show a sample property')}</button><button data-act="rsample">${T('ഉദാഹരണ റിസോർട്ട് കാണിക്കുക','Show a sample resort')}</button><button data-act="imp">${T('പഴയ ProMan-ൽ നിന്ന് ഇമ്പോർട്ട്','Import from old ProMan')}</button></div></div>`;return}
+    if(!allp.length){m.innerHTML=(Store.anon()?`<div class="box" style="max-width:560px;margin:14px auto 0"><b>${T('പാസ്‌വേഡ് ഇല്ല','No password')}</b> – ${T('ഡാറ്റ ഈ ഫോണിൽ മാത്രം.','data on this phone only.')} <button class="ghost" data-act="setpw">${T('പാസ്‌വേഡ് സെറ്റ് ചെയ്യുക','Set password')}</button></div>`:'')+`<div class="empty"><h2>${T('ആദ്യത്തെ പ്രോപ്പർട്ടി ചേർക്കൂ','Add your first property')}</h2><p class="mut">${T('പ്രോപ്പർട്ടിയുടെ പേര്, ലൊക്കേഷൻ, ഫോട്ടോ എന്നിവ ചേർക്കുക. പിന്നെ അതിലെ റൂമുകളും വാടകക്കാരെയും ചേർക്കാം.','Add the property name, location and a photo. Then add its rooms and tenants.')}</p><div class="btns"><button class="pri" data-act="newp">${T('+ പ്രോപ്പർട്ടി ചേർക്കുക','+ Add property')}</button><button data-act="sample">${T('ഉദാഹരണ പ്രോപ്പർട്ടി കാണിക്കുക','Show a sample property')}</button><button data-act="rsample">${T('ഉദാഹരണ റിസോർട്ട് കാണിക്കുക','Show a sample resort')}</button><button data-act="imp">${T('പഴയ ProMan-ൽ നിന്ന് ഇമ്പോർട്ട്','Import from old ProMan')}</button></div></div>`;return}
     const nopw=Store.anon()?`<div class="box" style="max-width:1000px;margin:0 auto 14px;border-color:var(--acc)"><b>${T('⚠ ഡാറ്റ ഈ ഫോണിൽ മാത്രമാണ്.','⚠ Your data is on this phone only.')}</b> ${T('പാസ്‌വേഡ് സെറ്റ് ചെയ്താൽ മറ്റേത് ഫോണിലും കമ്പ്യൂട്ടറിലും ഫോട്ടോകളോടെ എല്ലാം കിട്ടും.','Set a password to open everything, photos included, on any phone or computer.')}<div class="acts"><button class="pri" data-act="setpw">${T('പാസ്‌വേഡ് സെറ്റ് ചെയ്യുക','Set password')}</button></div></div>`:'';
-    const secs=[['all',T('എല്ലാം','All')],['res',T('റെസിഡൻഷ്യൽ','Residential')],['com',T('കൊമേഴ്സ്യൽ','Commercial')],['resort',T('റിസോർട്ടുകൾ','Resorts')]];
-    const secbar=`<div class="chips secs">${secs.map(([k,l])=>`<button class="chip" data-sec="${k}" aria-pressed="${S.sec===k}">${l}<i>${k==='all'?allp.length:allp.filter(p=>k==='res'?['res','mix',undefined,''].includes(p.ptype):k==='com'?['com','mix'].includes(p.ptype):p.ptype==='resort').length}</i></button>`).join('')}</div>`;
-    m.innerHTML=nopw+secbar+'<div class="pgrid">'+props.map(p=>{if(p.ptype==='resort')return resortCard(p);const rs=roomsOf(p.id),x=sums(rs,now);
+    const secs=[['all',T('എല്ലാം','All')],['res',T('റെസിഡൻഷ്യൽ','Residential')],['com',T('കൊമേഴ്സ്യൽ','Commercial')],['resort',T('റിസോർട്ടുകൾ','Resorts')],['hotel',T('ഹോട്ടൽ / ലോഡ്ജ് / ഹോംസ്റ്റേ','Hotels / lodges / homestays')]];
+    const secbar=`<div class="chips secs">${secs.map(([k,l])=>`<button class="chip" data-sec="${k}" aria-pressed="${S.sec===k}">${l}<i>${k==='all'?allp.length:allp.filter(p=>k==='res'?['res','mix',undefined,''].includes(p.ptype):k==='com'?['com','mix'].includes(p.ptype):k==='hotel'?['hotel','homestay'].includes(p.ptype):p.ptype==='resort').length}</i></button>`).join('')}</div>`;
+    m.innerHTML=nopw+secbar+'<div class="pgrid">'+props.map(p=>{if(isStay(p))return resortCard(p);const rs=roomsOf(p.id),x=sums(rs,now);
       return `<button class="pcard" data-openp="${esc(p.id)}"><div class="cv">${p.photo?`<span data-cover="${esc(p.photo)}"></span>`:BLD_SVG}</div><div class="bd"><h3>${esc(p.name||DEF_NAME())}</h3><div class="loc">${esc(p.location||T('ലൊക്കേഷൻ ചേർത്തിട്ടില്ല','No location added'))}</div>
       <div class="nums"><span><b>${rs.length}${num(p.totalRooms)>rs.length?'/'+num(p.totalRooms):''}</b>${T('റൂമുകൾ','rooms')}</span><span><b>${x.occ}</b>${T('താമസമുള്ളത്','occupied')}</span><span class="due"><b>${money(x.pend)}</b>${T('കിട്ടാനുള്ളത്','pending')}</span></div></div></button>`}).join('')
-      +`<button class="pcard add" data-act="newp">${S.sec==='resort'?T('+ റിസോർട്ട് ചേർക്കുക','+ Add resort'):T('+ പ്രോപ്പർട്ടി ചേർക്കുക','+ Add property')}</button>${S.sec==='resort'&&!props.length?`<button class="pcard add" data-act="rsample">${T('ഉദാഹരണ റിസോർട്ട് കാണിക്കുക','Show a sample resort')}</button>`:''}</div>`
+      +`<button class="pcard add" data-act="newp">${S.sec==='resort'?T('+ റിസോർട്ട് ചേർക്കുക','+ Add resort'):S.sec==='hotel'?T('+ ഹോട്ടൽ / ലോഡ്ജ് ചേർക്കുക','+ Add hotel / lodge'):T('+ പ്രോപ്പർട്ടി ചേർക്കുക','+ Add property')}</button>${(S.sec==='resort'||S.sec==='hotel')&&!props.length?`<button class="pcard add" data-act="rsample">${T('ഉദാഹരണ റിസോർട്ട് കാണിക്കുക','Show a sample resort')}</button>`:''}</div>`
       +`<div class="acts" style="max-width:1000px;margin:14px auto 0"><button class="ghost" data-act="imp">${T('ബാക്കപ്പ് ഇമ്പോർട്ട്','Import backup')}</button><button class="ghost" data-act="expall">${T('എല്ലാം ബാക്കപ്പ് കോപ്പി','Copy backup of all')}</button></div>`;
     loadCovers(m);return}
   /* one property */
   $('#open-set').style.display='';
   setCover(P.photo);
-  document.body.classList.toggle('resort',P.ptype==='resort');
-  if(P.ptype==='resort')return drawResort(P,m,now);
+  document.body.classList.toggle('resort',isStay(P));
+  if(isStay(P))return drawResort(P,m,now);
   const rooms=roomsOf(S.cur),x=sums(rooms,now);
   $('#bname').textContent=P.name||DEF_NAME();
   $('#pinfo').textContent=[P.location,P.ownerName&&T('ഓണർ: ','Owner: ')+P.ownerName,P.inName&&T('ഇൻചാർജ്: ','In-charge: ')+P.inName,P.ptype&&lab(PTYPE,P.ptype)].filter(Boolean).join(' · ');
@@ -768,12 +770,12 @@ function drawResort(P,m,now){
   const mo=ym(now),got=live.filter(b=>String(b.in).slice(0,7)===mo).reduce((a,b)=>a+num(b.adv)+num(b.paid),0),due=live.filter(b=>b.status!=='out'||bal(b)>0).reduce((a,b)=>a+bal(b),0);
   const arr=live.filter(b=>b.status==='ok'&&b.in>=td&&b.in<=addDays(td,7)).length;
   $('#bname').textContent=P.name||'';
-  $('#pinfo').textContent=[P.location,lab(PTYPE,'resort'),P.inName&&T('ഇൻചാർജ്: ','In-charge: ')+P.inName].filter(Boolean).join(' · ');
+  $('#pinfo').textContent=[P.location,lab(PTYPE,P.ptype),P.inName&&T('ഇൻചാർജ്: ','In-charge: ')+P.inName].filter(Boolean).join(' · ');
   $('#l-rooms').textContent=T('യൂണിറ്റ് (ഇന്ന് ബുക്ക്)','Units (booked today)');$('#s-rooms').textContent=us.length+' ('+occ+')';
   $('#l-got').textContent=T('ഈ മാസം കിട്ടിയത്','Received this month');$('#s-got').textContent=money(got);
   $('#l-pend').textContent=T('ബാക്കി കിട്ടാനുള്ളത്','Balance to collect');$('#s-pend').textContent=money(due);
   $('#l-adv').textContent=T('7 ദിവസത്തിൽ ചെക്ക്-ഇൻ','Check-ins in 7 days');$('#s-adv').textContent=String(arr);
-  if(!us.length){m.innerHTML=`<div class="empty"><h2>${T('യൂണിറ്റുകൾ ചേർക്കൂ','Add the units')}</h2><p class="mut">${T('റൂമുകൾ, കോട്ടേജുകൾ, വില്ലകൾ… ഓരോന്നും ഒരു യൂണിറ്റായി ചേർക്കുക. പിന്നെ ബുക്കിംഗും ലഭ്യതയും നോക്കാം.','Add each room, cottage or villa as a unit. Then take bookings and check availability.')}</p><div class="btns"><button class="pri" data-act="unit">${T('+ യൂണിറ്റ് ചേർക്കുക','+ Add unit')}</button><button data-act="prop" data-id="${esc(P.id)}">${T('റിസോർട്ട് വിവരങ്ങൾ','Resort details')}</button></div></div>`;return}
+  if(!us.length){m.innerHTML=`<div class="empty"><h2>${T('യൂണിറ്റുകൾ ചേർക്കൂ','Add the units')}</h2><p class="mut">${T('റൂമുകൾ, കോട്ടേജുകൾ, വില്ലകൾ… ഓരോന്നും ഒരു യൂണിറ്റായി ചേർക്കുക. പിന്നെ ബുക്കിംഗും ലഭ്യതയും നോക്കാം.','Add each room, cottage or villa as a unit. Then take bookings and check availability.')}</p><div class="btns"><button class="pri" data-act="unit">${T('+ യൂണിറ്റ് ചേർക്കുക','+ Add unit')}</button><button data-act="prop" data-id="${esc(P.id)}">${T('വിവരങ്ങൾ','Details')}</button></div></div>`;return}
   // availability
   S.av=S.av&&S.av.in>=td?S.av:{in:td,out:addDays(td,1)};
   const ai=S.av.in,ao=S.av.out,nn=nights({in:ai,out:ao});
@@ -799,9 +801,9 @@ function drawResort(P,m,now){
    <div class="acts"><button class="pri" data-act="book">${T('+ പുതിയ ബുക്കിംഗ്','+ New booking')}</button></div>
    ${past.length?`<details style="margin-top:10px"><summary>${T('കഴിഞ്ഞതും ക്യാൻസലും','Past and cancelled')} (${past.length})</summary>${past.map(brow).join('')}</details>`:''}</section>
   <section class="box"><h3>${T('യൂണിറ്റുകൾ','Units')} (${us.length})</h3>${us.map(u=>`<button class="brow" data-act="unit" data-id="${esc(u.id)}"><span class="bd1"><b>${esc(u.no)}</b> · ${esc(lab(UTYPE,u.utype))}<br><small>${[u.cap&&num(u.cap)+T(' പേർ',' guests'),u.ac==='yes'&&'AC',u.notes].filter(Boolean).map(esc).join(' · ')}</small></span><span class="bd2">${u.rate?money(u.rate)+'<br><small>'+T('ഒരു രാത്രി','per night')+'</small>':''}</span></button>`).join('')}
-   <div class="acts"><button data-act="unit">${T('+ യൂണിറ്റ് ചേർക്കുക','+ Add unit')}</button><button class="ghost" data-act="prop" data-id="${esc(P.id)}">${T('റിസോർട്ട് വിവരങ്ങൾ','Resort details')}</button></div></section></div>`;
+   <div class="acts"><button data-act="unit">${T('+ യൂണിറ്റ് ചേർക്കുക','+ Add unit')}</button><button class="ghost" data-act="prop" data-id="${esc(P.id)}">${T('വിവരങ്ങൾ','Details')}</button></div></section></div>`;
 }
-function openUnit(id){const u=id?S.rooms[id]:{utype:'cottage',cap:2,ac:''};
+function openUnit(id){const u=id?S.rooms[id]:{utype:curP()?.ptype==='resort'?'cottage':'std',cap:2,ac:''};
   openSheet(`<form id="uf" data-id="${esc(id||'')}"><div class="sh"><div><h2>${id?esc(u.no):T('പുതിയ യൂണിറ്റ്','New unit')}</h2></div>${X()}</div>
   <fieldset><div class="g2">${fld('u-no',T('പേര് / നമ്പർ *','Name / number *'),u.no,'text','required')}${sel('u-t',T('തരം','Type'),UTYPE,u.utype||'cottage')}
    ${fld('u-cap',T('എത്ര പേർക്ക്','Guests'),u.cap,'number','min="1" inputmode="numeric"')}${fld('u-rate',T('ഒരു രാത്രി ₹','Rate per night ₹'),u.rate,'number','inputmode="numeric"')}
@@ -934,7 +936,7 @@ document.addEventListener('click',async e=>{
   const act=a.dataset.act,id=a.dataset.id;
   if(act==='add')openForm(null);
   else if(act==='prop')openProp(id||S.cur);
-  else if(act==='newp')openProp(null,S.sec==='resort'?{'s-ptype':'resort'}:S.sec==='com'?{'s-ptype':'com'}:null);
+  else if(act==='newp')openProp(null,S.sec==='resort'?{'s-ptype':'resort'}:S.sec==='hotel'?{'s-ptype':'hotel'}:S.sec==='com'?{'s-ptype':'com'}:null);
   else if(act==='rsample')resortSample();
   else if(act==='floor')openFloor();
   else if(act==='addfl')openForm(null,null,null,{floor:a.dataset.fl});
