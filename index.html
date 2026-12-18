@@ -75,6 +75,9 @@ body.resort .tools{display:none}
 .home .pcard .nums{gap:10px;font-size:12px}.home .pcard .nums b{font-size:15px}
 .ctag{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;max-width:calc(100% - 12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stag{position:absolute;left:6px;top:6px;background:var(--pri);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px}
+.disc{margin:8px 0;padding-left:20px;font-size:14px;line-height:1.5}.disc li{margin-bottom:6px}
+.discbox{margin-top:10px;padding:10px 12px;border:1px solid var(--acc);border-radius:12px;background:#fff8e6}.discbox[hidden]{display:none}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:700;font-size:14px}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
 .cback{min-height:38px;font-size:14px;margin-bottom:10px}
 .cban{position:relative;border-radius:16px;overflow:hidden;min-height:140px;display:flex;align-items:flex-end;margin-bottom:12px}
 .cban>div{position:relative;width:100%;padding:12px 14px;background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff}.cban h2{font-size:26px;font-weight:800}.cban p{margin:2px 0 0;font-size:14px;opacity:.95}
@@ -365,6 +368,16 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=
    the same number and password open the same data, photos included. */
 const PDOM='phone.proman.app',pmail=ph=>'91'+ph+'@'+PDOM;
 const SUPPORT_WA='7012282360';
+/* disclaimer (owner, 19 Dec 2026): ProMan is only a link; all checks are the users' own job */
+const DISC=[
+ ['ProMan ഒരു ടൂളും ലിങ്കും മാത്രമാണ്. ProMan ഒരു പ്രോപ്പർട്ടിയുടെയും ഉടമയോ ഏജന്റോ ബ്രോക്കറോ അല്ല; ഇടപാടുകളിൽ ഇടപെടുന്നില്ല, കമ്മീഷൻ വാങ്ങുന്നില്ല.','ProMan is only a tool and a link. ProMan is not the owner, agent or broker of any property; it takes no part in any deal and takes no commission.'],
+ ['ഓരോ പ്രോപ്പർട്ടിയുടെയും വിവരങ്ങൾ, ഫോട്ടോ, വാടക, ലഭ്യത എന്നിവ ആ പ്രോപ്പർട്ടി ചേർത്ത ആളാണ് നൽകുന്നത്. അവ ശരിയാണോ എന്ന് ProMan പരിശോധിക്കുന്നില്ല, ഉറപ്പ് തരുന്നുമില്ല.','Every property’s details, photos, rent and availability are given by the person who added it. ProMan does not check them and does not promise they are correct.'],
+ ['ഉടമസ്ഥാവകാശം, രേഖകൾ, ലൈസൻസ്, അനുമതികൾ, ആളുകളുടെ ID, പോലീസ് വെരിഫിക്കേഷൻ, എഗ്രിമെന്റ്, പണമിടപാട് – ഇവയെല്ലാം പരിശോധിക്കേണ്ടത് ബന്ധപ്പെട്ട ഉടമയുടെയും വാടകക്കാരന്റെയും / അതിഥിയുടെയും സ്വന്തം ഉത്തരവാദിത്തമാണ്.','Ownership, documents, licences, permissions, people’s IDs, police verification, agreements and payments must all be checked by the owner and the tenant or guest themselves; that is their own responsibility.'],
+ ['ഇടപാടുകളിൽ ഉണ്ടാകുന്ന നഷ്ടം, തട്ടിപ്പ്, തർക്കം, കേടുപാട് എന്നിവയ്ക്ക് ProMan-നോ അതിന്റെ നടത്തിപ്പുകാർക്കോ യാതൊരു ഉത്തരവാദിത്തവും ഉണ്ടായിരിക്കില്ല.','ProMan and the people who run it are not responsible in any way for any loss, fraud, dispute or damage that comes from a deal.'],
+ ['വാടകക്കാരുടെയും അതിഥികളുടെയും വിവരങ്ങളും ID-കളും ചേർക്കുന്നതിന് മുമ്പ് അവരുടെ സമ്മതം വാങ്ങേണ്ടത് ചേർക്കുന്നയാളുടെ ഉത്തരവാദിത്തമാണ്.','Whoever adds tenants’ or guests’ details and IDs must first get their consent.'],
+ ['ProMan ഉപയോഗിക്കുന്നതിലൂടെ ഈ നിബന്ധനകൾ നിങ്ങൾ സമ്മതിക്കുന്നു.','By using ProMan you accept these terms.']];
+const discList=()=>`<ol class="disc">${DISC.map(([a,b])=>`<li>${esc(T(a,b))}</li>`).join('')}</ol>`;
+function openDisc(){openSheet(`<div class="sh"><div><h2>${T('ഡിസ്ക്ലെയിമറും നിബന്ധനകളും','Disclaimer and terms')}</h2></div>${X()}</div>${discList()}<p class="mut" style="font-size:14px">${T('സംശയങ്ങൾക്ക്: ','Questions: ')}<a href="https://wa.me/91${SUPPORT_WA}" target="_blank" rel="noopener">WhatsApp ${SUPPORT_WA}</a></p>`,{kind:'disc'})}
 const Store={mode:'loading',fb:null,uid:null,
   modeText(){return this.mode==='db'?T('✓ ഓൺലൈനിൽ സേവ് ആകുന്നു (ഈ ഫോണിന്റെ അക്കൗണ്ട്)','✓ Saved online (this phone’s account)')
     :this.mode==='local'?T('⚠ ഇന്റർനെറ്റ് ഇല്ല – ഈ ഫോണിൽ മാത്രം സേവ് ആകുന്നു','⚠ No internet – saved on this phone only'):T('ലോഡ് ചെയ്യുന്നു…','Loading…')},
@@ -548,6 +561,7 @@ function draw(){
       <button class="pri" style="width:100%;margin-top:14px" id="l-go">${lm==='new'&&cloud?T('അക്കൗണ്ട് ഉണ്ടാക്കുക','Create account'):T('ലോഗിൻ ചെയ്യുക','Log in')}</button>
       ${cloud?`<p class="hint" style="margin-top:12px">${lm==='new'?T('പാസ്‌വേഡ് കുറഞ്ഞത് 6 അക്ഷരം. ഏത് ഫോണിലും ഇതേ നമ്പറും പാസ്‌വേഡും നൽകിയാൽ നിങ്ങളുടെ ഡാറ്റ വരും.','Password: at least 6 characters. The same number and password open your data on any phone.')
         :T('പാസ്‌വേഡ് മറന്നോ? ','Forgot password? ')+`<a href="https://wa.me/91${SUPPORT_WA}" target="_blank" rel="noopener">WhatsApp ${SUPPORT_WA}</a>`}</p>`:''}
+      <p class="hint" style="text-align:center;margin-top:10px">${T('തുടരുന്നതിലൂടെ ','By continuing you accept the ')}<button type="button" class="lnk" data-act="disc">${T('ഡിസ്ക്ലെയിമറും നിബന്ധനകളും','disclaimer and terms')}</button>${T(' സമ്മതിക്കുന്നു.','.')}</p>
       <p class="hint" style="text-align:center;margin-top:10px"><button type="button" class="ghost" id="lang2">${LANG==='en'?'മലയാളം':'English'}</button></p></form>`;return}
   if(!S.cur){
     $('#top').style.backgroundImage='';
@@ -575,7 +589,7 @@ function draw(){
         :CATS.map(c=>tile(c.k,c.ml,c.en,c.k==='bld'?'data-sec="bld"':`data-newt="${c.t[0]}"`)).join('')}</div>
       ${b?`<button class="ghost cback" data-sec="pick">← ${T('തിരികെ','Back')}</button>`:''}
       <p class="mut smp">${T('ഉദാഹരണം കാണാൻ:','See a sample:')} <button class="lnk" data-act="rsample" data-t="resort">${T('റിസോർട്ട്','Resort')}</button> · <button class="lnk" data-act="rsample" data-t="hotel">${T('ഹോട്ടൽ','Hotel')}</button> · <button class="lnk" data-act="rsample" data-t="homestay">${T('ഹോംസ്റ്റേ','Homestay')}</button> · <button class="lnk" data-act="sample">${T('ബിൽഡിംഗ്','Building')}</button></p>`};
-    const tools=`<div class="acts" style="margin-top:14px"><button class="ghost" data-act="imp">${T('ബാക്കപ്പ് ഇമ്പോർട്ട്','Import backup')}</button>${allp.length?`<button class="ghost" data-act="expall">${T('എല്ലാം ബാക്കപ്പ് കോപ്പി','Copy backup of all')}</button>`:''}</div>`;
+    const tools=`<div class="acts" style="margin-top:14px"><button class="ghost" data-act="imp">${T('ബാക്കപ്പ് ഇമ്പോർട്ട്','Import backup')}</button>${allp.length?`<button class="ghost" data-act="expall">${T('എല്ലാം ബാക്കപ്പ് കോപ്പി','Copy backup of all')}</button>`:''}</div><p class="mut" style="font-size:13px;margin-top:14px">${T('ProMan ഒരു ടൂളും ലിങ്കും മാത്രമാണ്; പ്രോപ്പർട്ടിയുമായി ബന്ധപ്പെട്ട എല്ലാ വെരിഫിക്കേഷനും ഉപയോക്താക്കളുടെ സ്വന്തം ഉത്തരവാദിത്തമാണ്. ','ProMan is only a tool and a link; every check about a property is the users’ own responsibility. ')}<button class="lnk" data-act="disc">${T('ഡിസ്ക്ലെയിമർ വായിക്കുക','Read the disclaimer')}</button></p>`;
     if(!allp.length||S.sec==='pick'||S.sec==='bld'){
       m.innerHTML=nopw+`<div class="home">${allp.length?`<button class="ghost cback" data-sec="all">← ${T('എന്റെ പ്രോപ്പർട്ടികൾ','My properties')}</button>`:''}${picker()}${allp.length?'':tools}</div>`;return}
     const used=CATS.filter(c=>allp.some(p=>catOf(p)===c.k)),f=used.some(c=>c.k===S.sec)?S.sec:'all';
@@ -796,7 +810,9 @@ function openProp(id,vals,keep){const s=id?{...(allProps()[id]||{})}:{ptype:'res
    ${fld('s-total',T('ആകെ റൂമുകളുടെ എണ്ണം','Total number of rooms'),s.totalRooms,'number','inputmode="numeric"')}
   </div>
   ${sel('s-list',T('ഈ പ്രോപ്പർട്ടി ProMan പ്രോപ്പർട്ടി സെർച്ചിൽ കാണിക്കണോ?','Show this property in ProMan property search?'),LISTOPT,s.listed?'yes':'no')}
-  <p class="mut" style="margin:4px 0 0;font-size:14px">${T('ഇത് ഈ പ്രോപ്പർട്ടിയുടെ ഉത്തരവാദിത്തമുള്ളയാൾക്ക് തീരുമാനിക്കാം, എപ്പോൾ വേണമെങ്കിലും മാറ്റാം. സെർച്ചിൽ പേര്, സ്ഥലം, തരം, ഫോട്ടോ മാത്രമേ കാണിക്കൂ – വാടകക്കാരുടെ വിവരങ്ങൾ, ID, പണം ഒന്നും കാണിക്കില്ല.','The person responsible for this property decides, and can change it any time. Search shows only the name, place, type and photo – never tenants, IDs or money.')}</p></fieldset>
+  <p class="mut" style="margin:4px 0 0;font-size:14px">${T('ഇത് ഈ പ്രോപ്പർട്ടിയുടെ ഉത്തരവാദിത്തമുള്ളയാൾക്ക് തീരുമാനിക്കാം, എപ്പോൾ വേണമെങ്കിലും മാറ്റാം. സെർച്ചിൽ പേര്, സ്ഥലം, തരം, ഫോട്ടോ മാത്രമേ കാണിക്കൂ – വാടകക്കാരുടെ വിവരങ്ങൾ, ID, പണം ഒന്നും കാണിക്കില്ല.','The person responsible for this property decides, and can change it any time. Search shows only the name, place, type and photo – never tenants, IDs or money.')}</p>
+  <div class="discbox" id="s-discbox" ${s.listed?'':'hidden'}><b>${T('ഡിസ്ക്ലെയിമർ','Disclaimer')}</b>${discList()}
+   <label class="chk"><input type="checkbox" id="s-agree" ${s.listedAgreed?'checked':''}> ${T('ഞാൻ ഇത് വായിച്ചു. ഈ പ്രോപ്പർട്ടിയുമായി ബന്ധപ്പെട്ട എല്ലാ വെരിഫിക്കേഷനും എന്റെ ഉത്തരവാദിത്തമാണ്; ProMan-ന് ഒരു ഉത്തരവാദിത്തവും ഇല്ല എന്ന് സമ്മതിക്കുന്നു.','I have read this. I agree that every check about this property is my own responsibility and ProMan is not responsible for anything.')}</label></div></fieldset>
   <fieldset><legend>${T('ഓണർ','Owner')}</legend><div class="g2">
    ${fld('s-oname',T('ഓണറുടെ പേര്','Owner name'),s.ownerName)}${fld('s-ophone',T('ഫോൺ (ആവശ്യമെങ്കിൽ)','Phone (optional)'),s.ownerPhone,'tel','inputmode="tel"')}
   </div></fieldset>
@@ -819,9 +835,10 @@ function openProp(id,vals,keep){const s=id?{...(allProps()[id]||{})}:{ptype:'res
   drawPPhoto();if(vals)fill(vals)}
 function drawPPhoto(){const w=$('#pph');if(!w)return;w.innerHTML=PF.photo?`<span class="pt" style="display:block"><span data-pcov="${esc(PF.photo)}"></span><button type="button" class="x" data-act="rmpph" aria-label="${T('ഫോട്ടോ നീക്കുക','Remove photo')}">✕</button></span>`:'';
   w.querySelectorAll('[data-pcov]').forEach(async el=>{const k=el.dataset.pcov,img=PF.pending[k]||await Store.getPhoto(k);if(img&&/^data:image\//.test(img)&&el.isConnected){const i=new Image();i.src=img;i.alt='';i.className='cover';el.replaceWith(i)}})}
-async function saveProp(){if(S.sec==='pick'||S.sec==='bld')S.sec='all';const g=i=>$('#'+i).value.trim(),name=g('s-name');if(!name){toast(T('പ്രോപ്പർട്ടിയുടെ പേര് വേണം','Property name is needed'));$('#s-name').focus();return}
+async function saveProp(){if($('#s-list').value==='yes'&&!$('#s-agree').checked){toast(T('സെർച്ചിൽ കാണിക്കാൻ ഡിസ്ക്ലെയിമർ സമ്മതിക്കണം','To show it in search, accept the disclaimer'));$('#s-discbox').hidden=false;$('#s-agree').focus();return}
+  if(S.sec==='pick'||S.sec==='bld')S.sec='all';const g=i=>$('#'+i).value.trim(),name=g('s-name');if(!name){toast(T('പ്രോപ്പർട്ടിയുടെ പേര് വേണം','Property name is needed'));$('#s-name').focus();return}
   const old=PF.id?allProps()[PF.id]||{}:{},map=g('s-map');
-  const p={...old,by:old.by||(old.virtual?'':S.login?.phone||''),byName:old.byName||(old.virtual?'':S.login?.name||''),id:PF.id||'p'+uid(),name,location:g('s-loc'),mapLink:/^https:\/\//i.test(map)?map:'',ptype:g('s-ptype'),totalRooms:num(g('s-total')),ownerName:g('s-oname'),ownerPhone:g('s-ophone'),inName:g('s-iname'),inPhone:g('s-iphone'),contact:g('s-contact'),wsrc:g('s-wsrc'),w24:g('s-w24'),wnote:g('s-wnote'),enote:g('s-enote'),collect:g('s-coll'),bankName:g('s-bank'),bankBranch:g('s-bbr'),bankHolder:g('s-bho'),bankAcc:g('s-bac'),bankIfsc:g('s-bif').toUpperCase(),upiNo:g('s-upn'),upiId:g('s-upi'),listed:g('s-list')==='yes',photo:PF.photo,created:old.created||Date.now(),updated:Date.now()};
+  const p={...old,by:old.by||(old.virtual?'':S.login?.phone||''),byName:old.byName||(old.virtual?'':S.login?.name||''),id:PF.id||'p'+uid(),name,location:g('s-loc'),mapLink:/^https:\/\//i.test(map)?map:'',ptype:g('s-ptype'),totalRooms:num(g('s-total')),ownerName:g('s-oname'),ownerPhone:g('s-ophone'),inName:g('s-iname'),inPhone:g('s-iphone'),contact:g('s-contact'),wsrc:g('s-wsrc'),w24:g('s-w24'),wnote:g('s-wnote'),enote:g('s-enote'),collect:g('s-coll'),bankName:g('s-bank'),bankBranch:g('s-bbr'),bankHolder:g('s-bho'),bankAcc:g('s-bac'),bankIfsc:g('s-bif').toUpperCase(),upiNo:g('s-upn'),upiId:g('s-upi'),listed:g('s-list')==='yes',listedAgreed:g('s-list')==='yes'?(old.listedAgreed||Date.now()):old.listedAgreed||0,photo:PF.photo,created:old.created||Date.now(),updated:Date.now()};
   delete p.virtual;
   const b=$('#s-save');b.disabled=true;
   try{if(PF.photo&&PF.pending[PF.photo])await Store.putPhoto(PF.photo,PF.pending[PF.photo]);
@@ -1045,6 +1062,7 @@ document.addEventListener('click',async e=>{
     if(await ask(T((u?.no||'')+' ഡിലീറ്റ് ചെയ്യണോ?','Delete '+(u?.no||'')+'?'),T('ഡിലീറ്റ്','Delete'))){await Store.delRoom(id);closeSheet()}}
   else if(act==='rmbph'){BF.ph=BF.ph.filter(k=>k!==a.dataset.k);if(BF.pending[a.dataset.k])delete BF.pending[a.dataset.k];else BF.removed.push(a.dataset.k);drawBph()}
   else if(act==='imp')openImport();
+  else if(act==='disc')openDisc();
   else if(act==='setpw')openSetPw();
   else if(act==='expall'){const v=allProps(),ps=Object.values(v).filter(mine),ids=new Set(ps.map(p=>p.id));try{await navigator.clipboard.writeText(JSON.stringify({props:Object.fromEntries(ps.map(p=>[p.id,p])),rooms:Object.values(S.rooms).filter(r=>ids.has(r.propId||'main'))},null,1));toast(T('കോപ്പി ചെയ്തു','Copied'))}catch(err){toast(T('കോപ്പി ആയില്ല','Could not copy'))}}
   else if(act==='rmpph'){PF.photo='';drawPPhoto()}
@@ -1079,7 +1097,7 @@ document.addEventListener('click',async e=>{
     const ph=[...(r.occupants||[]).flatMap(o=>o.photos||[]),...(r.agr?.photos||[])];await Store.delRoom(id);for(const k of ph)await Store.delPhoto(k);closeSheet();toast(T('ഡിലീറ്റ് ചെയ്തു','Deleted'))}
   else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({property:allProps()[S.cur]||null,rooms:roomsOf(S.cur)},null,1));toast(T('കോപ്പി ചെയ്തു','Copied'))}catch(err){toast(T('കോപ്പി ആയില്ല','Could not copy'))}}
 });
-document.addEventListener('change',async e=>{if(e.target.dataset?.pfile){const f=e.target.files[0];if(f)try{const img=await shrink(f),k='c'+uid();PF.pending[k]=img;PF.photo=k;drawPPhoto()}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}return}
+document.addEventListener('change',async e=>{if(e.target.id==='s-list'){const b=$('#s-discbox');if(b)b.hidden=e.target.value!=='yes';return}if(e.target.dataset?.pfile){const f=e.target.files[0];if(f)try{const img=await shrink(f),k='c'+uid();PF.pending[k]=img;PF.photo=k;drawPPhoto()}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}return}
   if(e.target.dataset?.bkfile){for(const f of e.target.files){try{const img=await shrink(f),k='g'+uid();BF.pending[k]=img;BF.ph=[...BF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawBph();return}
   if(e.target.id==='av-in'||e.target.id==='av-out'){S.av={in:$('#av-in').value,out:$('#av-out').value};if(S.av.out<=S.av.in){S.av.out=addDays(S.av.in,1)}render();return}
   if(['b-in','b-out','b-rate'].includes(e.target.id)||e.target.name==='b-u'){bookCalc(e.target.id==='b-rate');return}
