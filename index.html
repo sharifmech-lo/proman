@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ProMan</title>
+<meta name="description" content="ProMan – your property manager: rooms, tenants, rent, reminders.">
+<meta name="theme-color" content="#22924a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ProMan"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+Malayalam:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f5ef,#0d130f);--card:light-dark(#fff,#18201a);--ink:light-dark(#242424,#ecefe9);--mut:light-dark(#5d6660,#9aa69d);--line:light-dark(#d9dfd4,#2a352d);--pri:light-dark(#22924a,#4fc173);--pri2:light-dark(#e7f4ea,#173021);--lime:#98c93c;--acc:light-dark(#d4461c,#ff7a4f);--ok:light-dark(#22924a,#5cc189);--due:light-dark(#b7791f,#e7b14f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Manrope","Noto Sans Malayalam",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Manrope","Noto Sans Malayalam",sans-serif;line-height:1.15;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--pri);border-color:var(--pri);color:light-dark(#fff,#071413)}
+.ghost{background:transparent}
+a{color:var(--pri);font-weight:700}
+small,.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.logo{background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left))}
+.logo .in{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.logo img{height:46px;width:auto}
+.logo b{display:block;font:800 26px/1 Manrope,sans-serif;letter-spacing:.02em;color:var(--ink)}
+.logo span{display:block;font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;margin-top:4px}
+.top{background:var(--pri);color:light-dark(#fff,#08160d);padding:20px 16px 18px;border-bottom:6px solid var(--lime)}
+.top .in,.wrap{max-width:1000px;margin:0 auto}
+.top .row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(26px,6vw,40px);font-weight:800}
+.hb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.top .gear{background:transparent;border-color:currentColor;color:inherit;white-space:nowrap}
+.top p{margin:4px 0 16px;opacity:.85;font-size:15px}
+#pinfo{margin:6px 0 0;opacity:.95}#pinfo:empty{display:none}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:640px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stat{background:light-dark(rgba(255,255,255,.13),rgba(0,0,0,.18));border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:clamp(20px,5vw,28px);font-weight:800;line-height:1.1}
+.stat span{font-size:13px;opacity:.9}
+.stat.hot b{color:light-dark(#fff3a8,#5a1a05)}
+#mode{font-size:13px;margin-top:10px;opacity:.85}
+.top{background-size:cover;background-position:center}
+.back{margin-bottom:12px;min-height:38px;font-size:14px}
+body.home .back,body.home .tools{display:none}
+body.login .top,body.login .tools{display:none}
+.lbox{max-width:420px;margin:24px auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.lbox h2{font-size:30px;font-weight:800;margin-bottom:4px}
+.lbox label{margin-top:12px}
+.pgrid{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.pcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pcard:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pcard .cv{aspect-ratio:16/9;background:linear-gradient(135deg,var(--pri),var(--lime));display:flex;align-items:flex-end;padding:12px;position:relative}
+.pcard .cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pcard .cv svg{width:64px;height:64px;opacity:.9;position:relative}
+.pcard .bd{padding:12px 14px 14px}
+.pcard h3{font-size:20px;font-weight:800}
+.pcard .loc{color:var(--mut);font-size:14px;margin:2px 0 10px}
+.pcard .nums{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.pcard .nums b{display:block;font-size:17px}
+.pcard .nums .due b{color:var(--acc)}
+.pcard.add{border-style:dashed;align-items:center;justify-content:center;min-height:200px;font-weight:800;font-size:18px;color:var(--pri)}
+.cover{width:100%;max-height:200px;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px}
+</style>
+<div class="logo"><div class="in"><img src="data:image/png;base64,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" alt="ProMan" width="40" height="46"><div><b>PROMAN</b><span id="tagline">Your property manager</span></div></div></div>
+<header class="top" id="top"><div class="in">
+  <button class="gear back" id="back">← പ്രോപ്പർട്ടികൾ</button>
+  <div class="row"><h1 id="bname">എന്റെ ബിൽഡിംഗ്</h1><div class="hb"><button class="gear" id="lang" aria-label="Language">English</button><button class="gear" id="open-set">ക്രമീകരണം</button></div></div>
+  <p id="pinfo"></p>
+  <p id="mlabel">ഈ മാസം</p>
+  <div class="stats">
+    <div class="stat"><b id="s-rooms">–</b><span id="l-rooms">റൂമുകൾ (താമസമുള്ളത്)</span></div>
+    <div class="stat"><b id="s-got">–</b><span id="l-got">ഈ മാസം കിട്ടിയത്</span></div>
+    <div class="stat hot"><b id="s-pend">–</b><span id="l-pend">കിട്ടാനുള്ളത്</span></div>
+    <div class="stat"><b id="s-adv">–</b><span id="l-adv">ആകെ അഡ്വാൻസ്</span></div>
+  </div>
+  <div id="mode">ലോഡ് ചെയ്യുന്നു…</div>
+</div></header>
+
+<style>
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
+.tools .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#q{flex:1 1 200px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px;font-size:16px}
+.chips{display:flex;gap:6px;overflow-x:auto;flex:1 1 100%}
+#rem b{display:inline-block;min-width:22px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--acc);color:#fff;font-size:13px;line-height:22px}
+.chip{flex:none;min-height:38px;border-radius:99px;font-size:14px;padding:0 14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{font-style:normal;opacity:.7;margin-left:4px}
+</style>
+<div class="tools"><div class="wrap">
+  <input id="q" type="search" placeholder="റൂം, പേര്, ഫോൺ തിരയുക" aria-label="തിരയുക">
+  <button id="rem">റിമൈൻഡർ</button>
+  <button class="pri" id="add-room">+ റൂം</button>
+  <div class="chips" id="chips"></div>
+</div></div>
+
+<style>
+main{padding:16px 16px 60px}
+.bld{max-width:1000px;margin:0 auto;border-inline:6px solid var(--line);border-bottom:6px solid var(--line);background:light-dark(#e6ece2,#141b16);border-radius:0 0 6px 6px}
+.roof{max-width:1040px;margin:0 auto;height:22px;background:var(--line);clip-path:polygon(2% 100%,8% 0,92% 0,98% 100%)}
+.floor{padding:12px;border-top:2px dashed var(--line)}
+.floor:first-child{border-top:0}
+.floor h3{font-size:13px;font-weight:700;color:var(--mut);margin:0 0 8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:112px;padding:10px 12px;border-radius:12px;background:var(--card);border:2px solid var(--line);border-top-width:8px}
+.tile:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tile .no{font-size:22px;font-weight:800;line-height:1.1}
+.tile .nm{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .st{margin-top:auto;font-size:13px;font-weight:700}
+.s-paid{border-color:var(--ok)}.s-paid .st{color:var(--ok)}
+.s-due{border-color:var(--due)}.s-due .st{color:var(--due)}
+.s-late{border-color:var(--acc);background:light-dark(#fff3ee,#2a1812)}.s-late .st{color:var(--acc)}
+.s-vacant{border-style:dashed;background:transparent}.s-vacant .st{color:var(--mut)}
+.empty{max-width:560px;margin:30px auto;text-align:center;padding:24px}
+.empty h2{font-size:26px;margin-bottom:8px}
+.empty .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.none{padding:30px;text-align:center;color:var(--mut)}
+</style>
+<main id="main"><div class="none">ലോഡ് ചെയ്യുന്നു…</div></main>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px 28px}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:20px}}
+.sh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
+.sh h2{font-size:28px;font-weight:800}
+.sh small{display:block;font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.box h3{font-size:16px;margin-bottom:10px}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.kv div span{display:block;font-size:13px;color:var(--mut)}
+.kv div b{font-size:17px;overflow-wrap:anywhere}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.facts span{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--pri2);color:var(--pri)}.facts span.n{background:light-dark(#f1f1ef,#242a26);color:var(--mut)}
+.rrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}.rrow:first-of-type{border-top:0}.rrow .t{flex:1 1 200px}.rrow .amt{font-size:20px;font-weight:800;color:var(--acc)}
+.msg{white-space:pre-wrap;font-size:14px;background:var(--bg);border-radius:10px;padding:10px;margin-top:6px;color:var(--mut)}
+.paybox{border-width:2px}
+.paybox .big{font-size:24px;font-weight:800}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.wa{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--ok);color:var(--ok);text-decoration:none}
+.occ{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.occ:first-of-type{border-top:0;padding-top:0}
+.occ .t{flex:1}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.thumbs img,.thumbs .ph{width:76px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--pri2);cursor:pointer}
+.hist{width:100%;border-collapse:collapse;font-size:15px}
+.hist td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:middle}
+.hist tr:first-child td{border-top:0}
+.hist .r{text-align:end}
+.hist button{min-height:36px;font-size:13px;padding:0 10px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--pri2);color:var(--pri)}
+.tag.no{background:light-dark(#fde7df,#3a1c12);color:var(--acc)}
+.danger{color:var(--acc);border-color:var(--acc);background:transparent}
+</style>
+<style>
+form fieldset{border:1px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 12px;padding:12px 14px 14px}
+legend{font-weight:700;padding:0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:420px){.g2{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-size:14px;font-weight:600}
+label input,label select,label textarea{display:block;width:100%;margin-top:4px;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
+label textarea{height:80px;padding:10px 12px}
+.ob{border:1px dashed var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.ob .oh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:700}
+.ob .oh button{min-height:36px;font-size:13px}
+.pt{position:relative}
+.pt .x{position:absolute;top:-6px;right:-6px;min-height:26px;width:26px;padding:0;border-radius:99px;font-size:14px;line-height:1;background:var(--acc);color:#fff;border:0}
+.file{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--pri);color:var(--pri);border-radius:12px;font-weight:700;cursor:pointer;margin-top:8px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.hint{font-size:13px;color:var(--mut);margin:0 0 10px}
+.bar{position:sticky;bottom:-28px;display:flex;gap:8px;justify-content:flex-end;background:var(--bg);padding:12px 0 4px}
+.bar .pri{flex:1;max-width:260px}
+#viewer{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;padding:16px}
+#viewer.on{display:flex}#viewer img{max-width:100%;max-height:90vh;border-radius:8px}
+#viewer button{position:absolute;top:14px;right:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;display:none;max-width:90vw}
+#toast.on{display:block}
+</style>
+<div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="ov" id="ask"><div class="sheet" style="max-width:420px"><p id="ask-t" style="font-size:17px;margin:0 0 16px"></p><div class="acts" style="justify-content:flex-end"><button id="ask-no" class="ghost">വേണ്ട</button><button id="ask-ok" class="pri">ശരി</button></div></div></div>
+<div id="viewer"><img id="vimg" alt="ഐഡി ഫോട്ടോ"><button id="vclose">അടയ്ക്കുക</button></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* language: the user's own choice first; otherwise guess from the phone (Kerala focus for now: Malayalam, else English) */
+function guessLang(){const ls=(navigator.languages||[navigator.language||'']).map(x=>String(x).toLowerCase());
+  if(ls.some(x=>x.startsWith('ml')))return 'ml';
+  let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  return /^Asia\/(Kolkata|Calcutta)$/.test(tz)?'ml':'en'}
+let LANG=guessLang();try{LANG=localStorage.getItem('proman_lang')||LANG}catch(e){}
+const T=(ml,en)=>LANG==='en'?en:ml;
+const MN_ML=['ജനുവരി','ഫെബ്രുവരി','മാർച്ച്','ഏപ്രിൽ','മേയ്','ജൂൺ','ജൂലൈ','ഓഗസ്റ്റ്','സെപ്റ്റംബർ','ഒക്ടോബർ','നവംബർ','ഡിസംബർ'];
+const MN_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+/* option lists: [stored value, Malayalam, English]. ID types and pay modes keep old Malayalam values */
+const ID_TYPES=[['ആധാർ','ആധാർ','Aadhaar'],['വോട്ടർ ഐഡി','വോട്ടർ ഐഡി','Voter ID'],['ഡ്രൈവിംഗ് ലൈസൻസ്','ഡ്രൈവിംഗ് ലൈസൻസ്','Driving licence'],['പാൻ കാർഡ്','പാൻ കാർഡ്','PAN card'],['പാസ്പോർട്ട്','പാസ്പോർട്ട്','Passport'],['മറ്റുള്ളവ','മറ്റുള്ളവ','Other']];
+const MODES=[['ക്യാഷ്','ക്യാഷ്','Cash'],['UPI / GPay','UPI / GPay','UPI / GPay'],['ബാങ്ക്','ബാങ്ക്','Bank']];
+const PTYPE=[['res','റെസിഡൻഷ്യൽ','Residential'],['com','കൊമേഴ്സ്യൽ','Commercial'],['mix','രണ്ടും (മിക്സഡ്)','Both (mixed)']];
+const USAGE=[['res','റെസിഡൻഷ്യൽ','Residential'],['com','കൊമേഴ്സ്യൽ','Commercial']];
+const LAYOUT=[['single','സിംഗിൾ റൂം','Single room'],['1rk','1 RK','1 RK'],['1bhk','1 BHK','1 BHK'],['2bhk','2 BHK','2 BHK'],['3bhk','3 BHK','3 BHK'],['shop','ഷോപ്പ്','Shop'],['office','ഓഫീസ്','Office'],['hall','ഹാൾ / ഗോഡൗൺ','Hall / godown'],['other','മറ്റുള്ളവ','Other']];
+const COOK=[['','—','—'],['yes','ഉണ്ട്','Yes'],['no','ഇല്ല','No']];
+const BATH=[['','—','—'],['att','അറ്റാച്ച്ഡ്','Attached'],['common','കോമൺ','Common'],['none','ഇല്ല','None']];
+const ELEC=[['own','സ്വന്തം മീറ്റർ','Own meter'],['shared','ഷെയർ ചെയ്ത മീറ്റർ','Shared meter'],['incl','വാടകയിൽ ഉൾപ്പെടും','Included in rent']];
+const WBILL=[['incl','വാടകയിൽ ഉൾപ്പെടും','Included in rent'],['fixed','മാസം നിശ്ചിത തുക','Fixed amount each month'],['elec','കറന്റ് ബില്ലിൽ ഉൾപ്പെടും','Part of electricity bill']];
+const WSRC=[['','—','—'],['kwa','വാട്ടർ അതോറിറ്റി (KWA)','Water Authority (KWA)'],['well','കിണർ','Well'],['bore','കുഴൽ കിണർ','Borewell'],['tanker','ടാങ്കർ','Tanker'],['many','ഒന്നിലധികം','More than one']];
+const W24=[['','—','—'],['yes','എപ്പോഴും കിട്ടും','Always available'],['limited','ചില സമയങ്ങളിൽ മാത്രം','Only at certain times'],['short','ക്ഷാമമുണ്ട്','Often short']];
+const CONTACT=[['incharge','ഇൻചാർജ്','In-charge'],['owner','ഓണർ','Owner']];
+const lab=(list,v)=>{const x=list.find(p=>p[0]===v||p[1]===v||p[2]===v);return x?T(x[1],x[2]):(v||'')};
+const DEF_NAME=()=>T('എന്റെ ബിൽഡിംഗ്','My building');
+const p2=n=>String(n).padStart(2,'0');
+const ym=d=>d.getFullYear()+'-'+p2(d.getMonth()+1);
+const iso=d=>ym(d)+'-'+p2(d.getDate());
+const mlabel=k=>{const [y,m]=k.split('-');return (LANG==='en'?MN_EN:MN_ML)[+m-1]+' '+y};
+const fdate=s=>{if(!s)return '–';const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=v=>Math.max(0,Number(v)||0);
+
+let S={rooms:{},props:{},settings:{},filter:'all',q:'',ready:false,ui:null,cur:null,me:''};
+const hashProp=()=>{const m=/^#prop-([A-Za-z0-9-]+)$/.exec(location.hash||'');return m?m[1]:null};
+S.cur=hashProp();
+/* simple login for now: name + phone, kept on this device. Password / OTP comes later */
+try{S.login=JSON.parse(localStorage.getItem('proman_login')||'null')}catch(e){S.login=null}
+const phone10=p=>String(p||'').replace(/\D/g,'').slice(-10);
+const mine=p=>!p.by||(S.login&&p.by===S.login.phone);
+/* properties: real ones in lists/props; rooms saved before properties existed belong to "main", built from the old settings */
+function allProps(){const o={...S.props};
+  if(!o.main){const s=S.settings;if(Object.values(S.rooms).some(r=>!r.propId)||s.name||s.ownerName)
+    o.main={id:'main',virtual:true,name:s.name,ptype:s.ptype,totalRooms:s.totalRooms,ownerName:s.ownerName,ownerPhone:s.ownerPhone,inName:s.inName,inPhone:s.inPhone,contact:s.contact,wsrc:s.wsrc,w24:s.w24,wnote:s.wnote,enote:s.enote}}
+  return o}
+const propFor=r=>allProps()[r?.propId||'main']||{};
+const curP=()=>{const p=allProps()[S.cur];return p&&mine(p)?p:null};
+const roomsOf=pid=>Object.values(S.rooms).filter(r=>(r.propId||'main')===pid);
+function goProp(id){S.cur=id;try{history.replaceState(null,'',id?'#prop-'+id:location.pathname+location.search)}catch(e){try{location.hash=id?'prop-'+id:''}catch(_){}}S.filter='all';S.q='';$('#q').value='';render();try{scrollTo(0,0)}catch(e){}}
+let pendingRestore=null;
+const photoCache={};
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+function ask(t,ok){return new Promise(r=>{$('#ask-t').textContent=t;$('#ask-ok').textContent=ok||T('ശരി','OK');$('#ask').classList.add('on');const done=v=>{$('#ask').classList.remove('on');$('#ask-ok').onclick=$('#ask-no').onclick=null;r(v)};$('#ask-ok').onclick=()=>done(true);$('#ask-no').onclick=()=>done(false)})}
+
+/* ---------- storage: Firebase (same project as ListOut). Each phone signs in by itself (anonymous), its data is its own:
+   proman/{uid} (profile, settings) · rooms · props · photos. Rules: only that sign-in reads or writes it.
+   Later (password / OTP) the same account is linked to the mobile number, so the data moves to every device. ---------- */
+const FB_CFG={apiKey:'AIzaSyATd9F50lAUA-RCVKzNyEEM1KDPSA-QLcc',authDomain:'listout-c95a3.firebaseapp.com',projectId:'listout-c95a3',storageBucket:'listout-c95a3.firebasestorage.app',messagingSenderId:'142986166948',appId:'1:142986166948:web:bdd37656c7d35a6651dc31'};
+const FBV='https://www.gstatic.com/firebasejs/12.19.0/';
+const LK='proman_local_v1';
+const clean=o=>JSON.parse(JSON.stringify(o));
+const Store={mode:'loading',fb:null,uid:null,
+  modeText(){return this.mode==='db'?T('✓ ഓൺലൈനിൽ സേവ് ആകുന്നു (ഈ ഫോണിന്റെ അക്കൗണ്ട്)','✓ Saved online (this phone’s account)')
+    :this.mode==='local'?T('⚠ ഇന്റർനെറ്റ് ഇല്ല – ഈ ഫോണിൽ മാത്രം സേവ് ആകുന്നു','⚠ No internet – saved on this phone only'):T('ലോഡ് ചെയ്യുന്നു…','Loading…')},
+  local(){if(this.mode==='db')return;this.mode='local';try{const d=JSON.parse(localStorage.getItem(LK)||'{}');S.rooms=d.rooms||{};S.props=d.props||{};if(d.settings)S.settings=d.settings}catch(e){}
+    S.ready=true;render()},
+  persistLocal(){try{localStorage.setItem(LK,JSON.stringify({rooms:S.rooms,props:S.props,settings:S.settings}))}catch(e){toast(T('സേവ് ചെയ്യാൻ സ്ഥലമില്ല','No space left to save'))}},
+  w(p){p.catch(e=>{console.log(e);toast(T('ഓൺലൈനിൽ സേവ് ആയില്ല: ','Not saved online: ')+(e.code||e.message))});return Promise.resolve()},
+  ref(...p){const {F,db}=this.fb;return p.length%2?F.collection(db,'proman',this.uid,...p):F.doc(db,'proman',this.uid,...p)},
+  async init(){
+    const timer=setTimeout(()=>{if(this.mode==='loading')this.local()},12000);
+    try{
+      const [Ap,Au,F]=await Promise.all([import(FBV+'firebase-app.js'),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
+      const app=Ap.getApps().find(a=>a.name==='proman')||Ap.initializeApp(FB_CFG,'proman'),auth=Au.getAuth(app);
+      let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){db=F.getFirestore(app)}
+      if(auth.authStateReady)await auth.authStateReady();
+      if(!auth.currentUser)await Au.signInAnonymously(auth);
+      clearTimeout(timer);
+      const wasLocal=this.mode==='local',localData=wasLocal?{rooms:{...S.rooms},props:{...S.props}}:null;
+      this.fb={F,db,auth};this.uid=auth.currentUser.uid;this.mode='db';
+      let gR=false,gP=false;const ready=()=>{if(gR&&gP){S.ready=true;render()}};
+      F.onSnapshot(this.ref(),s=>{const v=s.data()||{};S.settings={...S.settings,...(v.settings||{})};if(S.settings.lang&&S.settings.lang!==LANG&&!setLang.touched)setLang(S.settings.lang,false);else if(S.ready)render()},e=>console.log(e));
+      F.onSnapshot(this.ref('props'),snap=>{const p={};snap.docs.forEach(d=>{p[d.id]={...d.data(),id:d.id}});S.props=p;gP=true;ready()},e=>{console.log(e);toast(T('ഡാറ്റ ലോഡ് ആയില്ല','Could not load data')+' ('+(e.code||'')+')');gP=true;ready()});
+      F.onSnapshot(this.ref('rooms'),snap=>{const r={};snap.docs.forEach(d=>{r[d.id]={...d.data(),id:d.id}});S.rooms=r;gR=true;ready()},e=>{console.log(e);gR=true;ready()});
+      if(S.login)this.saveProfile();
+      // anything saved on this phone while Firebase could not be reached goes online now
+      if(localData){for(const p of Object.values(localData.props))this.saveProp(p);for(const r of Object.values(localData.rooms))this.saveRoom(r);try{localStorage.removeItem(LK)}catch(e){}}
+    }catch(e){clearTimeout(timer);console.log(e);this.local()}
+  },
+  saveProfile(){if(this.mode!=='db'||!S.login)return;const {F}=this.fb;this.w(F.setDoc(this.ref(),{profile:{name:S.login.name,phone:S.login.phone,at:Date.now()}},{merge:true}))},
+  async saveRoom(r){r=clean(r);S.rooms[r.id]=r;if(this.mode==='db')this.w(this.fb.F.setDoc(this.ref('rooms',r.id),r));else this.persistLocal();render()},
+  async delRoom(id){delete S.rooms[id];if(this.mode==='db')this.w(this.fb.F.deleteDoc(this.ref('rooms',id)));else this.persistLocal();render()},
+  async saveProp(p){p=clean(p);S.props[p.id]=p;if(this.mode==='db')this.w(this.fb.F.setDoc(this.ref('props',p.id),p));else this.persistLocal();render()},
+  async delProp(id){delete S.props[id];if(this.mode==='db')this.w(this.fb.F.deleteDoc(this.ref('props',id)));else this.persistLocal();render()},
+  async saveSettings(){if(this.mode==='db')this.w(this.fb.F.setDoc(this.ref(),{settings:clean(S.settings)},{merge:true}));else if(this.mode==='local')this.persistLocal();render()},
+  async putPhoto(k,img){photoCache[k]=img;
+    if(this.mode==='db')this.w(this.fb.F.setDoc(this.ref('photos',k),{img}));
+    else try{localStorage.setItem('proman_ph_'+k,img)}catch(e){toast(T('ഫോട്ടോ സേവ് ചെയ്യാൻ ഫോണിൽ സ്ഥലമില്ല','No space on this phone to save the photo'))}},
+  async getPhoto(k){if(photoCache[k])return photoCache[k];
+    try{if(this.mode==='db'){const s=await this.fb.F.getDoc(this.ref('photos',k));if(s.exists())photoCache[k]=s.data().img}
+      else photoCache[k]=localStorage.getItem('proman_ph_'+k)}catch(e){}
+    return photoCache[k]},
+  async delPhoto(k){delete photoCache[k];
+    try{if(this.mode==='db')this.w(this.fb.F.deleteDoc(this.ref('photos',k)));else localStorage.removeItem('proman_ph_'+k)}catch(e){}}
+};
+
+/* ---------- language ---------- */
+function setLang(l,save=true){LANG=l;if(save)setLang.touched=true;try{localStorage.setItem('proman_lang',l)}catch(e){}
+  if(save&&Store.mode!=='loading'){S.settings={...S.settings,lang:l};Store.saveSettings().catch(()=>{})}
+  const ui=S.ui;render();
+  if(ui){const v=readVals();
+    if(ui.kind==='room')openRoom(ui.id);else if(ui.kind==='rem')openReminders();
+    else if(ui.kind==='prop'){openProp(ui.id,v,PF)}else if(ui.kind==='pay'){openPay(ui.id,ui.m);fill(v)}
+    else if(ui.kind==='form'){readOccs();openForm(ui.id,v,F)}}}
+function applyStatic(){
+  document.documentElement.lang=LANG==='en'?'en':'ml';
+  const set=(sel,ml,en)=>{const e=$(sel);if(e)e.textContent=T(ml,en)};
+  set('#tagline','നിങ്ങളുടെ പ്രോപ്പർട്ടി മാനേജർ','Your property manager');
+  $('#lang').textContent=LANG==='en'?'മലയാളം':'English';
+  set('#open-set','വിവരങ്ങൾ','Details');set('#back','← പ്രോപ്പർട്ടികൾ','← Properties');
+  set('#l-rooms','റൂമുകൾ (താമസമുള്ളത്)','Rooms (occupied)');
+  set('#l-got','ഈ മാസം കിട്ടിയത്','Collected this month');
+  set('#l-pend','ആകെ കിട്ടാനുള്ളത്','Total pending');
+  set('#l-adv','ആകെ അഡ്വാൻസ്','Total advance');
+  set('#add-room','+ റൂം','+ Room');
+  set('#ask-no','വേണ്ട','Cancel');
+  set('#vclose','അടയ്ക്കുക','Close');
+  $('#q').placeholder=T('റൂം, പേര്, ഫോൺ തിരയുക','Search room, name, phone');
+  $('#q').setAttribute('aria-label',T('തിരയുക','Search'));
+  $('#vimg').alt=T('ഐഡി ഫോട്ടോ','ID photo');
+  $('#mode').textContent=Store.modeText();
+}
+
+/* ---------- rent & dues ---------- */
+const mdue=r=>num(r.rent)+(r.waterBill==='fixed'?num(r.waterAmt):0);
+function trackFrom(r){const now=ym(new Date());
+  const a=r.trackFrom||(r.created?ym(new Date(r.created)):r.updated?ym(new Date(r.updated)):now);
+  const b=r.tenant?.moveIn?r.tenant.moveIn.slice(0,7):a;return a>b?a:b}
+function monthsFor(r,max=24){const now=new Date(),out=[],start=trackFrom(r);let d=new Date(now.getFullYear(),now.getMonth(),1);
+  for(let i=0;i<max;i++){const k=ym(d);if(k<start)break;out.push(k);d=new Date(d.getFullYear(),d.getMonth()-1,1)}return out}
+function dues(r){const due=mdue(r);return monthsFor(r).map(m=>({m,bal:Math.max(0,due-num(r.payments?.[m]?.amt))})).filter(x=>x.bal>0)}
+function status(r,now=new Date()){
+  if(!r.tenant?.name)return {k:'vacant',t:T('ഒഴിവ്','Vacant'),bal:0,list:[]};
+  const cur=ym(now),list=dues(r),bal=list.reduce((a,x)=>a+x.bal,0),past=list.filter(x=>x.m!==cur);
+  if(!bal)return {k:'paid',t:T('✓ ഈ മാസം അടച്ചു','✓ Paid this month'),bal:0,list};
+  if(past.length)return {k:'late',t:T(past.length+' മാസം കുടിശ്ശിക · '+money(bal),past.length+(past.length===1?' month':' months')+' overdue · '+money(bal)),bal,list};
+  const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),dd=Math.min(num(r.dueDay)||5,dim),diff=now.getDate()-dd;
+  const part=num(r.payments?.[cur]?.amt)>0?money(bal)+T(' ബാക്കി · ',' left · '):'';
+  if(diff>0)return {k:'late',t:part+T(diff+' ദിവസം വൈകി',diff+(diff===1?' day late':' days late')),bal,list};
+  if(diff===0)return {k:'due',t:part+T('ഇന്ന് അടയ്ക്കണം','Due today'),bal,list};
+  return {k:'due',t:part+T((-diff)+' ദിവസം കൂടി ('+dd+'-ന്)','Due in '+(-diff)+(diff===-1?' day':' days')+' (on '+dd+')'),bal,list};
+}
+const floorKey=f=>{const s=String(f||'').trim();if(!s)return -1;if(/^g/i.test(s))return 0;const n=parseFloat(s);return isNaN(n)?-2:n};
+const floorName=f=>{const s=String(f||'').trim();if(!s)return T('നില രേഖപ്പെടുത്തിയിട്ടില്ല','Floor not set');if(/^g/i.test(s)||s==='0')return T('ഗ്രൗണ്ട് ഫ്ലോർ','Ground floor');return T('നില ','Floor ')+s};
+
+/* ---------- reminders / WhatsApp ---------- */
+function waNum(p){let d=String(p||'').replace(/\D/g,'');if(!d)return '';if(d.length===11&&d[0]==='0')d=d.slice(1);if(d.length===10)d='91'+d;return d}
+const payer=r=>{const t=r.tenant||{};return {name:t.respName||t.name||'',wa:t.respPhone||t.whatsapp||t.phone||''}};
+function contactLine(s){c=s.contact==='owner'?{n:s.ownerName,p:s.ownerPhone,r:T('ഓണർ','Owner')}:{n:s.inName||s.ownerName,p:s.inPhone||s.ownerPhone,r:s.inName?T('ഇൻചാർജ്','In-charge'):T('ഓണർ','Owner')};
+  return c.n?`— ${c.n} (${c.r})${c.p?' '+c.p:''}`:''}
+function message(r,s){const P=propFor(r),p=payer(r),prop=P.name||DEF_NAME(),dd=num(r.dueDay)||5;
+  const lines=s.list.slice().reverse().map(x=>`• ${mlabel(x.m)}: ${money(x.bal)}`).join('\n');
+  const extra=r.waterBill==='fixed'&&num(r.waterAmt)?T(`(വാടക ${money(r.rent)} + വെള്ളം ${money(r.waterAmt)})`,`(rent ${money(r.rent)} + water ${money(r.waterAmt)})`):'';
+  return T(`നമസ്കാരം ${p.name},\n${prop} – റൂം ${r.no}\nഅടയ്ക്കാനുള്ള വാടക: ${money(s.bal)} ${extra}\n${lines}\nഎല്ലാ മാസവും ${dd}-ന് മുമ്പ് അടയ്ക്കണം. ദയവായി എത്രയും വേഗം അടയ്ക്കുക.\nനന്ദി.\n${contactLine(P)}`,
+    `Hello ${p.name},\n${prop} – Room ${r.no}\nRent pending: ${money(s.bal)} ${extra}\n${lines}\nRent is due on the ${dd} of every month. Please pay at the earliest.\nThank you.\n${contactLine(P)}`).replace(/ \n/g,'\n').trim()}
+function waLink(r,s){const n=waNum(payer(r).wa);return n?'https://wa.me/'+n+'?text='+encodeURIComponent(message(r,s)):''}
+const dueRooms=()=>roomsOf(S.cur).map(r=>({r,s:status(r)})).filter(x=>x.s.bal>0).sort((a,b)=>(a.s.k===b.s.k?b.s.bal-a.s.bal:a.s.k==='late'?-1:1));
+
+/* ---------- main render ---------- */
+const BLD_SVG='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 58V22l22-12 22 12v36" fill="none" stroke="#fff" stroke-width="4"/><path d="M22 58V36h20v22M22 28h6M36 28h6" stroke="#fff" stroke-width="4" fill="none"/></svg>';
+function sums(rooms,now){let occ=0,got=0,pend=0,adv=0;const cnt={all:rooms.length,late:0,due:0,paid:0,vacant:0};
+  rooms.forEach(r=>{const s=status(r,now);cnt[s.k]++;if(s.k!=='vacant'){occ++;adv+=num(r.advance);pend+=s.bal}got+=num(r.payments?.[ym(now)]?.amt)});return {occ,got,pend,adv,cnt}}
+function setCover(key){const top=$('#top');top.style.backgroundImage='';if(!key)return;
+  Store.getPhoto(key).then(img=>{if(img&&/^data:image\//.test(img)&&S.cur&&curP()?.photo===key)top.style.backgroundImage=`linear-gradient(rgba(14,70,36,.86),rgba(14,70,36,.93)),url("${img}")`})}
+function loadCovers(root){root.querySelectorAll('[data-cover]').forEach(async el=>{const img=await Store.getPhoto(el.dataset.cover);if(img&&/^data:image\//.test(img)&&el.isConnected){const i=new Image();i.src=img;i.alt='';el.replaceWith(i)}})}
+function draw(){
+  applyStatic();
+  const now=new Date(),P=curP();
+  if(S.ready&&S.cur&&!P)S.cur=null;
+  document.body.classList.toggle('home',!S.cur);
+  $('#mlabel').textContent=mlabel(ym(now))+T(' · ഇന്ന് ',' · Today ')+fdate(iso(now));
+  const m=$('#main');
+  document.body.classList.toggle('login',!S.login);
+  if(!S.login){$('#top').style.backgroundImage='';
+    m.innerHTML=`<form id="lf" class="lbox"><h2>${T('ലോഗിൻ','Log in')}</h2><p class="mut">${T('നിങ്ങളുടെ പേരും ഫോൺ നമ്പറും നൽകുക.','Enter your name and phone number.')}</p>
+      ${fld('l-name',T('പേര്','Name'),'','text','required autocomplete="name"')}${fld('l-phone',T('ഫോൺ നമ്പർ','Phone number'),'','tel','required inputmode="tel" autocomplete="tel"')}
+      <button class="pri" style="width:100%;margin-top:14px">${T('ലോഗിൻ ചെയ്യുക','Log in')}</button>
+      <p class="hint" style="margin-top:12px">${T('ഇപ്പോൾ പാസ്‌വേഡ് ഇല്ല — അത് പിന്നീട് ചേർക്കും.','No password yet — it will be added later.')}</p>
+      <p class="hint" style="text-align:center;margin-top:10px"><button type="button" class="ghost" id="lang2">${LANG==='en'?'മലയാളം':'English'}</button></p></form>`;return}
+  if(!S.cur){
+    $('#top').style.backgroundImage='';
+    $('#bname').textContent=T('എന്റെ പ്രോപ്പർട്ടികൾ','My properties');
+    $('#pinfo').textContent=T('ലോഗിൻ: ','Logged in: ')+S.login.name+' · '+S.login.phone;
+    $('#open-set').style.display='';$('#open-set').textContent=T('ലോഗൗട്ട്','Log out');
+    const props=Object.values(allProps()).filter(mine).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+    const vis=allProps(),all=Object.values(S.rooms).filter(r=>vis[r.propId||'main']&&mine(vis[r.propId||'main'])),t=sums(all,now);
+    $('#l-rooms').textContent=T('പ്രോപ്പർട്ടി (റൂമുകൾ)','Properties (rooms)');
+    $('#s-rooms').textContent=props.length+' ('+all.length+')';
+    $('#s-got').textContent=money(t.got);$('#s-pend').textContent=money(t.pend);$('#s-adv').textContent=money(t.adv);
+    if(!S.ready){m.innerHTML=`<div class="none">${T('ലോഡ് ചെയ്യുന്നു…','Loading…')}</div>`;return}
+    if(!props.length){m.innerHTML=`<div class="empty"><h2>${T('ആദ്യത്തെ പ്രോപ്പർട്ടി ചേർക്കൂ','Add your first property')}</h2><p class="mut">${T('പ്രോപ്പർട്ടിയുടെ പേര്, ലൊക്കേഷൻ, ഫോട്ടോ എന്നിവ ചേർക്കുക. പിന്നെ അതിലെ റൂമുകളും വാടകക്കാരെയും ചേർക്കാം.','Add the property name, location and a photo. Then add its rooms and tenants.')}</p><div class="btns"><button class="pri" data-act="newp">${T('+ പ്രോപ്പർട്ടി ചേർക്കുക','+ Add property')}</button><button data-act="sample">${T('ഉദാഹരണ പ്രോപ്പർട്ടി കാണിക്കുക','Show a sample property')}</button><button data-act="imp">${T('പഴയ ProMan-ൽ നിന്ന് ഇമ്പോർട്ട്','Import from old ProMan')}</button></div></div>`;return}
+    m.innerHTML='<div class="pgrid">'+props.map(p=>{const rs=roomsOf(p.id),x=sums(rs,now);
+      return `<button class="pcard" data-openp="${esc(p.id)}"><div class="cv">${p.photo?`<span data-cover="${esc(p.photo)}"></span>`:BLD_SVG}</div><div class="bd"><h3>${esc(p.name||DEF_NAME())}</h3><div class="loc">${esc(p.location||T('ലൊക്കേഷൻ ചേർത്തിട്ടില്ല','No location added'))}</div>
+      <div class="nums"><span><b>${rs.length}${num(p.totalRooms)>rs.length?'/'+num(p.totalRooms):''}</b>${T('റൂമുകൾ','rooms')}</span><span><b>${x.occ}</b>${T('താമസമുള്ളത്','occupied')}</span><span class="due"><b>${money(x.pend)}</b>${T('കിട്ടാനുള്ളത്','pending')}</span></div></div></button>`}).join('')
+      +`<button class="pcard add" data-act="newp">${T('+ പ്രോപ്പർട്ടി ചേർക്കുക','+ Add property')}</button></div>`
+      +`<div class="acts" style="max-width:1000px;margin:14px auto 0"><button class="ghost" data-act="imp">${T('ബാക്കപ്പ് ഇമ്പോർട്ട്','Import backup')}</button><button class="ghost" data-act="expall">${T('എല്ലാം ബാക്കപ്പ് കോപ്പി','Copy backup of all')}</button></div>`;
+    loadCovers(m);return}
+  /* one property */
+  $('#open-set').style.display='';
+  setCover(P.photo);
+  const rooms=roomsOf(S.cur),x=sums(rooms,now);
+  $('#bname').textContent=P.name||DEF_NAME();
+  $('#pinfo').textContent=[P.location,P.ownerName&&T('ഓണർ: ','Owner: ')+P.ownerName,P.inName&&T('ഇൻചാർജ്: ','In-charge: ')+P.inName,P.ptype&&lab(PTYPE,P.ptype)].filter(Boolean).join(' · ');
+  $('#s-rooms').textContent=rooms.length+(num(P.totalRooms)>rooms.length?'/'+num(P.totalRooms):'')+' ('+x.occ+')';
+  $('#s-got').textContent=money(x.got);$('#s-pend').textContent=money(x.pend);$('#s-adv').textContent=money(x.adv);
+  const nd=x.cnt.late+x.cnt.due;$('#rem').innerHTML=esc(T('റിമൈൻഡർ','Reminders'))+(nd?`<b>${nd}</b>`:'');
+  const cnt=x.cnt,F=[['all',T('എല്ലാം','All')],['late',T('വൈകിയത്','Late')],['due',T('അടയ്ക്കാനുള്ളത്','Due')],['paid',T('അടച്ചത്','Paid')],['vacant',T('ഒഴിവ്','Vacant')]];
+  $('#chips').innerHTML=F.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${S.filter===k}">${l}<i>${cnt[k]}</i></button>`).join('');
+  if(!rooms.length){m.innerHTML=`<div class="empty"><h2>${T('റൂമുകൾ ചേർക്കൂ','Add the rooms')}</h2><p class="mut">${T('ഓരോ റൂമും അതിലെ വാടകക്കാരനെയും ചേർക്കുക. പ്രോപ്പർട്ടിയുടെ ഓണർ, ഇൻചാർജ്, വെള്ളം, കറന്റ് എന്നിവ “വിവരങ്ങൾ” ബട്ടണിൽ.','Add each room and its tenant. Owner, in-charge, water and electricity are under “Details”.')}</p><div class="btns"><button class="pri" data-act="add">${T('+ റൂം ചേർക്കുക','+ Add room')}</button><button data-act="prop" data-id="${esc(S.cur)}">${T('പ്രോപ്പർട്ടി വിവരങ്ങൾ','Property details')}</button></div></div>`;return}
+  const q=S.q.trim().toLowerCase();
+  const list=rooms.filter(r=>{const s=status(r,now);if(S.filter!=='all'&&s.k!==S.filter)return false;if(!q)return true;
+    return [r.no,r.tenant?.name,r.tenant?.phone,r.tenant?.phone2,r.tenant?.whatsapp,r.tenant?.respName,r.kseb,...(r.occupants||[]).map(o=>o.name+' '+o.phone)].join(' ').toLowerCase().includes(q)});
+  if(!list.length){m.innerHTML=`<div class="none">${T('ഒന്നും കണ്ടില്ല','Nothing found')}</div>`;return}
+  const groups={};list.forEach(r=>{const k=String(r.floor||'').trim();(groups[k]=groups[k]||[]).push(r)});
+  const fl=Object.keys(groups).sort((a,b)=>floorKey(b)-floorKey(a));
+  m.innerHTML='<div class="roof"></div><div class="bld">'+fl.map(f=>`<section class="floor"><h3>${esc(floorName(f))}</h3><div class="tiles">${
+    groups[f].sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(r=>{const s=status(r,now);
+      return `<button class="tile s-${s.k}" data-room="${esc(r.id)}"><span class="no">${esc(r.no)}</span><span class="nm">${esc(r.tenant?.name||'—')}</span><small>${esc([r.layout&&lab(LAYOUT,r.layout),r.tenant?.name&&money(mdue(r))+T('/മാസം','/month')].filter(Boolean).join(' · '))}</small><span class="st">${esc(s.t)}</span></button>`}).join('')
+  }</div></section>`).join('')+'</div>';
+}
+
+/* ---------- sheet helpers ---------- */
+function openSheet(html,ui){$('#sheet').innerHTML=html;$('#ov').classList.add('on');S.ui=ui;$('#sheet').scrollTop=0}
+function closeSheet(){$('#ov').classList.remove('on');$('#sheet').innerHTML='';S.ui=null;F=null}
+const fld=(id,l,v,type='text',ex='')=>`<label for="${id}">${l}<input id="${id}" type="${type}" value="${esc(v??'')}" ${ex}></label>`;
+const sel=(id,l,list,v)=>`<label for="${id}">${l}<select id="${id}">${list.map(x=>`<option value="${esc(x[0])}" ${x[0]===(v??list[0][0])?'selected':''}>${esc(T(x[1],x[2]))}</option>`).join('')}</select></label>`;
+const X=()=>`<button type="button" class="ghost" data-close aria-label="${T('അടയ്ക്കുക','Close')}">✕</button>`;
+function phoneLine(p){if(!p)return '–';return `<a href="tel:${esc(String(p).replace(/[^\d+]/g,''))}">${esc(p)}</a>`}
+function loadThumbs(root,pending){root.querySelectorAll('[data-ph]').forEach(async el=>{const k=el.dataset.ph,img=pending?.[k]||await Store.getPhoto(k);if(img&&/^data:image\//.test(img)&&el.isConnected){const i=new Image();i.src=img;i.alt=T('ഐഡി ഫോട്ടോ','ID photo');i.dataset.view=k;el.replaceWith(i)}})}
+const ago=d=>{if(!d)return '';const n=Math.round((new Date(iso(new Date()))-new Date(d))/864e5);return n<=0?T('ഇന്ന്','today'):T(n+' ദിവസം മുമ്പ്',n+(n===1?' day ago':' days ago'))};
+
+/* ---------- room detail ---------- */
+function openRoom(id){
+  const r=S.rooms[id];if(!r)return closeSheet();
+  const s=status(r),t=r.tenant||{},k=ym(new Date()),pay=r.payments?.[k],P=payer(r),st=propFor(r);
+  const wa=s.bal>0?waLink(r,s):'';
+  const occs=r.occupants||[],I=esc(id);
+  const facts=[r.usage&&lab(USAGE,r.usage),r.layout&&lab(LAYOUT,r.layout),r.cooking&&T('പാചകം: ','Cooking: ')+lab(COOK,r.cooking),r.bath&&T('ബാത്ത്റൂം: ','Bathroom: ')+lab(BATH,r.bath)].filter(Boolean);
+  openSheet(`<div class="sh"><div><h2>${T('റൂം','Room')} ${esc(r.no)}</h2><small>${esc(floorName(r.floor))}</small></div><div class="acts" style="margin:0"><button data-act="edit" data-id="${I}">${T('എഡിറ്റ്','Edit')}</button>${X()}</div></div>
+  ${facts.length?`<div class="facts">${facts.map(f=>`<span>${esc(f)}</span>`).join('')}</div>`:''}
+  ${t.name?`<div class="box paybox s-${s.k}"><div class="mut">${T('അടയ്ക്കാനുള്ളത്','Amount due')}</div><div class="big">${s.bal?money(s.bal):'✓ '+money(pay?.amt)+T(' അടച്ചു',' paid')}</div>
+    <div class="st" style="font-weight:700">${s.k==='paid'?esc(fdate(pay?.date)+' · '+lab(MODES,pay?.mode)):esc(s.t)}</div>
+    ${s.list.length>1?`<div class="mut" style="font-size:14px;margin-top:4px">${s.list.slice().reverse().map(x=>esc(mlabel(x.m)+': '+money(x.bal))).join(' · ')}</div>`:''}
+    <div class="acts">${s.bal?`<button class="pri" data-act="pay" data-id="${I}" data-m="${(s.list[s.list.length-1]||{m:k}).m}">${T('അടച്ചു എന്ന് മാർക്ക് ചെയ്യുക','Mark as paid')}</button>`:`<button data-act="pay" data-id="${I}" data-m="${k}">${T('മാറ്റുക','Change')}</button>`}
+    ${wa?`<a class="wa" href="${esc(wa)}" target="_blank" rel="noopener" data-sent="${I}">${T('WhatsApp റിമൈൻഡർ','WhatsApp reminder')}</a>`:''}</div>
+    ${s.bal&&!wa?`<p class="hint" style="margin:8px 0 0">${T('റിമൈൻഡർ അയക്കാൻ WhatsApp നമ്പർ ചേർക്കുക.','Add a WhatsApp number to send reminders.')}</p>`:''}
+    ${r.lastReminder?`<p class="hint" style="margin:8px 0 0">${T('അവസാന റിമൈൻഡർ: ','Last reminder: ')}${esc(ago(r.lastReminder))}</p>`:''}</div>`:
+    `<div class="box"><b>${T('ഈ റൂം ഒഴിവാണ്.','This room is vacant.')}</b><div class="acts"><button class="pri" data-act="edit" data-id="${I}">${T('വാടകക്കാരനെ ചേർക്കുക','Add tenant')}</button></div></div>`}
+  ${t.name?`<div class="box"><h3>${T('വാടകക്കാരൻ','Tenant')}</h3><div class="kv">
+    <div><span>${T('പേര്','Name')}</span><b>${esc(t.name)}</b></div>
+    <div><span>${T('ഫോൺ','Phone')}</span><b>${phoneLine(t.phone)}</b></div>
+    <div><span>WhatsApp</span><b>${esc(t.whatsapp||t.phone||'–')}</b></div>
+    ${t.phone2?`<div><span>${T('മറ്റൊരു ഫോൺ','Other phone')}</span><b>${phoneLine(t.phone2)}</b></div>`:''}
+    <div><span>${T('പണം അടയ്ക്കാൻ ഉത്തരവാദി','Responsible for payment')}</span><b>${esc(P.name)}${t.respName?' · '+phoneLine(t.respPhone):''}</b></div>
+    <div><span>${T('അഡ്വാൻസ്','Advance')}</span><b>${money(r.advance)}</b></div>
+    <div><span>${T('താമസം തുടങ്ങിയത്','Moved in')}</span><b>${esc(fdate(t.moveIn))}</b></div>
+    <div><span>${T('വാടക കണക്ക് തുടങ്ങിയത്','Rent tracked from')}</span><b>${esc(mlabel(trackFrom(r)))}</b></div>
+  </div></div>`:''}
+  <div class="box"><h3>${T('വാടക, കറന്റ്, വെള്ളം','Rent, electricity, water')}</h3><div class="kv">
+    <div><span>${T('മാസ വാടക','Monthly rent')}</span><b>${money(r.rent)}</b></div>
+    <div><span>${T('ഡ്യൂ തീയതി','Due date')}</span><b>${T('എല്ലാ മാസവും ','Every month on ')}${num(r.dueDay)||5}</b></div>
+    <div><span>${T('കറന്റ്','Electricity')}</span><b>${esc(lab(ELEC,r.elec||'own'))}</b></div>
+    <div><span>${T('KSEB കൺസ്യൂമർ നമ്പർ','KSEB consumer no.')}</span><b>${esc(r.kseb||'–')}</b></div>
+    <div><span>${T('വെള്ളം ചാർജ്','Water charge')}</span><b>${esc(lab(WBILL,r.waterBill||'incl'))}${r.waterBill==='fixed'?' · '+money(r.waterAmt):''}</b></div>
+    <div><span>${T('ആകെ മാസം','Total per month')}</span><b>${money(mdue(r))}</b></div>
+    ${st.wsrc||st.w24?`<div><span>${T('വെള്ളം','Water supply')}</span><b>${esc([lab(WSRC,st.wsrc),lab(W24,st.w24)].filter(x=>x&&x!=='—').join(' · '))}</b></div>`:''}
+  </div>${r.notes?`<p style="margin:12px 0 0;white-space:pre-wrap">${esc(r.notes)}</p>`:''}</div>
+  ${t.name?`<div class="box"><h3>${T('താമസിക്കുന്നവർ','Occupants')} (${occs.length})</h3>${occs.length?occs.map(o=>`<div class="occ"><div class="t"><b>${esc(o.name||'–')}</b> ${o.phone?'· '+phoneLine(o.phone):''}<br><small>${esc(lab(ID_TYPES,o.idType))} ${o.idNo?'· '+esc(o.idNo):''}</small>
+    <div class="thumbs">${(o.photos||[]).map(pk=>`<span class="ph" data-ph="${esc(pk)}" role="img" aria-label="${T('ഐഡി ഫോട്ടോ','ID photo')}"></span>`).join('')}</div></div></div>`).join(''):`<p class="hint">${T('ആരെയും ചേർത്തിട്ടില്ല. എഡിറ്റ് അമർത്തി ചേർക്കാം.','No one added yet. Tap Edit to add.')}</p>`}</div>
+  <div class="box"><h3>${T('വാടക ചരിത്രം','Rent history')}</h3><table class="hist">${monthsFor(r,12).map(m=>{const p=r.payments?.[m],ok=p&&num(p.amt)>=mdue(r);
+    return `<tr><td>${esc(mlabel(m))}</td><td>${p?`<span class="tag${ok?'':' no'}">${money(p.amt)}</span> <small>${esc(fdate(p.date))}</small>`:`<span class="tag no">${T('അടച്ചില്ല','Not paid')}</span>`}</td><td class="r"><button data-act="pay" data-id="${I}" data-m="${m}">${p?T('മാറ്റുക','Change'):T('അടച്ചു','Paid')}</button></td></tr>`}).join('')}</table></div>`:''}
+  ${(r.past||[]).length?`<div class="box"><h3>${T('മുൻ വാടകക്കാർ','Past tenants')}</h3>${r.past.slice().reverse().map(p=>`<div class="occ"><div class="t"><b>${esc(p.name)}</b> · ${phoneLine(p.phone)}<br><small>${esc(fdate(p.from))} – ${esc(fdate(p.to))} · ${T('അഡ്വാൻസ്','Advance')} ${money(p.advance)}</small></div></div>`).join('')}</div>`:''}
+  <div class="acts">${t.name?`<button class="danger" data-act="vacate" data-id="${I}">${T('റൂം ഒഴിഞ്ഞു (വാടകക്കാരൻ പോയി)','Tenant moved out')}</button>`:''}<button class="danger" data-act="delete" data-id="${I}">${T('റൂം ഡിലീറ്റ്','Delete room')}</button></div>`,{kind:'room',id});
+  loadThumbs($('#sheet'));
+}
+
+/* ---------- reminders list ---------- */
+function openReminders(){const L=dueRooms();
+  openSheet(`<div class="sh"><div><h2>${T('റിമൈൻഡറുകൾ','Reminders')}</h2><small>${T('വാടക ബാക്കിയുള്ളവർ','Tenants with rent pending')} · ${money(L.reduce((a,x)=>a+x.s.bal,0))}</small></div>${X()}</div>
+  <p class="hint">${T('ഓരോരുത്തർക്കും WhatsApp ബട്ടൺ അമർത്തുക — മെസേജ് തയ്യാറായി WhatsApp-ൽ തുറക്കും, Send അമർത്തിയാൽ മതി.','Tap WhatsApp for each person — the message opens ready in WhatsApp, just press Send.')}</p>
+  <div class="box">${L.length?L.map(({r,s})=>{const wa=waLink(r,s),P=payer(r);return `<div class="rrow"><div class="t"><b>${T('റൂം','Room')} ${esc(r.no)} · ${esc(P.name)}</b><br><small class="s-${s.k}"><span class="st">${esc(s.t)}</span></small>${r.lastReminder?`<br><small>${T('അവസാന റിമൈൻഡർ: ','Last reminder: ')}${esc(ago(r.lastReminder))}</small>`:''}</div>
+    <div class="amt">${money(s.bal)}</div>
+    <div class="acts" style="margin:0">${wa?`<a class="wa" href="${esc(wa)}" target="_blank" rel="noopener" data-sent="${esc(r.id)}">WhatsApp</a>`:`<small>${T('WhatsApp നമ്പർ ഇല്ല','No WhatsApp number')}</small>`}<button data-act="copymsg" data-id="${esc(r.id)}">${T('കോപ്പി','Copy')}</button><button class="ghost" data-room="${esc(r.id)}">${T('തുറക്കുക','Open')}</button></div></div>`}).join('')
+    :`<p class="hint" style="margin:0">${T('എല്ലാവരും വാടക അടച്ചു. 👍','Everyone has paid.')}</p>`}</div>
+  <p class="hint">${T('ഓട്ടോമാറ്റിക്കായി (നമ്മൾ അമർത്താതെ) മെസേജ് പോകാൻ WhatsApp Business API വേണം — Play Store ആപ്പ് ആക്കുമ്പോൾ ചേർക്കാം.','Fully automatic sending (without tapping) needs the WhatsApp Business API — it can be added in the Play Store version.')}</p>`,{kind:'rem'});
+}
+
+/* ---------- payment form ---------- */
+function openPay(id,m){const r=S.rooms[id],p=r.payments?.[m]||{};
+  openSheet(`<form id="pf"><div class="sh"><div><h2>${T('വാടക അടച്ചു','Rent paid')}</h2><small>${T('റൂം','Room')} ${esc(r.no)} · ${esc(mlabel(m))}</small></div>${X()}</div>
+  <fieldset><div class="g2">${fld('p-amt',T('തുക ₹','Amount ₹'),p.amt??mdue(r),'number','inputmode="numeric" required')}${fld('p-date',T('തീയതി','Date'),p.date||iso(new Date()),'date')}
+  ${sel('p-mode',T('എങ്ങനെ','Paid by'),MODES,(MODES.find(x=>x[0]===p.mode||x[2]===p.mode)||MODES[0])[0])}${fld('p-note',T('കുറിപ്പ്','Note'),p.note,'text')}</div></fieldset>
+  <div class="bar">${p.amt!=null?`<button type="button" class="danger" data-act="unpay">${T('നീക്കുക','Remove')}</button>`:''}<button type="button" class="ghost" data-act="back">${T('തിരികെ','Back')}</button><button class="pri">${T('സേവ്','Save')}</button></div></form>`,{kind:'pay',id,m});
+}
+
+/* ---------- room form ---------- */
+let F=null;
+function occHTML(o,i){return `<div class="ob" data-i="${i}"><div class="oh">${T('ആൾ','Person')} ${i+1}<button type="button" class="ghost" data-act="rmocc" data-i="${i}">${T('നീക്കുക','Remove')}</button></div><div class="g2">
+  ${fld('o'+i+'-name',T('പേര്','Name'),o.name)}${fld('o'+i+'-phone',T('ഫോൺ','Phone'),o.phone,'tel','inputmode="tel"')}
+  ${sel('o'+i+'-type',T('ഐഡി തരം','ID type'),ID_TYPES,(ID_TYPES.find(x=>x[0]===o.idType||x[2]===o.idType)||ID_TYPES[0])[0])}${fld('o'+i+'-idno',T('ഐഡി നമ്പർ','ID number'),o.idNo)}</div>
+  <div class="thumbs">${(o.photos||[]).map(pk=>`<span class="pt"><span class="ph" data-ph="${esc(pk)}"></span><button type="button" class="x" data-act="rmph" data-i="${i}" data-k="${esc(pk)}" aria-label="${T('ഫോട്ടോ നീക്കുക','Remove photo')}">✕</button></span>`).join('')}</div>
+  <label class="file">${T('+ ഐഡി കാർഡ് ഫോട്ടോ','+ ID card photo')}<input type="file" accept="image/*" multiple data-file="${i}"></label></div>`}
+function readOccs(){if(!F)return;F.occs=F.occs.map((o,i)=>{const g=n=>$('#o'+i+'-'+n)?.value??'';return {...o,name:g('name').trim(),phone:g('phone').trim(),idType:g('type'),idNo:g('idno').trim()}})}
+function drawOccs(){const w=$('#occs');if(!w)return;w.innerHTML=F.occs.map(occHTML).join('')||`<p class="hint">${T('ഇതുവരെ ആരെയും ചേർത്തിട്ടില്ല.','No one added yet.')}</p>`;loadThumbs(w,F.pending)}
+function openForm(id,vals,keep){
+  const r=id?structuredClone(S.rooms[id]):{propId:S.cur||'main',dueDay:5,usage:curP()?.ptype==='com'?'com':'res',elec:'own',waterBill:'incl'},t=r.tenant||{};
+  F=keep||{id,room:r,occs:structuredClone(r.occupants||[]),pending:{},removed:[]};
+  if(vals&&!keep){const n=Math.max(-1,...Object.keys(vals).map(k=>+(k.match(/^o(\d+)-/)||[])[1]).filter(x=>!isNaN(x)))+1;while(F.occs.length<n)F.occs.push({photos:[]})}
+  openSheet(`<form id="rf"><div class="sh"><div><h2>${id?T('റൂം ','Edit room ')+esc(r.no)+T(' എഡിറ്റ്',''):T('പുതിയ റൂം','New room')}</h2></div>${X()}</div>
+  <fieldset><legend>${T('റൂം','Room')}</legend><div class="g2">
+   ${fld('f-no',T('റൂം നമ്പർ *','Room number *'),r.no,'text','required')}${fld('f-floor',T('നില (G, 1, 2…)','Floor (G, 1, 2…)'),r.floor)}
+   ${sel('f-usage',T('ഉപയോഗം','Use'),USAGE,r.usage)}${sel('f-layout',T('റൂം തരം','Room type'),LAYOUT,r.layout)}
+   ${sel('f-cook',T('പാചക സൗകര്യം','Cooking allowed'),COOK,r.cooking||'')}${sel('f-bath',T('ബാത്ത്റൂം','Bathroom'),BATH,r.bath||'')}
+  </div></fieldset>
+  <fieldset><legend>${T('വാടക, കറന്റ്, വെള്ളം','Rent, electricity, water')}</legend><div class="g2">
+   ${fld('f-rent',T('മാസ വാടക ₹','Monthly rent ₹'),r.rent,'number','inputmode="numeric"')}${fld('f-due',T('എല്ലാ മാസവും വാടക തീയതി','Rent due day each month'),r.dueDay,'number','min="1" max="31" inputmode="numeric"')}
+   ${sel('f-elec',T('കറന്റ്','Electricity'),ELEC,r.elec||'own')}${fld('f-kseb',T('KSEB കൺസ്യൂമർ നമ്പർ','KSEB consumer no.'),r.kseb)}
+   ${sel('f-wbill',T('വെള്ളത്തിന്റെ ചാർജ്','Water charge'),WBILL,r.waterBill||'incl')}${fld('f-wamt',T('വെള്ളം ₹/മാസം (നിശ്ചിത തുകയെങ്കിൽ)','Water ₹/month (if fixed)'),r.waterAmt,'number','inputmode="numeric"')}
+  </div></fieldset>
+  <fieldset><legend>${T('വാടകക്കാരൻ','Tenant')}</legend><p class="hint">${T('പേര് ഒഴിച്ചിട്ടാൽ റൂം “ഒഴിവ്” ആയി കാണിക്കും.','Leave the name empty to show the room as vacant.')}</p><div class="g2">
+   ${fld('f-name',T('പേര്','Name'),t.name)}${fld('f-phone',T('ഫോൺ','Phone'),t.phone,'tel','inputmode="tel"')}
+   ${fld('f-wa',T('WhatsApp നമ്പർ (ഫോൺ തന്നെയെങ്കിൽ ഒഴിച്ചിടാം)','WhatsApp number (leave empty if same as phone)'),t.whatsapp,'tel','inputmode="tel"')}${fld('f-phone2',T('മറ്റൊരു ഫോൺ','Other phone'),t.phone2,'tel','inputmode="tel"')}
+   ${fld('f-adv',T('അഡ്വാൻസ് ₹','Advance ₹'),r.advance,'number','inputmode="numeric"')}${fld('f-in',T('താമസം തുടങ്ങിയ തീയതി','Move-in date'),t.moveIn,'date')}
+   ${fld('f-track',T('വാടക കണക്ക് തുടങ്ങേണ്ട മാസം','Count rent from month'),r.trackFrom||(id?trackFrom(r):ym(new Date())),'month')}
+  </div><p class="hint" style="margin-top:8px">${T('ഈ മാസത്തിന് മുമ്പുള്ള മാസങ്ങൾ കുടിശ്ശികയായി കണക്കാക്കില്ല.','Months before this are not counted as pending.')}</p></fieldset>
+  <fieldset><legend>${T('പണം അടയ്ക്കാൻ ഉത്തരവാദി','Responsible for payment')}</legend><p class="hint">${T('വാടകക്കാരൻ തന്നെയെങ്കിൽ ഒഴിച്ചിടുക. റിമൈൻഡർ ഈ നമ്പറിലേക്ക് പോകും.','Leave empty if it is the tenant. Reminders go to this number.')}</p><div class="g2">
+   ${fld('f-rname',T('പേര്','Name'),t.respName)}${fld('f-rphone',T('WhatsApp നമ്പർ','WhatsApp number'),t.respPhone,'tel','inputmode="tel"')}
+  </div></fieldset>
+  <fieldset><legend>${T('താമസിക്കുന്നവരും ഐഡി കാർഡും','Occupants and ID cards')}</legend><p class="hint">${T('വാടകക്കാരനെയും കൂടെ താമസിക്കുന്നവരെയും ചേർക്കുക. ആധാർ പോലുള്ള ഐഡി കാർഡിന്റെ ഫോട്ടോ എടുത്ത് ചേർക്കാം.','Add the tenant and everyone staying with them. You can add a photo of an ID card such as Aadhaar.')}</p><div id="occs"></div>
+   <button type="button" data-act="addocc">${T('+ ആളെ ചേർക്കുക','+ Add person')}</button></fieldset>
+  <fieldset><label for="f-notes">${T('കുറിപ്പ്','Notes')}<textarea id="f-notes">${esc(r.notes||'')}</textarea></label></fieldset>
+  <div class="bar"><button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri" id="f-save">${T('സേവ്','Save')}</button></div></form>`,{kind:'form',id});
+  drawOccs();
+  if(vals)fill(vals);
+}
+function fill(vals){for(const [k,v] of Object.entries(vals||{})){const e=document.getElementById(k);if(e&&e.type!=='file')e.value=v}}
+function readVals(){const o={};$('#sheet')?.querySelectorAll('input,select,textarea').forEach(e=>{if(e.id&&e.type!=='file')o[e.id]=e.value});return o}
+
+async function saveForm(){
+  readOccs();const g=i=>$('#'+i).value.trim();
+  const no=g('f-no');if(!no){toast(T('റൂം നമ്പർ വേണം','Room number is needed'));$('#f-no').focus();return}
+  const dup=roomsOf(F.room.propId||S.cur||'main').find(x=>String(x.no).trim().toLowerCase()===no.toLowerCase()&&x.id!==F.id);
+  if(dup&&!(await ask(T('റൂം '+no+' നേരത്തെ ഉണ്ട്. എന്നിട്ടും സേവ് ചെയ്യണോ?','Room '+no+' already exists. Save anyway?'),T('സേവ്','Save'))))return;
+  const btn=$('#f-save');btn.disabled=true;btn.textContent=T('സേവ് ചെയ്യുന്നു…','Saving…');
+  const r={...F.room,propId:F.room.propId||S.cur||'main',id:F.id||'r'+uid(),no,floor:g('f-floor'),usage:g('f-usage'),layout:g('f-layout'),cooking:g('f-cook'),bath:g('f-bath'),
+    rent:num(g('f-rent')),dueDay:Math.min(31,Math.max(1,num(g('f-due'))||5)),elec:g('f-elec'),kseb:g('f-kseb'),waterBill:g('f-wbill'),waterAmt:num(g('f-wamt')),
+    advance:num(g('f-adv')),trackFrom:g('f-track')||ym(new Date()),notes:$('#f-notes').value.trim(),
+    tenant:{name:g('f-name'),phone:g('f-phone'),whatsapp:g('f-wa'),phone2:g('f-phone2'),moveIn:g('f-in'),respName:g('f-rname'),respPhone:g('f-rphone')},
+    occupants:F.occs.filter(o=>o.name||o.idNo||(o.photos||[]).length),payments:F.room.payments||{},created:F.room.created||Date.now(),updated:Date.now()};
+  if(!r.tenant.moveIn&&r.tenant.name)r.tenant.moveIn=iso(new Date());
+  try{
+    const used=new Set(r.occupants.flatMap(o=>o.photos||[]));
+    for(const [k,img] of Object.entries(F.pending))if(used.has(k))await Store.putPhoto(k,img);
+    await Store.saveRoom(r);
+    for(const k of F.removed)await Store.delPhoto(k);
+    toast(T('സേവ് ചെയ്തു','Saved'));openRoom(r.id);
+  }catch(e){console.log(e);toast(T('സേവ് ആയില്ല. വീണ്ടും ശ്രമിക്കുക','Not saved. Please try again'));btn.disabled=false;btn.textContent=T('സേവ്','Save')}
+}
+function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const s=Math.min(1,1100/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.7))};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};i.src=u})}
+
+/* ---------- property form ---------- */
+let PF=null;
+function openProp(id,vals,keep){const s=id?{...(allProps()[id]||{})}:{ptype:'res',contact:'incharge'};
+  PF=keep||{id,photo:s.photo||'',pending:{},old:s.photo||''};
+  openSheet(`<form id="sf"><div class="sh"><div><h2>${id?T('പ്രോപ്പർട്ടി വിവരങ്ങൾ','Property details'):T('പുതിയ പ്രോപ്പർട്ടി','New property')}</h2></div>${X()}</div>
+  <fieldset><legend>${T('പ്രോപ്പർട്ടി','Property')}</legend>
+   <div id="pph"></div><label class="file">${T('+ ഫോട്ടോ','+ Photo')}<input type="file" accept="image/*" data-pfile="1"></label>
+   <div class="g2" style="margin-top:10px">
+   ${fld('s-name',T('പ്രോപ്പർട്ടിയുടെ പേര് *','Property name *'),s.name,'text','required')}${fld('s-loc',T('ലൊക്കേഷൻ (സ്ഥലം, ജില്ല)','Location (place, district)'),s.location)}
+   ${fld('s-map',T('ഗൂഗിൾ മാപ്പ് ലിങ്ക് (ആവശ്യമെങ്കിൽ)','Google Maps link (optional)'),s.mapLink,'url')}${sel('s-ptype',T('തരം','Type'),PTYPE,s.ptype||'res')}
+   ${fld('s-total',T('ആകെ റൂമുകളുടെ എണ്ണം','Total number of rooms'),s.totalRooms,'number','inputmode="numeric"')}
+  </div></fieldset>
+  <fieldset><legend>${T('ഓണർ','Owner')}</legend><div class="g2">
+   ${fld('s-oname',T('ഓണറുടെ പേര്','Owner name'),s.ownerName)}${fld('s-ophone',T('ഫോൺ (ആവശ്യമെങ്കിൽ)','Phone (optional)'),s.ownerPhone,'tel','inputmode="tel"')}
+  </div></fieldset>
+  <fieldset><legend>${T('ഇൻചാർജ് (ബിൽഡിംഗ് നോക്കുന്നയാൾ)','In-charge (person managing the building)')}</legend><div class="g2">
+   ${fld('s-iname',T('പേര്','Name'),s.inName)}${fld('s-iphone',T('ഫോൺ','Phone'),s.inPhone,'tel','inputmode="tel"')}
+   ${sel('s-contact',T('വാടകക്കാർക്കുള്ള മെസേജിൽ ആരുടെ പേരും നമ്പറും','Name and number in messages to tenants'),CONTACT,s.contact||'incharge')}
+  </div></fieldset>
+  <fieldset><legend>${T('വെള്ളം, കറന്റ്','Water and electricity')}</legend><div class="g2">
+   ${sel('s-wsrc',T('വെള്ളത്തിന്റെ സോഴ്സ്','Water source'),WSRC,s.wsrc||'')}${sel('s-w24',T('എല്ലാ സമയത്തും വെള്ളം കിട്ടുമോ?','Water available all the time?'),W24,s.w24||'')}
+   ${fld('s-wnote',T('വെള്ളം – കുറിപ്പ് (സമയം മുതലായവ)','Water – note (timings etc.)'),s.wnote)}${fld('s-enote',T('കറന്റ് – കുറിപ്പ്','Electricity – note'),s.enote)}
+  </div><p class="hint" style="margin-top:8px">${T('ഓരോ റൂമിന്റെയും മീറ്റർ, വെള്ളം ചാർജ് എന്നിവ റൂം എഡിറ്റിൽ ചേർക്കാം.','Each room’s meter and water charge are set in that room.')}</p></fieldset>
+  ${id?`<div class="box"><h3>${T('ബാക്കപ്പ്','Backup')}</h3><p class="hint">${T('ഈ പ്രോപ്പർട്ടിയുടെ എല്ലാ വിവരങ്ങളും (ഫോട്ടോ ഒഴികെ) കോപ്പി ചെയ്ത് സൂക്ഷിക്കാം.','Copy all details of this property (without photos) and keep them safe.')}</p><div class="acts" style="margin:0"><button type="button" data-act="copy">${T('ബാക്കപ്പ് കോപ്പി ചെയ്യുക','Copy backup')}</button><button type="button" class="danger" data-act="delp" data-id="${esc(id)}">${T('പ്രോപ്പർട്ടി ഡിലീറ്റ്','Delete property')}</button></div></div>`:''}
+  <div class="bar"><button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri" id="s-save">${T('സേവ്','Save')}</button></div></form>`,{kind:'prop',id});
+  drawPPhoto();if(vals)fill(vals)}
+function drawPPhoto(){const w=$('#pph');if(!w)return;w.innerHTML=PF.photo?`<span class="pt" style="display:block"><span data-pcov="${esc(PF.photo)}"></span><button type="button" class="x" data-act="rmpph" aria-label="${T('ഫോട്ടോ നീക്കുക','Remove photo')}">✕</button></span>`:'';
+  w.querySelectorAll('[data-pcov]').forEach(async el=>{const k=el.dataset.pcov,img=PF.pending[k]||await Store.getPhoto(k);if(img&&/^data:image\//.test(img)&&el.isConnected){const i=new Image();i.src=img;i.alt='';i.className='cover';el.replaceWith(i)}})}
+async function saveProp(){const g=i=>$('#'+i).value.trim(),name=g('s-name');if(!name){toast(T('പ്രോപ്പർട്ടിയുടെ പേര് വേണം','Property name is needed'));$('#s-name').focus();return}
+  const old=PF.id?allProps()[PF.id]||{}:{},map=g('s-map');
+  const p={...old,by:old.by||(old.virtual?'':S.login?.phone||''),byName:old.byName||(old.virtual?'':S.login?.name||''),id:PF.id||'p'+uid(),name,location:g('s-loc'),mapLink:/^https:\/\//i.test(map)?map:'',ptype:g('s-ptype'),totalRooms:num(g('s-total')),ownerName:g('s-oname'),ownerPhone:g('s-ophone'),inName:g('s-iname'),inPhone:g('s-iphone'),contact:g('s-contact'),wsrc:g('s-wsrc'),w24:g('s-w24'),wnote:g('s-wnote'),enote:g('s-enote'),photo:PF.photo,created:old.created||Date.now(),updated:Date.now()};
+  delete p.virtual;
+  const b=$('#s-save');b.disabled=true;
+  try{if(PF.photo&&PF.pending[PF.photo])await Store.putPhoto(PF.photo,PF.pending[PF.photo]);
+    await Store.saveProp(p);if(PF.old&&PF.old!==PF.photo)await Store.delPhoto(PF.old);
+    const isNew=!PF.id;closeSheet();toast(T('സേവ് ചെയ്തു','Saved'));if(isNew)goProp(p.id);else render()}
+  catch(e){console.log(e);toast(T('സേവ് ആയില്ല','Not saved'));b.disabled=false}}
+const propMapLink=p=>p.mapLink||(p.location?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((p.name?p.name+', ':'')+p.location):'');
+
+/* ---------- import a backup (from the "Copy backup" button here or in the old ProMan at claude.ai). Photos are not in a backup. ---------- */
+function openImport(){openSheet(`<form id="imf"><div class="sh"><div><h2>${T('ബാക്കപ്പ് ഇമ്പോർട്ട്','Import backup')}</h2><small>${T('പഴയ ProMan-ലെ പ്രോപ്പർട്ടി → വിവരങ്ങൾ → “ബാക്കപ്പ് കോപ്പി ചെയ്യുക”, ഇവിടെ പേസ്റ്റ് ചെയ്യുക.','In the old ProMan: property → Details → “Copy backup”, then paste here.')}</small></div>${X()}</div>
+  <fieldset><label for="im-t">${T('ബാക്കപ്പ്','Backup')}<textarea id="im-t" style="height:200px;font-family:monospace;font-size:13px"></textarea></label><p class="hint" style="margin:8px 0 0">${T('ഐഡി ഫോട്ടോകളും പ്രോപ്പർട്ടി ഫോട്ടോയും ബാക്കപ്പിൽ ഇല്ല – അവ വീണ്ടും ചേർക്കണം.','ID photos and the property photo are not in a backup – add them again.')}</p></fieldset>
+  <div class="bar"><button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri">${T('ഇമ്പോർട്ട്','Import')}</button></div></form>`,{kind:'imp'})}
+async function doImport(text){let d;try{d=JSON.parse(text)}catch(e){toast(T('ഇത് ProMan ബാക്കപ്പ് അല്ല','This is not a ProMan backup'));return}
+  const props=d.props?Object.values(d.props):d.property?[d.property]:d.settings?[{...d.settings,id:'main'}]:[];
+  const rooms=Array.isArray(d.rooms)?d.rooms:Object.values(d.rooms||{});
+  if(!props.length&&!rooms.length){toast(T('ഇതിൽ ഒന്നുമില്ല','Nothing in it'));return}
+  const map={};let np=0,nr=0;
+  for(const p of props.length?props:[{id:'main',name:DEF_NAME()}]){const id='p'+uid();map[p.id||'main']=id;const q={...p,id,photo:'',by:S.login?.phone||'',byName:S.login?.name||'',created:p.created||Date.now()};delete q.virtual;delete q.lang;await Store.saveProp(q);np++}
+  const first=Object.values(map)[0];
+  for(const r of rooms){await Store.saveRoom({...r,id:'r'+uid(),propId:map[r.propId||'main']||first,occupants:(r.occupants||[]).map(o=>({...o,photos:[]}))});nr++}
+  closeSheet();toast(T(`${np} പ്രോപ്പർട്ടി, ${nr} റൂം ഇമ്പോർട്ട് ചെയ്തു`,`Imported ${np} properties, ${nr} rooms`));goProp(np===1?first:null)}
+
+/* ---------- sample property (only when the user taps the button) ---------- */
+async function addSamples(){const now=new Date(),k=ym(now),d=iso(now),mi=iso(new Date(now.getFullYear(),now.getMonth()-3,10)),
+  prev=ym(new Date(now.getFullYear(),now.getMonth()-1,1)),ex=T('ഉദാഹരണം: ','Sample: '),pid='p'+uid();
+  await Store.saveProp({id:pid,by:S.login?.phone||'',byName:S.login?.name||'',name:ex+T('ഗ്രീൻ റെസിഡൻസി','Green Residency'),location:T('കാക്കനാട്, എറണാകുളം','Kakkanad, Ernakulam'),ptype:'mix',totalRooms:6,ownerName:T('ഉദാഹരണം: ജോർജ് വി.','Sample: George V.'),inName:T('ഉദാഹരണം: ബിജു','Sample: Biju'),inPhone:'9800000009',contact:'incharge',wsrc:'well',w24:'yes',created:Date.now()});
+  const S1=[
+    {no:'101',floor:'G',usage:'res',layout:'1bhk',cooking:'yes',bath:'att',elec:'own',waterBill:'incl',rent:6500,advance:20000,dueDay:5,kseb:'1156780012345',trackFrom:prev,tenant:{name:ex+T('രാജേഷ് കെ.','Rajesh K.'),phone:'9800000001',moveIn:mi},occupants:[{name:T('രാജേഷ് കെ.','Rajesh K.'),phone:'9800000001',idType:'ആധാർ',idNo:'XXXX XXXX 1234',photos:[]}],payments:{[prev]:{amt:6500,date:d,mode:'UPI / GPay'},[k]:{amt:6500,date:d,mode:'UPI / GPay'}}},
+    {no:'102',floor:'G',usage:'com',layout:'shop',cooking:'no',bath:'none',elec:'own',waterBill:'fixed',waterAmt:200,rent:5500,advance:15000,dueDay:1,kseb:'1156780012346',trackFrom:k,tenant:{name:ex+T('അനിത ജോസഫ്','Anitha Joseph'),phone:'9800000002',moveIn:mi},occupants:[],payments:{}},
+    {no:'201',floor:'1',usage:'res',layout:'2bhk',cooking:'yes',bath:'att',elec:'own',waterBill:'elec',rent:7000,advance:25000,dueDay:28,kseb:'1156780012347',trackFrom:prev,tenant:{name:ex+T('ഫൈസൽ എം.','Faisal M.'),phone:'9800000003',moveIn:mi,respName:T('ഉദാഹരണം: സലീം (അച്ഛൻ)','Sample: Saleem (father)'),respPhone:'9800000004'},occupants:[],payments:{}},
+    {no:'202',floor:'1',usage:'res',layout:'single',cooking:'no',bath:'common',elec:'shared',waterBill:'incl',rent:4000,advance:0,dueDay:5,tenant:{},occupants:[],payments:{}}];
+  for(const r of S1)await Store.saveRoom({...r,propId:pid,id:'r'+uid(),created:Date.now(),notes:T('ഉദാഹരണ ഡാറ്റ — ആവശ്യമില്ലെങ്കിൽ ഡിലീറ്റ് ചെയ്യുക','Sample data — delete it when you no longer need it')});
+  toast(T('ഉദാഹരണ പ്രോപ്പർട്ടി ചേർത്തു','Sample property added'));goProp(pid)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const sent=e.target.closest('[data-sent]');if(sent){const r=S.rooms[sent.dataset.sent];if(r){const c=structuredClone(r);c.lastReminder=iso(new Date());Store.saveRoom(c).catch(()=>{})}return}
+  const v=e.target.closest('[data-view]');if(v){const img=photoCache[v.dataset.view]||F?.pending?.[v.dataset.view];if(img){$('#vimg').src=img;$('#viewer').classList.add('on')}return}
+  if(e.target.id==='lang2'){setLang(LANG==='en'?'ml':'en');return}
+  const ch=e.target.closest('[data-f]');if(ch){S.filter=ch.dataset.f;render();return}
+  const op=e.target.closest('[data-openp]');if(op){goProp(op.dataset.openp);return}
+  const t=e.target.closest('[data-room]');if(t){openRoom(t.dataset.room);return}
+  if(e.target.closest('[data-close]')){closeSheet();return}
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const act=a.dataset.act,id=a.dataset.id;
+  if(act==='add')openForm(null);
+  else if(act==='prop')openProp(id||S.cur);
+  else if(act==='newp')openProp(null);
+  else if(act==='imp')openImport();
+  else if(act==='expall'){const v=allProps(),ps=Object.values(v).filter(mine),ids=new Set(ps.map(p=>p.id));try{await navigator.clipboard.writeText(JSON.stringify({props:Object.fromEntries(ps.map(p=>[p.id,p])),rooms:Object.values(S.rooms).filter(r=>ids.has(r.propId||'main'))},null,1));toast(T('കോപ്പി ചെയ്തു','Copied'))}catch(err){toast(T('കോപ്പി ആയില്ല','Could not copy'))}}
+  else if(act==='rmpph'){PF.photo='';drawPPhoto()}
+  else if(act==='delp'){const p=allProps()[id],rs=roomsOf(id);if(!(await ask(T((p.name||'')+' പ്രോപ്പർട്ടിയും അതിലെ '+rs.length+' റൂമുകളും പൂർണ്ണമായി ഡിലീറ്റ് ചെയ്യണോ? ഇത് തിരിച്ചെടുക്കാൻ പറ്റില്ല.','Delete '+(p.name||'')+' and its '+rs.length+' rooms completely? This cannot be undone.'),T('ഡിലീറ്റ്','Delete'))))return;
+    for(const r of rs){for(const k of (r.occupants||[]).flatMap(o=>o.photos||[]))await Store.delPhoto(k);await Store.delRoom(r.id)}
+    if(p.photo)await Store.delPhoto(p.photo);if(id==='main'){S.settings={lang:S.settings.lang};await Store.saveSettings()}if(S.props[id])await Store.delProp(id);closeSheet();goProp(null);toast(T('ഡിലീറ്റ് ചെയ്തു','Deleted'))}
+  else if(act==='sample')addSamples();
+  else if(act==='edit')openForm(id);
+  else if(act==='pay')openPay(id,a.dataset.m);
+  else if(act==='back')openRoom(S.ui.id);
+  else if(act==='lang')setLang(a.dataset.l);
+  else if(act==='copymsg'){const r=S.rooms[id];try{await navigator.clipboard.writeText(message(r,status(r)));toast(T('മെസേജ് കോപ്പി ചെയ്തു','Message copied'))}catch(err){toast(T('കോപ്പി ആയില്ല','Could not copy'))}}
+  else if(act==='unpay'){const r=structuredClone(S.rooms[S.ui.id]);delete r.payments[S.ui.m];await Store.saveRoom(r);openRoom(r.id)}
+  else if(act==='addocc'){readOccs();const o={photos:[]};if(!F.occs.length){o.name=$('#f-name').value.trim();o.phone=$('#f-phone').value.trim()}F.occs.push(o);drawOccs()}
+  else if(act==='rmocc'){readOccs();const o=F.occs[+a.dataset.i];F.removed.push(...(o.photos||[]).filter(k=>!F.pending[k]));F.occs.splice(+a.dataset.i,1);drawOccs()}
+  else if(act==='rmph'){readOccs();const o=F.occs[+a.dataset.i];o.photos=o.photos.filter(k=>k!==a.dataset.k);if(F.pending[a.dataset.k])delete F.pending[a.dataset.k];else F.removed.push(a.dataset.k);drawOccs()}
+  else if(act==='vacate'){const r=structuredClone(S.rooms[id]);if(!(await ask(T(r.tenant.name+' റൂം '+r.no+' ഒഴിഞ്ഞോ? താമസക്കാരുടെ വിവരങ്ങളും ഐഡി ഫോട്ടോകളും നീക്കും. പേരും ഫോണും “മുൻ വാടകക്കാർ” ലിസ്റ്റിൽ ഉണ്ടാകും.',
+      'Has '+r.tenant.name+' moved out of room '+r.no+'? Occupant details and ID photos will be removed. The name and phone stay in “Past tenants”.'),T('ഒഴിഞ്ഞു','Moved out'))))return;
+    const ph=(r.occupants||[]).flatMap(o=>o.photos||[]);
+    r.past=[...(r.past||[]),{name:r.tenant.name,phone:r.tenant.phone||'',from:r.tenant.moveIn||'',to:iso(new Date()),advance:num(r.advance)}];
+    r.tenant={};r.occupants=[];r.payments={};r.advance=0;r.trackFrom='';r.lastReminder='';await Store.saveRoom(r);for(const k of ph)await Store.delPhoto(k);openRoom(id);toast(T('റൂം ഒഴിവായി','Room is now vacant'))}
+  else if(act==='delete'){const r=S.rooms[id];if(!(await ask(T('റൂം '+r.no+' പൂർണ്ണമായി ഡിലീറ്റ് ചെയ്യണോ? ഇത് തിരിച്ചെടുക്കാൻ പറ്റില്ല.','Delete room '+r.no+' completely? This cannot be undone.'),T('ഡിലീറ്റ്','Delete'))))return;
+    const ph=(r.occupants||[]).flatMap(o=>o.photos||[]);await Store.delRoom(id);for(const k of ph)await Store.delPhoto(k);closeSheet();toast(T('ഡിലീറ്റ് ചെയ്തു','Deleted'))}
+  else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({property:allProps()[S.cur]||null,rooms:roomsOf(S.cur)},null,1));toast(T('കോപ്പി ചെയ്തു','Copied'))}catch(err){toast(T('കോപ്പി ആയില്ല','Could not copy'))}}
+});
+document.addEventListener('change',async e=>{if(e.target.dataset?.pfile){const f=e.target.files[0];if(f)try{const img=await shrink(f),k='c'+uid();PF.pending[k]=img;PF.photo=k;drawPPhoto()}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}return}
+  const i=e.target.dataset?.file;if(i==null)return;readOccs();
+  for(const f of e.target.files){try{const img=await shrink(f),k='p'+uid();F.pending[k]=img;F.occs[+i].photos=[...(F.occs[+i].photos||[]),k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}
+  drawOccs()});
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  if(f.id==='lf'){const name=$('#l-name').value.trim(),ph=phone10($('#l-phone').value);
+    if(!name){toast(T('പേര് വേണം','Name is needed'));return}if(ph.length!==10){toast(T('10 അക്ക ഫോൺ നമ്പർ നൽകുക','Enter a 10-digit phone number'));return}
+    S.login={name,phone:ph};try{localStorage.setItem('proman_login',JSON.stringify(S.login))}catch(e){}Store.saveProfile();goProp(null);return}
+  if(f.id==='rf')saveForm();
+  else if(f.id==='pf'){const r=structuredClone(S.rooms[S.ui.id]);r.payments=r.payments||{};r.payments[S.ui.m]={amt:num($('#p-amt').value),date:$('#p-date').value||iso(new Date()),mode:$('#p-mode').value,note:$('#p-note').value.trim()};
+    try{await Store.saveRoom(r);toast(T('സേവ് ചെയ്തു','Saved'));openRoom(r.id)}catch(err){toast(T('സേവ് ആയില്ല','Not saved'))}}
+  else if(f.id==='sf')saveProp();
+  else if(f.id==='imf')doImport($('#im-t').value);
+});
+$('#q').addEventListener('input',e=>{S.q=e.target.value;render()});
+$('#add-room').addEventListener('click',()=>openForm(null));
+$('#rem').addEventListener('click',openReminders);
+$('#open-set').addEventListener('click',async()=>{if(S.cur)return openProp(S.cur);
+  if(await ask(T('ലോഗൗട്ട് ചെയ്യണോ?','Log out?'),T('ലോഗൗട്ട്','Log out'))){S.login=null;try{localStorage.removeItem('proman_login')}catch(e){}render()}});
+$('#back').addEventListener('click',()=>goProp(null));
+addEventListener('hashchange',()=>{const h=hashProp();if(h!==S.cur){S.cur=h;closeSheet();render()}});
+$('#lang').addEventListener('click',()=>setLang(LANG==='en'?'ml':'en'));
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+$('#vclose').addEventListener('click',()=>$('#viewer').classList.remove('on'));
+$('#viewer').addEventListener('click',e=>{if(e.target.id==='viewer')$('#viewer').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#viewer').classList.contains('on'))$('#viewer').classList.remove('on');else if(!$('#ask').classList.contains('on'))closeSheet()}});
+
+/* ---------- keep open sheet & typed values across reloads ---------- */
+function restore(){if(!pendingRestore||!S.ready)return;const {ui,vals}=pendingRestore;pendingRestore=null;
+  if(ui.kind==='form'){if(!ui.id||S.rooms[ui.id])openForm(ui.id,vals)}
+  else if(ui.kind==='pay'&&S.rooms[ui.id]){openPay(ui.id,ui.m);fill(vals)}
+  else if(ui.kind==='room'&&S.rooms[ui.id])openRoom(ui.id);
+  else if(ui.kind==='rem')openReminders();
+  else if(ui.kind==='prop')openProp(ui.id,vals)}
+function render(){draw();restore()}
+function start(d){if(d?.ui)pendingRestore=d;render();Store.init()}
+start({});
+}
+
+
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
