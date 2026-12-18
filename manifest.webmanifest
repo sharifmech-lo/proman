@@ -1,7 +1,7 @@
 {
  "name": "ProMan – Your property partner",
  "short_name": "ProMan",
- "description": "Rooms, tenants, rent and reminders for your rental property",
+ "description": "Property management for resorts, hotels, homestays, buildings, houses and PG – bookings, rooms, tenants, rent and reminders.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
