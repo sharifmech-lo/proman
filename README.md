@@ -1,4 +1,4 @@
-# ProMan – Your property manager
+# ProMan – Your property partner
 
 Rent manager for rental buildings and resorts (Malayalam and English): sections Residential / Commercial / Resorts; add a whole floor of rooms at once; agreement (yes/no, in whose name, from, months, photos, warning 30 days before it ends); responsible / point of contact and local guardian; months paid and arrears; properties with photo and location, rooms, tenants, advance, rent paid / due, KSEB number, water and electricity, occupants with ID photos, WhatsApp reminders with all pending dues.
 
