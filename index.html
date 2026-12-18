@@ -240,6 +240,7 @@ const MODES=[['ക്യാഷ്','ക്യാഷ്','Cash'],['UPI / GPay','U
 const PTYPE=[['res','റെസിഡൻഷ്യൽ','Residential'],['com','കൊമേഴ്സ്യൽ','Commercial'],['mix','രണ്ടും (മിക്സഡ്)','Both (mixed)'],['resort','റിസോർട്ട്','Resort'],['hotel','ഹോട്ടൽ / ലോഡ്ജ്','Hotel / lodge'],['homestay','ഹോംസ്റ്റേ / സർവീസ്ഡ് അപ്പാർട്ട്മെന്റ്','Homestay / serviced apartment']];
 /* stays (18 Dec 2026): resorts, hotels, lodges, homestays – rooms booked by the night, not rented by the month */
 const STAY=['resort','hotel','homestay'],isStay=p=>STAY.includes(p?.ptype);
+const CYCLE=[['month','മാസത്തിൽ (മന്ത്‌ലി)','Monthly'],['week','ആഴ്ചയിൽ (വീക്ക്‌ലി)','Weekly'],['day','ദിവസവും (ഡെയ്‌ലി)','Daily']];
 const COLLECT=[['bank','ബാങ്ക് വഴി','By bank'],['upi','GPay / UPI','GPay / UPI'],['cash','ക്യാഷ്','Cash']];
 const COLLECT_R=[['','പ്രോപ്പർട്ടിയുടേത് പോലെ','Same as the property'],...COLLECT];
 const AGR=[['','—','—'],['yes','ഉണ്ട്','Yes'],['no','ഇല്ല','No']];
@@ -392,7 +393,17 @@ function applyStatic(){
 }
 
 /* ---------- rent & dues ---------- */
-const mdue=r=>num(r.rent)+(r.waterBill==='fixed'?num(r.waterAmt):0);
+/* rent cycle (18 Dec 2026): monthly (key YYYY-MM), weekly (key w:YYYY-MM-DD, the week's first day, counted from the start date) or daily (key d:YYYY-MM-DD) */
+const cyc=r=>r.cycle||'month';
+const mdue=r=>num(r.rent)+(cyc(r)==='month'&&r.waterBill==='fixed'?num(r.waterAmt):0);
+const per=r=>({month:T('/മാസം','/month'),week:T('/ആഴ്ച','/week'),day:T('/ദിവസം','/day')})[cyc(r)];
+function startDate(r){const a=r.trackDate||(r.created?iso(new Date(r.created)):iso(new Date()));const b=r.tenant?.moveIn||a;return a>b?a:b}
+function curKey(r,now=new Date()){const c=cyc(r),td=iso(now);if(c==='month')return ym(now);if(c==='day')return 'd:'+td;
+  const st=startDate(r),n=Math.max(0,Math.floor((new Date(td+'T00:00:00')-new Date(st+'T00:00:00'))/864e5/7));return 'w:'+addDays(st,7*n)}
+function periodsFor(r,max){const c=cyc(r);if(c==='month')return monthsFor(r,max||24);
+  const st=startDate(r),out=[];let k=curKey(r);const step=c==='week'?7:1;max=max||(c==='week'?26:62);
+  for(let i=0;i<max;i++){const d=k.slice(2);if(d<st)break;out.push(k);k=k[0]+':'+addDays(d,-step)}return out}
+function plabel(k){if(!k)return '';if(k.startsWith('w:')){const d=k.slice(2);return T('ആഴ്ച ','Week ')+fdate(d).slice(0,5)+'–'+fdate(addDays(d,6)).slice(0,5)}if(k.startsWith('d:'))return fdate(k.slice(2));return mlabel(k)}
 function trackFrom(r){const now=ym(new Date());
   const a=r.trackFrom||(r.created?ym(new Date(r.created)):r.updated?ym(new Date(r.updated)):now);
   const b=r.tenant?.moveIn?r.tenant.moveIn.slice(0,7):a;return a>b?a:b}
@@ -410,12 +421,14 @@ function agInfo(r){const a=r.agr||{};if(!r.tenant?.name)return {k:'none',t:''};
 const agWarn=r=>['no','unk','exp','soon'].includes(agInfo(r).k)||(r.tenant?.name&&r.agr?.has==='yes'&&!(r.agr.photos||[]).length);
 function monthsFor(r,max=24){const now=new Date(),out=[],start=trackFrom(r);let d=new Date(now.getFullYear(),now.getMonth(),1);
   for(let i=0;i<max;i++){const k=ym(d);if(k<start)break;out.push(k);d=new Date(d.getFullYear(),d.getMonth()-1,1)}return out}
-function dues(r){const due=mdue(r);return monthsFor(r).map(m=>({m,bal:Math.max(0,due-num(r.payments?.[m]?.amt))})).filter(x=>x.bal>0)}
+function dues(r){const due=mdue(r);return periodsFor(r).map(m=>({m,bal:Math.max(0,due-num(r.payments?.[m]?.amt))})).filter(x=>x.bal>0)}
 function status(r,now=new Date()){
   if(!r.tenant?.name)return {k:'vacant',t:T('ഒഴിവ്','Vacant'),bal:0,list:[]};
-  const cur=ym(now),list=dues(r),bal=list.reduce((a,x)=>a+x.bal,0),past=list.filter(x=>x.m!==cur);
-  if(!bal)return {k:'paid',t:T('✓ ഈ മാസം അടച്ചു','✓ Paid this month'),bal:0,list};
-  if(past.length)return {k:'late',t:T(past.length+' മാസം കുടിശ്ശിക · '+money(bal),past.length+(past.length===1?' month':' months')+' overdue · '+money(bal)),bal,list};
+  const c=cyc(r),cur=curKey(r,now),list=dues(r),bal=list.reduce((a,x)=>a+x.bal,0),past=list.filter(x=>x.m!==cur);
+  const U={month:[T('മാസം','month'),T('ഈ മാസം','this month')],week:[T('ആഴ്ച','week'),T('ഈ ആഴ്ച','this week')],day:[T('ദിവസം','day'),T('ഇന്ന്','today')]}[c];
+  if(!bal)return {k:'paid',t:T('✓ '+U[1]+' അടച്ചു','✓ Paid '+U[1]),bal:0,list};
+  if(past.length)return {k:'late',t:T(past.length+' '+U[0]+' കുടിശ്ശിക · '+money(bal),past.length+' '+U[0]+(past.length===1?'':'s')+' overdue · '+money(bal)),bal,list};
+  if(c!=='month')return {k:'due',t:T(U[1]+' അടയ്ക്കാനുണ്ട്',U[1]+' to pay')+' · '+money(bal),bal,list};
   const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),dd=Math.min(num(r.dueDay)||5,dim),diff=now.getDate()-dd;
   const part=num(r.payments?.[cur]?.amt)>0?money(bal)+T(' ബാക്കി · ',' left · '):'';
   if(diff>0)return {k:'late',t:part+T(diff+' ദിവസം വൈകി',diff+(diff===1?' day late':' days late')),bal,list};
@@ -429,7 +442,8 @@ const floorName=f=>{const s=String(f||'').trim();if(!s)return T('നില ര�
 function waNum(p){let d=String(p||'').replace(/\D/g,'');if(!d)return '';if(d.length===11&&d[0]==='0')d=d.slice(1);if(d.length===10)d='91'+d;return d}
 /* rent collection (18 Dec 2026): the property's bank account / GPay number; each room can use bank, GPay or cash */
 const collectOf=r=>r.collect||propFor(r).collect||'';
-function payLine(r,P=propFor(r)){const c=collectOf(r);
+function payLine(r,P=propFor(r)){return [payLine1(collectOf(r),P),r.collect2&&r.collect2!==collectOf(r)?payLine1(r.collect2,P):''].filter(Boolean).join(T(' / അല്ലെങ്കിൽ ',' / or '))}
+function payLine1(c,P){
   if(c==='bank'&&P.bankName)return T('ബാങ്ക്: ','Bank: ')+[P.bankName,P.bankBranch,P.bankHolder&&T('പേര്: ','Name: ')+P.bankHolder,P.bankAcc&&'A/c: '+P.bankAcc,P.bankIfsc&&'IFSC: '+P.bankIfsc].filter(Boolean).join(', ');
   if(c==='upi'&&(P.upiNo||P.upiId))return 'GPay / UPI: '+[P.upiNo,P.upiId].filter(Boolean).join(' / ');
   if(c==='cash')return T('ക്യാഷ് ആയി നൽകുക','Pay in cash');
@@ -439,17 +453,17 @@ const payer=r=>{const t=r.tenant||{};return {name:t.respName||t.name||'',wa:t.re
 function contactLine(s){c=s.contact==='owner'?{n:s.ownerName,p:s.ownerPhone,r:T('ഓണർ','Owner')}:{n:s.inName||s.ownerName,p:s.inPhone||s.ownerPhone,r:s.inName?T('ഇൻചാർജ്','In-charge'):T('ഓണർ','Owner')};
   return c.n?`— ${c.n} (${c.r})${c.p?' '+c.p:''}`:''}
 function message(r,s){const P=propFor(r),p=payer(r),prop=P.name||DEF_NAME(),dd=num(r.dueDay)||5;
-  const lines=s.list.slice().reverse().map(x=>`• ${mlabel(x.m)}: ${money(x.bal)}`).join('\n');
+  const lines=s.list.slice().reverse().map(x=>`• ${plabel(x.m)}: ${money(x.bal)}`).join('\n');
   const extra=r.waterBill==='fixed'&&num(r.waterAmt)?T(`(വാടക ${money(r.rent)} + വെള്ളം ${money(r.waterAmt)})`,`(rent ${money(r.rent)} + water ${money(r.waterAmt)})`):'';
-  return T(`നമസ്കാരം ${p.name},\n${prop} – റൂം ${r.no}\nഅടയ്ക്കാനുള്ള വാടക: ${money(s.bal)} ${extra}\n${lines}\nഎല്ലാ മാസവും ${dd}-ന് മുമ്പ് അടയ്ക്കണം. ദയവായി എത്രയും വേഗം അടയ്ക്കുക.${payLine(r,P)?'\n'+payLine(r,P):''}\nനന്ദി.\n${contactLine(P)}`,
-    `Hello ${p.name},\n${prop} – Room ${r.no}\nRent pending: ${money(s.bal)} ${extra}\n${lines}\nRent is due on the ${dd} of every month. Please pay at the earliest.${payLine(r,P)?'\n'+payLine(r,P):''}\nThank you.\n${contactLine(P)}`).replace(/ \n/g,'\n').trim()}
+  return T(`നമസ്കാരം ${p.name},\n${prop} – റൂം ${r.no}\nഅടയ്ക്കാനുള്ള വാടക: ${money(s.bal)} ${extra}\n${lines}\n${cyc(r)==='month'?`എല്ലാ മാസവും ${dd}-ന് മുമ്പ് അടയ്ക്കണം.`:cyc(r)==='week'?'എല്ലാ ആഴ്ചയും വാടക അടയ്ക്കണം.':'ദിവസവും വാടക അടയ്ക്കണം.'} ദയവായി എത്രയും വേഗം അടയ്ക്കുക.${payLine(r,P)?'\n'+payLine(r,P):''}\nനന്ദി.\n${contactLine(P)}`,
+    `Hello ${p.name},\n${prop} – Room ${r.no}\nRent pending: ${money(s.bal)} ${extra}\n${lines}\n${cyc(r)==='month'?`Rent is due on the ${dd} of every month.`:cyc(r)==='week'?'Rent is due every week.':'Rent is due every day.'} Please pay at the earliest.${payLine(r,P)?'\n'+payLine(r,P):''}\nThank you.\n${contactLine(P)}`).replace(/ \n/g,'\n').trim()}
 function waLink(r,s){const n=waNum(payer(r).wa);return n?'https://wa.me/'+n+'?text='+encodeURIComponent(message(r,s)):''}
 const dueRooms=()=>roomsOf(S.cur).map(r=>({r,s:status(r)})).filter(x=>x.s.bal>0).sort((a,b)=>(a.s.k===b.s.k?b.s.bal-a.s.bal:a.s.k==='late'?-1:1));
 
 /* ---------- main render ---------- */
 const BLD_SVG='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 58V22l22-12 22 12v36" fill="none" stroke="#fff" stroke-width="4"/><path d="M22 58V36h20v22M22 28h6M36 28h6" stroke="#fff" stroke-width="4" fill="none"/></svg>';
 function sums(rooms,now){let occ=0,got=0,pend=0,adv=0;const cnt={all:rooms.length,late:0,due:0,paid:0,vacant:0};
-  rooms.forEach(r=>{const s=status(r,now);cnt[s.k]++;if(s.k!=='vacant'){occ++;adv+=num(r.advance);pend+=s.bal}got+=num(r.payments?.[ym(now)]?.amt)});return {occ,got,pend,adv,cnt}}
+  const mo=ym(now);rooms.forEach(r=>{const s=status(r,now);cnt[s.k]++;if(s.k!=='vacant'){occ++;adv+=num(r.advance);pend+=s.bal}for(const p of Object.values(r.payments||{}))if(String(p?.date||'').slice(0,7)===mo)got+=num(p.amt)});return {occ,got,pend,adv,cnt}}
 function setCover(key){const top=$('#top');top.style.backgroundImage='';if(!key)return;
   Store.getPhoto(key).then(img=>{if(img&&/^data:image\//.test(img)&&S.cur&&curP()?.photo===key)top.style.backgroundImage=`linear-gradient(rgba(14,70,36,.86),rgba(14,70,36,.93)),url("${img}")`})}
 function loadCovers(root){root.querySelectorAll('[data-cover]').forEach(async el=>{const img=await Store.getPhoto(el.dataset.cover);if(img&&/^data:image\//.test(img)&&el.isConnected){const i=new Image();i.src=img;i.alt='';el.replaceWith(i)}})}
@@ -518,7 +532,7 @@ function draw(){
   const fl=Object.keys(groups).sort((a,b)=>floorKey(b)-floorKey(a));
   m.innerHTML='<div class="roof"></div><div class="bld">'+fl.map(f=>`<section class="floor"><h3>${esc(floorName(f))} <span class="mut">· ${groups[f].length} ${T('റൂം','rooms')}</span><button class="ghost fadd" data-act="addfl" data-fl="${esc(f)}">${T('+ ഈ നിലയിൽ റൂം','+ Room on this floor')}</button></h3><div class="tiles">${
     groups[f].sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(r=>{const s=status(r,now);
-      return `<button class="tile s-${s.k}" data-room="${esc(r.id)}"><span class="no">${esc(r.no)}</span><span class="nm">${esc(r.tenant?.name||'—')}</span><small>${esc([r.layout&&lab(LAYOUT,r.layout),r.tenant?.name&&money(mdue(r))+T('/മാസം','/month')].filter(Boolean).join(' · '))}</small><span class="st">${esc(s.t)}</span>${agWarn(r)&&r.tenant?.name?`<span class="agf">${esc(agInfo(r).t)}</span>`:''}</button>`}).join('')
+      return `<button class="tile s-${s.k}" data-room="${esc(r.id)}"><span class="no">${esc(r.no)}</span><span class="nm">${esc(r.tenant?.name||'—')}</span><small>${esc([r.layout&&lab(LAYOUT,r.layout),r.tenant?.name&&money(mdue(r))+per(r)].filter(Boolean).join(' · '))}</small><span class="st">${esc(s.t)}</span>${agWarn(r)&&r.tenant?.name?`<span class="agf">${esc(agInfo(r).t)}</span>`:''}</button>`}).join('')
   }</div></section>`).join('')+'</div>'+`<div class="acts" style="max-width:1000px;margin:12px auto 0"><button data-act="floor">${T('+ ഒരു നില മുഴുവൻ ചേർക്കുക','+ Add a whole floor')}</button></div>`;
 }
 
@@ -539,7 +553,7 @@ const ago=d=>{if(!d)return '';const n=Math.round((new Date(iso(new Date()))-new 
 /* ---------- room detail ---------- */
 function openRoom(id){
   const r=S.rooms[id];if(!r)return closeSheet();
-  const s=status(r),t=r.tenant||{},k=ym(new Date()),pay=r.payments?.[k],P=payer(r),st=propFor(r);
+  const s=status(r),t=r.tenant||{},k=curKey(r),pay=r.payments?.[k],P=payer(r),st=propFor(r);
   const wa=s.bal>0?waLink(r,s):'';
   const occs=r.occupants||[],I=esc(id);
   const ag=agInfo(r);
@@ -548,7 +562,7 @@ function openRoom(id){
   ${facts.length?`<div class="facts">${facts.map(f=>`<span>${esc(f)}</span>`).join('')}</div>`:''}
   ${t.name?`<div class="box paybox s-${s.k}"><div class="mut">${T('അടയ്ക്കാനുള്ളത്','Amount due')}</div><div class="big">${s.bal?money(s.bal):'✓ '+money(pay?.amt)+T(' അടച്ചു',' paid')}</div>
     <div class="st" style="font-weight:700">${s.k==='paid'?esc(fdate(pay?.date)+' · '+lab(MODES,pay?.mode)):esc(s.t)}</div>
-    ${s.list.length>1?`<div class="mut" style="font-size:14px;margin-top:4px">${s.list.slice().reverse().map(x=>esc(mlabel(x.m)+': '+money(x.bal))).join(' · ')}</div>`:''}
+    ${s.list.length>1?`<div class="mut" style="font-size:14px;margin-top:4px">${s.list.slice().reverse().map(x=>esc(plabel(x.m)+': '+money(x.bal))).join(' · ')}</div>`:''}
     <div class="acts">${s.bal?`<button class="pri" data-act="pay" data-id="${I}" data-m="${(s.list[s.list.length-1]||{m:k}).m}">${T('അടച്ചു എന്ന് മാർക്ക് ചെയ്യുക','Mark as paid')}</button>`:`<button data-act="pay" data-id="${I}" data-m="${k}">${T('മാറ്റുക','Change')}</button>`}
     ${wa?`<a class="wa" href="${esc(wa)}" target="_blank" rel="noopener" data-sent="${I}">${T('WhatsApp റിമൈൻഡർ','WhatsApp reminder')}</a>`:''}</div>
     ${s.bal&&!wa?`<p class="hint" style="margin:8px 0 0">${T('റിമൈൻഡർ അയക്കാൻ WhatsApp നമ്പർ ചേർക്കുക.','Add a WhatsApp number to send reminders.')}</p>`:''}
@@ -564,7 +578,7 @@ function openRoom(id){
     ${t.localName?`<div><span>${T('ലോക്കൽ ഉത്തരവാദി','Local guardian / responsible')}</span><b>${esc(t.localName)}${t.localRel?' ('+esc(t.localRel)+')':''}${t.localPhone?' · '+phoneLine(t.localPhone):''}</b></div>`:''}
     <div><span>${T('അഡ്വാൻസ്','Advance')}</span><b>${money(r.advance)}</b></div>
     <div><span>${T('താമസം തുടങ്ങിയത്','Moved in')}</span><b>${esc(fdate(t.moveIn))}</b></div>
-    <div><span>${T('വാടക കണക്ക് തുടങ്ങിയത്','Rent tracked from')}</span><b>${esc(mlabel(trackFrom(r)))}</b></div>
+    <div><span>${T('വാടക കണക്ക് തുടങ്ങിയത്','Rent tracked from')}</span><b>${esc(cyc(r)==='month'?mlabel(trackFrom(r)):fdate(startDate(r)))}</b></div>
   </div></div>
   <div class="box ag-${ag.k}"><h3>${T('എഗ്രിമെന്റ് / കരാർ','Agreement / contract')}</h3>${r.agr?.has==='yes'?`<div class="kv">
     <div><span>${T('ആരുടെ പേരിൽ','In the name of')}</span><b>${esc(r.agr.name||t.name)}</b></div>
@@ -578,9 +592,10 @@ function openRoom(id){
       :`<p class="agw">${T('⚠ എഗ്രിമെന്റ് കോപ്പി അറ്റാച്ച് ചെയ്തിട്ടില്ല','⚠ Agreement copy not attached')}</p><div class="acts"><button data-act="edit" data-id="${I}">${T('കോപ്പി ചേർക്കുക','Attach copy')}</button></div>`}`
     :`<p class="agw" style="margin:0">${esc(ag.t)}</p><div class="acts"><button data-act="edit" data-id="${I}">${T('എഗ്രിമെന്റ് ചേർക്കുക','Add agreement')}</button></div>`}</div>`:''}
   <div class="box"><h3>${T('വാടക, കറന്റ്, വെള്ളം','Rent, electricity, water')}</h3><div class="kv">
-    <div><span>${T('മാസ വാടക','Monthly rent')}</span><b>${money(r.rent)}</b></div>
-    <div><span>${T('ഡ്യൂ തീയതി','Due date')}</span><b>${T('എല്ലാ മാസവും ','Every month on ')}${num(r.dueDay)||5}</b></div>
-    <div style="grid-column:1/-1"><span>${T('വാടക സ്വീകരിക്കുന്ന രീതി','How rent is collected')}</span><b>${collectOf(r)?esc(lab(COLLECT,collectOf(r))):'–'}${payLine(r)&&collectOf(r)!=='cash'?'<br><small>'+esc(payLine(r))+'</small>':''}</b></div>
+    <div><span>${T('വാടക','Rent')}</span><b>${money(r.rent)}${per(r)}</b></div>
+    <div><span>${T('വാടക പിരിവ്','Rent collected')}</span><b>${esc(lab(CYCLE,cyc(r)))}</b></div>
+    <div><span>${T('ഡ്യൂ തീയതി','Due date')}</span><b>${cyc(r)==='month'?T('എല്ലാ മാസവും ','Every month on ')+(num(r.dueDay)||5):cyc(r)==='week'?T('ഓരോ ആഴ്ചയുടെയും തുടക്കത്തിൽ','At the start of each week'):T('ദിവസവും','Every day')}</b></div>
+    <div style="grid-column:1/-1"><span>${T('വാടക സ്വീകരിക്കുന്ന രീതി','How rent is collected')}</span><b>${collectOf(r)?esc(lab(COLLECT,collectOf(r))):'–'}${r.collect2&&r.collect2!==collectOf(r)?' + '+esc(lab(COLLECT,r.collect2)):''}${payLine(r)&&collectOf(r)!=='cash'?'<br><small>'+esc(payLine(r))+'</small>':''}</b></div>
     <div><span>${T('കറന്റ്','Electricity')}</span><b>${esc(lab(ELEC,r.elec||'own'))}</b></div>
     <div><span>${T('KSEB കൺസ്യൂമർ നമ്പർ','KSEB consumer no.')}</span><b>${esc(r.kseb||'–')}</b></div>
     <div><span>${T('വെള്ളം ചാർജ്','Water charge')}</span><b>${esc(lab(WBILL,r.waterBill||'incl'))}${r.waterBill==='fixed'?' · '+money(r.waterAmt):''}</b></div>
@@ -589,9 +604,9 @@ function openRoom(id){
   </div>${r.notes?`<p style="margin:12px 0 0;white-space:pre-wrap">${esc(r.notes)}</p>`:''}</div>
   ${t.name?`<div class="box"><h3>${T('താമസിക്കുന്നവർ','Occupants')} (${occs.length})</h3>${occs.length?occs.map(o=>`<div class="occ"><div class="t"><b>${esc(o.name||'–')}</b> ${o.phone?'· '+phoneLine(o.phone):''}<br><small>${esc(lab(ID_TYPES,o.idType))} ${o.idNo?'· '+esc(o.idNo):''}</small>
     <div class="thumbs">${(o.photos||[]).map(pk=>`<span class="ph" data-ph="${esc(pk)}" role="img" aria-label="${T('ഐഡി ഫോട്ടോ','ID photo')}"></span>`).join('')}</div></div></div>`).join(''):`<p class="hint">${T('ആരെയും ചേർത്തിട്ടില്ല. എഡിറ്റ് അമർത്തി ചേർക്കാം.','No one added yet. Tap Edit to add.')}</p>`}</div>
-  <div class="box"><h3>${T('വാടക ചരിത്രം','Rent history')}</h3>${(()=>{const ms=monthsFor(r,12),due=mdue(r),pd=ms.filter(m=>num(r.payments?.[m]?.amt)>=due),dl=s.list;
-    return `<p class="psum"><b>${T('അടച്ച മാസങ്ങൾ','Months paid')}:</b> ${pd.length?pd.slice().reverse().map(m=>esc(mlabel(m))).join(', '):'–'}<br><b>${T('കുടിശ്ശിക','Arrears')}:</b> ${dl.length?dl.slice().reverse().map(x=>esc(mlabel(x.m))+' '+money(x.bal)).join(', ')+' = <b class="red">'+money(s.bal)+'</b>':T('ഇല്ല ✓','none ✓')}</p>`})()}<table class="hist">${monthsFor(r,12).map(m=>{const p=r.payments?.[m],ok=p&&num(p.amt)>=mdue(r);
-    return `<tr><td>${esc(mlabel(m))}</td><td>${p?`<span class="tag${ok?'':' no'}">${money(p.amt)}</span> <small>${esc(fdate(p.date))}</small>`:`<span class="tag no">${T('അടച്ചില്ല','Not paid')}</span>`}</td><td class="r"><button data-act="pay" data-id="${I}" data-m="${m}">${p?T('മാറ്റുക','Change'):T('അടച്ചു','Paid')}</button></td></tr>`}).join('')}</table></div>`:''}
+  <div class="box"><h3>${T('വാടക ചരിത്രം','Rent history')}</h3>${(()=>{const ms=periodsFor(r,cyc(r)==='day'?31:12),due=mdue(r),pd=ms.filter(m=>num(r.payments?.[m]?.amt)>=due),dl=s.list;
+    return `<p class="psum"><b>${T('അടച്ചത്','Paid')}:</b> ${pd.length?pd.slice().reverse().map(m=>esc(plabel(m))).join(', '):'–'}<br><b>${T('കുടിശ്ശിക','Arrears')}:</b> ${dl.length?dl.slice().reverse().map(x=>esc(plabel(x.m))+' '+money(x.bal)).join(', ')+' = <b class="red">'+money(s.bal)+'</b>':T('ഇല്ല ✓','none ✓')}</p>`})()}<table class="hist">${periodsFor(r,cyc(r)==='day'?31:12).map(m=>{const p=r.payments?.[m],ok=p&&num(p.amt)>=mdue(r);
+    return `<tr><td>${esc(plabel(m))}</td><td>${p?`<span class="tag${ok?'':' no'}">${money(p.amt)}</span> <small>${esc(fdate(p.date))}</small>`:`<span class="tag no">${T('അടച്ചില്ല','Not paid')}</span>`}</td><td class="r"><button data-act="pay" data-id="${I}" data-m="${m}">${p?T('മാറ്റുക','Change'):T('അടച്ചു','Paid')}</button></td></tr>`}).join('')}</table></div>`:''}
   ${(r.past||[]).length?`<div class="box"><h3>${T('മുൻ വാടകക്കാർ','Past tenants')}</h3>${r.past.slice().reverse().map(p=>`<div class="occ"><div class="t"><b>${esc(p.name)}</b> · ${phoneLine(p.phone)}<br><small>${esc(fdate(p.from))} – ${esc(fdate(p.to))} · ${T('അഡ്വാൻസ്','Advance')} ${money(p.advance)}</small></div></div>`).join('')}</div>`:''}
   <div class="acts">${t.name?`<button class="danger" data-act="vacate" data-id="${I}">${T('റൂം ഒഴിഞ്ഞു (വാടകക്കാരൻ പോയി)','Tenant moved out')}</button>`:''}<button class="danger" data-act="delete" data-id="${I}">${T('റൂം ഡിലീറ്റ്','Delete room')}</button></div>`,{kind:'room',id});
   loadThumbs($('#sheet'));
@@ -610,7 +625,7 @@ function openReminders(){const L=dueRooms();
 
 /* ---------- payment form ---------- */
 function openPay(id,m){const r=S.rooms[id],p=r.payments?.[m]||{};
-  openSheet(`<form id="pf"><div class="sh"><div><h2>${T('വാടക അടച്ചു','Rent paid')}</h2><small>${T('റൂം','Room')} ${esc(r.no)} · ${esc(mlabel(m))}</small></div>${X()}</div>
+  openSheet(`<form id="pf"><div class="sh"><div><h2>${T('വാടക അടച്ചു','Rent paid')}</h2><small>${T('റൂം','Room')} ${esc(r.no)} · ${esc(plabel(m))}</small></div>${X()}</div>
   <fieldset><div class="g2">${fld('p-amt',T('തുക ₹','Amount ₹'),p.amt??mdue(r),'number','inputmode="numeric" required')}${fld('p-date',T('തീയതി','Date'),p.date||iso(new Date()),'date')}
   ${sel('p-mode',T('എങ്ങനെ','Paid by'),MODES,(MODES.find(x=>x[0]===p.mode||x[2]===p.mode)||[modeFor(r)])[0])}${fld('p-note',T('കുറിപ്പ്','Note'),p.note,'text')}</div></fieldset>
   <div class="bar">${p.amt!=null?`<button type="button" class="danger" data-act="unpay">${T('നീക്കുക','Remove')}</button>`:''}<button type="button" class="ghost" data-act="back">${T('തിരികെ','Back')}</button><button class="pri">${T('സേവ്','Save')}</button></div></form>`,{kind:'pay',id,m});
@@ -636,8 +651,8 @@ function openForm(id,vals,keep,pre){
    ${sel('f-cook',T('പാചക സൗകര്യം','Cooking allowed'),COOK,r.cooking||'')}${sel('f-bath',T('ബാത്ത്റൂം','Bathroom'),BATH,r.bath||'')}
   </div></fieldset>
   <fieldset><legend>${T('വാടക, കറന്റ്, വെള്ളം','Rent, electricity, water')}</legend><div class="g2">
-   ${sel('f-coll',T('വാടക സ്വീകരിക്കുന്ന രീതി','How rent is collected'),COLLECT_R,r.collect||'')}<span></span>
-   ${fld('f-rent',T('മാസ വാടക ₹','Monthly rent ₹'),r.rent,'number','inputmode="numeric"')}${fld('f-due',T('എല്ലാ മാസവും വാടക തീയതി','Rent due day each month'),r.dueDay,'number','min="1" max="31" inputmode="numeric"')}
+   ${sel('f-cyc',T('വാടക പിരിവ്','Rent collected'),CYCLE,cyc(r))}${fld('f-rent',T('വാടക ₹ (ഓരോ തവണയും)','Rent ₹ (each time)'),r.rent,'number','inputmode="numeric"')}
+   ${sel('f-coll',T('പേയ്മെന്റ് രീതി 1','Payment method 1'),COLLECT_R,r.collect||'')}${sel('f-coll2',T('പേയ്മെന്റ് രീതി 2 (ഉണ്ടെങ്കിൽ)','Payment method 2 (if any)'),[['','—','—'],...COLLECT],r.collect2||'')}${fld('f-due',T('എല്ലാ മാസവും വാടക തീയതി','Rent due day each month'),r.dueDay,'number','min="1" max="31" inputmode="numeric"')}
    ${sel('f-elec',T('കറന്റ്','Electricity'),ELEC,r.elec||'own')}${fld('f-kseb',T('KSEB കൺസ്യൂമർ നമ്പർ','KSEB consumer no.'),r.kseb)}
    ${sel('f-wbill',T('വെള്ളത്തിന്റെ ചാർജ്','Water charge'),WBILL,r.waterBill||'incl')}${fld('f-wamt',T('വെള്ളം ₹/മാസം (നിശ്ചിത തുകയെങ്കിൽ)','Water ₹/month (if fixed)'),r.waterAmt,'number','inputmode="numeric"')}
   </div></fieldset>
@@ -645,7 +660,8 @@ function openForm(id,vals,keep,pre){
    ${fld('f-name',T('പേര്','Name'),t.name)}${fld('f-phone',T('ഫോൺ','Phone'),t.phone,'tel','inputmode="tel"')}
    ${fld('f-wa',T('WhatsApp നമ്പർ (ഫോൺ തന്നെയെങ്കിൽ ഒഴിച്ചിടാം)','WhatsApp number (leave empty if same as phone)'),t.whatsapp,'tel','inputmode="tel"')}${fld('f-phone2',T('മറ്റൊരു ഫോൺ','Other phone'),t.phone2,'tel','inputmode="tel"')}
    ${fld('f-adv',T('അഡ്വാൻസ് ₹','Advance ₹'),r.advance,'number','inputmode="numeric"')}${fld('f-in',T('താമസം തുടങ്ങിയ തീയതി','Move-in date'),t.moveIn,'date')}
-   ${fld('f-track',T('വാടക കണക്ക് തുടങ്ങേണ്ട മാസം','Count rent from month'),r.trackFrom||(id?trackFrom(r):ym(new Date())),'month')}
+   ${fld('f-track',T('വാടക കണക്ക് തുടങ്ങേണ്ട മാസം (മന്ത്‌ലി)','Count rent from month (monthly)'),r.trackFrom||(id?trackFrom(r):ym(new Date())),'month')}
+   ${fld('f-tdate',T('കണക്ക് തുടങ്ങേണ്ട തീയതി (വീക്ക്‌ലി / ഡെയ്‌ലി)','Count from date (weekly / daily)'),r.trackDate||(id?startDate(r):iso(new Date())),'date')}
   </div><p class="hint" style="margin-top:8px">${T('ഈ മാസത്തിന് മുമ്പുള്ള മാസങ്ങൾ കുടിശ്ശികയായി കണക്കാക്കില്ല.','Months before this are not counted as pending.')}</p></fieldset>
   <fieldset><legend>${T('എഗ്രിമെന്റ് / കരാർ','Agreement / contract')}</legend><div class="g2">
    ${sel('f-agr',T('എഗ്രിമെന്റ് ഉണ്ടോ?','Is there an agreement?'),AGR,r.agr?.has||'')}${fld('f-agname',T('ആരുടെ പേരിൽ','In the name of'),r.agr?.name)}
@@ -677,7 +693,7 @@ async function saveForm(){
   if(dup&&!(await ask(T('റൂം '+no+' നേരത്തെ ഉണ്ട്. എന്നിട്ടും സേവ് ചെയ്യണോ?','Room '+no+' already exists. Save anyway?'),T('സേവ്','Save'))))return;
   const btn=$('#f-save');btn.disabled=true;btn.textContent=T('സേവ് ചെയ്യുന്നു…','Saving…');
   const r={...F.room,propId:F.room.propId||S.cur||'main',id:F.id||'r'+uid(),no,floor:g('f-floor'),usage:g('f-usage'),layout:g('f-layout'),cooking:g('f-cook'),bath:g('f-bath'),
-    collect:g('f-coll'),rent:num(g('f-rent')),dueDay:Math.min(31,Math.max(1,num(g('f-due'))||5)),elec:g('f-elec'),kseb:g('f-kseb'),waterBill:g('f-wbill'),waterAmt:num(g('f-wamt')),
+    collect:g('f-coll'),cycle:g('f-cyc'),collect2:g('f-coll2'),trackDate:g('f-tdate'),rent:num(g('f-rent')),dueDay:Math.min(31,Math.max(1,num(g('f-due'))||5)),elec:g('f-elec'),kseb:g('f-kseb'),waterBill:g('f-wbill'),waterAmt:num(g('f-wamt')),
     advance:num(g('f-adv')),trackFrom:g('f-track')||ym(new Date()),notes:$('#f-notes').value.trim(),
     tenant:{name:g('f-name'),phone:g('f-phone'),whatsapp:g('f-wa'),phone2:g('f-phone2'),moveIn:g('f-in'),respName:g('f-rname'),respPhone:g('f-rphone'),localName:g('f-lname'),localPhone:g('f-lphone'),localRel:g('f-lrel')},
     agr:{has:g('f-agr'),name:g('f-agname'),from:g('f-agfrom'),months:num(g('f-agm')),photos:F.agp||[]},
