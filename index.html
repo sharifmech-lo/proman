@@ -61,6 +61,7 @@ body.resort .tools{display:none}
 .floor h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fadd{margin-left:auto;min-height:34px;font-size:13px;padding:0 10px}
 .agf{font-size:12px;font-weight:700;color:var(--acc)}.agw{color:var(--acc);font-weight:700;margin:8px 0 0}
 .ag-exp,.ag-no,.ag-unk{border-color:var(--acc)}.ag-soon{border-color:var(--due)}
+.pdf{width:76px;height:56px;border-radius:8px;border:1px solid var(--acc);color:var(--acc);font-weight:800;background:light-dark(#fff3ee,#2a1812);min-height:56px;padding:0}
 .psum{font-size:14px;margin:0 0 10px;line-height:1.6}.red{color:var(--acc)}
 .rwrap{max-width:1000px;margin:0 auto}
 .rcv{background:linear-gradient(135deg,#1f6f8b,#22924a)}
@@ -237,6 +238,8 @@ const MN_EN=['January','February','March','April','May','June','July','August','
 const ID_TYPES=[['ആധാർ','ആധാർ','Aadhaar'],['വോട്ടർ ഐഡി','വോട്ടർ ഐഡി','Voter ID'],['ഡ്രൈവിംഗ് ലൈസൻസ്','ഡ്രൈവിംഗ് ലൈസൻസ്','Driving licence'],['പാൻ കാർഡ്','പാൻ കാർഡ്','PAN card'],['പാസ്പോർട്ട്','പാസ്പോർട്ട്','Passport'],['മറ്റുള്ളവ','മറ്റുള്ളവ','Other']];
 const MODES=[['ക്യാഷ്','ക്യാഷ്','Cash'],['UPI / GPay','UPI / GPay','UPI / GPay'],['ബാങ്ക്','ബാങ്ക്','Bank']];
 const PTYPE=[['res','റെസിഡൻഷ്യൽ','Residential'],['com','കൊമേഴ്സ്യൽ','Commercial'],['mix','രണ്ടും (മിക്സഡ്)','Both (mixed)'],['resort','റിസോർട്ട്','Resort']];
+const COLLECT=[['bank','ബാങ്ക് വഴി','By bank'],['upi','GPay / UPI','GPay / UPI'],['cash','ക്യാഷ്','Cash']];
+const COLLECT_R=[['','പ്രോപ്പർട്ടിയുടേത് പോലെ','Same as the property'],...COLLECT];
 const AGR=[['','—','—'],['yes','ഉണ്ട്','Yes'],['no','ഇല്ല','No']];
 const UTYPE=[['room','റൂം','Room'],['cottage','കോട്ടേജ്','Cottage'],['villa','വില്ല','Villa'],['suite','സ്യൂട്ട്','Suite'],['tent','ടെന്റ്','Tent'],['dorm','ഡോർമിറ്ററി','Dormitory'],['house','ഹൗസ്ബോട്ട് / വീട്','Houseboat / house']];
 const BSTAT=[['enq','അന്വേഷണം','Enquiry'],['ok','കൺഫേം','Confirmed'],['in','ചെക്ക്-ഇൻ ആയി','Checked in'],['out','ചെക്ക്-ഔട്ട് ആയി','Checked out'],['cancel','ക്യാൻസൽ','Cancelled']];
@@ -402,7 +405,7 @@ function agInfo(r){const a=r.agr||{};if(!r.tenant?.name)return {k:'none',t:''};
   if(left<0)return {k:'exp',t:T('എഗ്രിമെന്റ് കഴിഞ്ഞു ('+fdate(end)+')','Agreement ended ('+fdate(end)+')'),end,left};
   if(left<=30)return {k:'soon',t:T('എഗ്രിമെന്റ് '+left+' ദിവസത്തിൽ തീരും','Agreement ends in '+left+' days'),end,left};
   return {k:'ok',t:T('എഗ്രിമെന്റ് '+fdate(end)+' വരെ','Agreement till '+fdate(end)),end,left}}
-const agWarn=r=>['no','unk','exp','soon'].includes(agInfo(r).k);
+const agWarn=r=>['no','unk','exp','soon'].includes(agInfo(r).k)||(r.tenant?.name&&r.agr?.has==='yes'&&!(r.agr.photos||[]).length);
 function monthsFor(r,max=24){const now=new Date(),out=[],start=trackFrom(r);let d=new Date(now.getFullYear(),now.getMonth(),1);
   for(let i=0;i<max;i++){const k=ym(d);if(k<start)break;out.push(k);d=new Date(d.getFullYear(),d.getMonth()-1,1)}return out}
 function dues(r){const due=mdue(r);return monthsFor(r).map(m=>({m,bal:Math.max(0,due-num(r.payments?.[m]?.amt))})).filter(x=>x.bal>0)}
@@ -422,14 +425,22 @@ const floorName=f=>{const s=String(f||'').trim();if(!s)return T('നില ര�
 
 /* ---------- reminders / WhatsApp ---------- */
 function waNum(p){let d=String(p||'').replace(/\D/g,'');if(!d)return '';if(d.length===11&&d[0]==='0')d=d.slice(1);if(d.length===10)d='91'+d;return d}
+/* rent collection (18 Dec 2026): the property's bank account / GPay number; each room can use bank, GPay or cash */
+const collectOf=r=>r.collect||propFor(r).collect||'';
+function payLine(r,P=propFor(r)){const c=collectOf(r);
+  if(c==='bank'&&P.bankName)return T('ബാങ്ക്: ','Bank: ')+[P.bankName,P.bankBranch,P.bankHolder&&T('പേര്: ','Name: ')+P.bankHolder,P.bankAcc&&'A/c: '+P.bankAcc,P.bankIfsc&&'IFSC: '+P.bankIfsc].filter(Boolean).join(', ');
+  if(c==='upi'&&(P.upiNo||P.upiId))return 'GPay / UPI: '+[P.upiNo,P.upiId].filter(Boolean).join(' / ');
+  if(c==='cash')return T('ക്യാഷ് ആയി നൽകുക','Pay in cash');
+  return ''}
+const modeFor=r=>({bank:'ബാങ്ക്',upi:'UPI / GPay',cash:'ക്യാഷ്'})[collectOf(r)]||MODES[0][0];
 const payer=r=>{const t=r.tenant||{};return {name:t.respName||t.name||'',wa:t.respPhone||t.whatsapp||t.phone||''}};
 function contactLine(s){c=s.contact==='owner'?{n:s.ownerName,p:s.ownerPhone,r:T('ഓണർ','Owner')}:{n:s.inName||s.ownerName,p:s.inPhone||s.ownerPhone,r:s.inName?T('ഇൻചാർജ്','In-charge'):T('ഓണർ','Owner')};
   return c.n?`— ${c.n} (${c.r})${c.p?' '+c.p:''}`:''}
 function message(r,s){const P=propFor(r),p=payer(r),prop=P.name||DEF_NAME(),dd=num(r.dueDay)||5;
   const lines=s.list.slice().reverse().map(x=>`• ${mlabel(x.m)}: ${money(x.bal)}`).join('\n');
   const extra=r.waterBill==='fixed'&&num(r.waterAmt)?T(`(വാടക ${money(r.rent)} + വെള്ളം ${money(r.waterAmt)})`,`(rent ${money(r.rent)} + water ${money(r.waterAmt)})`):'';
-  return T(`നമസ്കാരം ${p.name},\n${prop} – റൂം ${r.no}\nഅടയ്ക്കാനുള്ള വാടക: ${money(s.bal)} ${extra}\n${lines}\nഎല്ലാ മാസവും ${dd}-ന് മുമ്പ് അടയ്ക്കണം. ദയവായി എത്രയും വേഗം അടയ്ക്കുക.\nനന്ദി.\n${contactLine(P)}`,
-    `Hello ${p.name},\n${prop} – Room ${r.no}\nRent pending: ${money(s.bal)} ${extra}\n${lines}\nRent is due on the ${dd} of every month. Please pay at the earliest.\nThank you.\n${contactLine(P)}`).replace(/ \n/g,'\n').trim()}
+  return T(`നമസ്കാരം ${p.name},\n${prop} – റൂം ${r.no}\nഅടയ്ക്കാനുള്ള വാടക: ${money(s.bal)} ${extra}\n${lines}\nഎല്ലാ മാസവും ${dd}-ന് മുമ്പ് അടയ്ക്കണം. ദയവായി എത്രയും വേഗം അടയ്ക്കുക.${payLine(r,P)?'\n'+payLine(r,P):''}\nനന്ദി.\n${contactLine(P)}`,
+    `Hello ${p.name},\n${prop} – Room ${r.no}\nRent pending: ${money(s.bal)} ${extra}\n${lines}\nRent is due on the ${dd} of every month. Please pay at the earliest.${payLine(r,P)?'\n'+payLine(r,P):''}\nThank you.\n${contactLine(P)}`).replace(/ \n/g,'\n').trim()}
 function waLink(r,s){const n=waNum(payer(r).wa);return n?'https://wa.me/'+n+'?text='+encodeURIComponent(message(r,s)):''}
 const dueRooms=()=>roomsOf(S.cur).map(r=>({r,s:status(r)})).filter(x=>x.s.bal>0).sort((a,b)=>(a.s.k===b.s.k?b.s.bal-a.s.bal:a.s.k==='late'?-1:1));
 
@@ -516,7 +527,11 @@ const fld=(id,l,v,type='text',ex='')=>`<label for="${id}">${l}<input id="${id}" 
 const sel=(id,l,list,v)=>`<label for="${id}">${l}<select id="${id}">${list.map(x=>`<option value="${esc(x[0])}" ${x[0]===(v??list[0][0])?'selected':''}>${esc(T(x[1],x[2]))}</option>`).join('')}</select></label>`;
 const X=()=>`<button type="button" class="ghost" data-close aria-label="${T('അടയ്ക്കുക','Close')}">✕</button>`;
 function phoneLine(p){if(!p)return '–';return `<a href="tel:${esc(String(p).replace(/[^\d+]/g,''))}">${esc(p)}</a>`}
-function loadThumbs(root,pending){root.querySelectorAll('[data-ph]').forEach(async el=>{const k=el.dataset.ph,img=pending?.[k]||await Store.getPhoto(k);if(img&&/^data:image\//.test(img)&&el.isConnected){const i=new Image();i.src=img;i.alt=T('ഐഡി ഫോട്ടോ','ID photo');i.dataset.view=k;el.replaceWith(i)}})}
+function pdfData(f){return new Promise((res,rej)=>{if(f.size>700000){toast(T('PDF 700 KB-ൽ കൂടുതലാണ് – പേജുകളുടെ ഫോട്ടോ എടുത്ത് ചേർക്കുക','PDF is over 700 KB – add photos of the pages instead'));return rej(new Error('big'))}const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
+function dataBlob(d){const [h,b]=d.split(','),mt=h.slice(5).split(';')[0],bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:mt})}
+function loadThumbs(root,pending){root.querySelectorAll('[data-ph]').forEach(async el=>{const k=el.dataset.ph,img=pending?.[k]||await Store.getPhoto(k);
+  if(img&&/^data:application\/pdf/.test(img)&&el.isConnected){const b=document.createElement('button');b.type='button';b.className='pdf';b.textContent='PDF';b.dataset.pdf=k;b.setAttribute('aria-label',T('PDF തുറക്കുക','Open PDF'));el.replaceWith(b);return}
+  if(img&&/^data:image\//.test(img)&&el.isConnected){const i=new Image();i.src=img;i.alt=T('ഐഡി ഫോട്ടോ','ID photo');i.dataset.view=k;el.replaceWith(i)}})}
 const ago=d=>{if(!d)return '';const n=Math.round((new Date(iso(new Date()))-new Date(d))/864e5);return n<=0?T('ഇന്ന്','today'):T(n+' ദിവസം മുമ്പ്',n+(n===1?' day ago':' days ago'))};
 
 /* ---------- room detail ---------- */
@@ -556,11 +571,14 @@ function openRoom(id){
     <div><span>${T('എന്ന് വരെ','Till')}</span><b>${esc(fdate(ag.end))}</b></div>
     <div><span>${T('അഡ്വാൻസ്','Advance')}</span><b>${money(r.advance)}</b></div></div>
     ${ag.k==='exp'||ag.k==='soon'?`<p class="agw">${esc(ag.t)}</p>`:''}
-    ${(r.agr.photos||[]).length?`<div class="thumbs">${r.agr.photos.map(pk=>`<span class="ph" data-ph="${esc(pk)}" role="img" aria-label="${T('എഗ്രിമെന്റ് ഫോട്ടോ','Agreement photo')}"></span>`).join('')}</div>`:''}`
+    ${(r.agr.photos||[]).length?`<div class="thumbs">${r.agr.photos.map(pk=>`<span class="ph" data-ph="${esc(pk)}" role="img" aria-label="${T('എഗ്രിമെന്റ് കോപ്പി','Agreement copy')}"></span>`).join('')}</div>
+      <div class="acts"><button data-act="agshare" data-id="${I}">${T('വാടകക്കാരനുമായി ഷെയർ ചെയ്യുക','Share with the tenant')}</button></div>`
+      :`<p class="agw">${T('⚠ എഗ്രിമെന്റ് കോപ്പി അറ്റാച്ച് ചെയ്തിട്ടില്ല','⚠ Agreement copy not attached')}</p><div class="acts"><button data-act="edit" data-id="${I}">${T('കോപ്പി ചേർക്കുക','Attach copy')}</button></div>`}`
     :`<p class="agw" style="margin:0">${esc(ag.t)}</p><div class="acts"><button data-act="edit" data-id="${I}">${T('എഗ്രിമെന്റ് ചേർക്കുക','Add agreement')}</button></div>`}</div>`:''}
   <div class="box"><h3>${T('വാടക, കറന്റ്, വെള്ളം','Rent, electricity, water')}</h3><div class="kv">
     <div><span>${T('മാസ വാടക','Monthly rent')}</span><b>${money(r.rent)}</b></div>
     <div><span>${T('ഡ്യൂ തീയതി','Due date')}</span><b>${T('എല്ലാ മാസവും ','Every month on ')}${num(r.dueDay)||5}</b></div>
+    <div style="grid-column:1/-1"><span>${T('വാടക സ്വീകരിക്കുന്ന രീതി','How rent is collected')}</span><b>${collectOf(r)?esc(lab(COLLECT,collectOf(r))):'–'}${payLine(r)&&collectOf(r)!=='cash'?'<br><small>'+esc(payLine(r))+'</small>':''}</b></div>
     <div><span>${T('കറന്റ്','Electricity')}</span><b>${esc(lab(ELEC,r.elec||'own'))}</b></div>
     <div><span>${T('KSEB കൺസ്യൂമർ നമ്പർ','KSEB consumer no.')}</span><b>${esc(r.kseb||'–')}</b></div>
     <div><span>${T('വെള്ളം ചാർജ്','Water charge')}</span><b>${esc(lab(WBILL,r.waterBill||'incl'))}${r.waterBill==='fixed'?' · '+money(r.waterAmt):''}</b></div>
@@ -592,7 +610,7 @@ function openReminders(){const L=dueRooms();
 function openPay(id,m){const r=S.rooms[id],p=r.payments?.[m]||{};
   openSheet(`<form id="pf"><div class="sh"><div><h2>${T('വാടക അടച്ചു','Rent paid')}</h2><small>${T('റൂം','Room')} ${esc(r.no)} · ${esc(mlabel(m))}</small></div>${X()}</div>
   <fieldset><div class="g2">${fld('p-amt',T('തുക ₹','Amount ₹'),p.amt??mdue(r),'number','inputmode="numeric" required')}${fld('p-date',T('തീയതി','Date'),p.date||iso(new Date()),'date')}
-  ${sel('p-mode',T('എങ്ങനെ','Paid by'),MODES,(MODES.find(x=>x[0]===p.mode||x[2]===p.mode)||MODES[0])[0])}${fld('p-note',T('കുറിപ്പ്','Note'),p.note,'text')}</div></fieldset>
+  ${sel('p-mode',T('എങ്ങനെ','Paid by'),MODES,(MODES.find(x=>x[0]===p.mode||x[2]===p.mode)||[modeFor(r)])[0])}${fld('p-note',T('കുറിപ്പ്','Note'),p.note,'text')}</div></fieldset>
   <div class="bar">${p.amt!=null?`<button type="button" class="danger" data-act="unpay">${T('നീക്കുക','Remove')}</button>`:''}<button type="button" class="ghost" data-act="back">${T('തിരികെ','Back')}</button><button class="pri">${T('സേവ്','Save')}</button></div></form>`,{kind:'pay',id,m});
 }
 
@@ -616,6 +634,7 @@ function openForm(id,vals,keep,pre){
    ${sel('f-cook',T('പാചക സൗകര്യം','Cooking allowed'),COOK,r.cooking||'')}${sel('f-bath',T('ബാത്ത്റൂം','Bathroom'),BATH,r.bath||'')}
   </div></fieldset>
   <fieldset><legend>${T('വാടക, കറന്റ്, വെള്ളം','Rent, electricity, water')}</legend><div class="g2">
+   ${sel('f-coll',T('വാടക സ്വീകരിക്കുന്ന രീതി','How rent is collected'),COLLECT_R,r.collect||'')}<span></span>
    ${fld('f-rent',T('മാസ വാടക ₹','Monthly rent ₹'),r.rent,'number','inputmode="numeric"')}${fld('f-due',T('എല്ലാ മാസവും വാടക തീയതി','Rent due day each month'),r.dueDay,'number','min="1" max="31" inputmode="numeric"')}
    ${sel('f-elec',T('കറന്റ്','Electricity'),ELEC,r.elec||'own')}${fld('f-kseb',T('KSEB കൺസ്യൂമർ നമ്പർ','KSEB consumer no.'),r.kseb)}
    ${sel('f-wbill',T('വെള്ളത്തിന്റെ ചാർജ്','Water charge'),WBILL,r.waterBill||'incl')}${fld('f-wamt',T('വെള്ളം ₹/മാസം (നിശ്ചിത തുകയെങ്കിൽ)','Water ₹/month (if fixed)'),r.waterAmt,'number','inputmode="numeric"')}
@@ -630,7 +649,8 @@ function openForm(id,vals,keep,pre){
    ${sel('f-agr',T('എഗ്രിമെന്റ് ഉണ്ടോ?','Is there an agreement?'),AGR,r.agr?.has||'')}${fld('f-agname',T('ആരുടെ പേരിൽ','In the name of'),r.agr?.name)}
    ${fld('f-agfrom',T('എന്ന് മുതൽ','From'),r.agr?.from,'date')}${fld('f-agm',T('കാലാവധി (മാസം)','Term (months)'),r.agr?.months??11,'number','min="1" max="120" inputmode="numeric"')}
   </div><p class="hint" style="margin-top:8px">${T('സാധാരണ 11 മാസം. തീരുന്നതിന് 30 ദിവസം മുമ്പ് ആപ്പ് ഓർമ്മിപ്പിക്കും.','Usually 11 months. The app warns 30 days before it ends.')}</p>
-   <div class="thumbs" id="agph"></div><label class="file">${T('+ എഗ്രിമെന്റ് ഫോട്ടോ','+ Agreement photo')}<input type="file" accept="image/*" multiple data-agfile="1"></label></fieldset>
+   <div class="thumbs" id="agph"></div><label class="file">${T('+ എഗ്രിമെന്റ് കോപ്പി (ഫോട്ടോ / PDF)','+ Agreement copy (photo / PDF)')}<input type="file" accept="image/*,application/pdf" multiple data-agfile="1"></label>
+   <p class="hint" style="margin:6px 0 0">${T('എഗ്രിമെന്റ് “ഉണ്ട്” എങ്കിൽ അതിന്റെ കോപ്പി ഇവിടെ ചേർക്കുക.','If there is an agreement, attach its copy here.')}</p></fieldset>
   <fieldset><legend>${T('ലോക്കൽ ഉത്തരവാദി','Local guardian / responsible')}</legend><p class="hint">${T('വാടകക്കാരന് വേണ്ടി നാട്ടിൽ ഉത്തരവാദിയായ ആൾ (ഉണ്ടെങ്കിൽ).','A local person responsible for the tenant (if any).')}</p><div class="g2">
    ${fld('f-lname',T('പേര്','Name'),t.localName)}${fld('f-lphone',T('ഫോൺ','Phone'),t.localPhone,'tel','inputmode="tel"')}${fld('f-lrel',T('ബന്ധം','Relation'),t.localRel)}
   </div></fieldset>
@@ -655,7 +675,7 @@ async function saveForm(){
   if(dup&&!(await ask(T('റൂം '+no+' നേരത്തെ ഉണ്ട്. എന്നിട്ടും സേവ് ചെയ്യണോ?','Room '+no+' already exists. Save anyway?'),T('സേവ്','Save'))))return;
   const btn=$('#f-save');btn.disabled=true;btn.textContent=T('സേവ് ചെയ്യുന്നു…','Saving…');
   const r={...F.room,propId:F.room.propId||S.cur||'main',id:F.id||'r'+uid(),no,floor:g('f-floor'),usage:g('f-usage'),layout:g('f-layout'),cooking:g('f-cook'),bath:g('f-bath'),
-    rent:num(g('f-rent')),dueDay:Math.min(31,Math.max(1,num(g('f-due'))||5)),elec:g('f-elec'),kseb:g('f-kseb'),waterBill:g('f-wbill'),waterAmt:num(g('f-wamt')),
+    collect:g('f-coll'),rent:num(g('f-rent')),dueDay:Math.min(31,Math.max(1,num(g('f-due'))||5)),elec:g('f-elec'),kseb:g('f-kseb'),waterBill:g('f-wbill'),waterAmt:num(g('f-wamt')),
     advance:num(g('f-adv')),trackFrom:g('f-track')||ym(new Date()),notes:$('#f-notes').value.trim(),
     tenant:{name:g('f-name'),phone:g('f-phone'),whatsapp:g('f-wa'),phone2:g('f-phone2'),moveIn:g('f-in'),respName:g('f-rname'),respPhone:g('f-rphone'),localName:g('f-lname'),localPhone:g('f-lphone'),localRel:g('f-lrel')},
     agr:{has:g('f-agr'),name:g('f-agname'),from:g('f-agfrom'),months:num(g('f-agm')),photos:F.agp||[]},
@@ -690,6 +710,12 @@ function openProp(id,vals,keep){const s=id?{...(allProps()[id]||{})}:{ptype:'res
    ${fld('s-iname',T('പേര്','Name'),s.inName)}${fld('s-iphone',T('ഫോൺ','Phone'),s.inPhone,'tel','inputmode="tel"')}
    ${sel('s-contact',T('വാടകക്കാർക്കുള്ള മെസേജിൽ ആരുടെ പേരും നമ്പറും','Name and number in messages to tenants'),CONTACT,s.contact||'incharge')}
   </div></fieldset>
+  <fieldset><legend>${T('വാടക സ്വീകരിക്കുന്ന രീതി','How rent is collected')}</legend><div class="g2">
+   ${sel('s-coll',T('സാധാരണ രീതി','Usual method'),COLLECT,s.collect||'bank')}${fld('s-bank',T('ബാങ്കിന്റെ പേര്','Bank name'),s.bankName,'text','placeholder="'+T('ഉദാ: കാരശ്ശേരി ബാങ്ക്','e.g. Karassery Bank')+'"')}
+   ${fld('s-bbr',T('ബ്രാഞ്ച്','Branch'),s.bankBranch)}${fld('s-bho',T('അക്കൗണ്ട് ഉടമയുടെ പേര്','Account holder'),s.bankHolder)}
+   ${fld('s-bac',T('അക്കൗണ്ട് നമ്പർ','Account number'),s.bankAcc,'text','inputmode="numeric"')}${fld('s-bif','IFSC',s.bankIfsc,'text','autocapitalize="characters"')}
+   ${fld('s-upn',T('GPay നമ്പർ','GPay number'),s.upiNo,'tel','inputmode="tel"')}${fld('s-upi',T('UPI ഐഡി','UPI ID'),s.upiId,'text','autocapitalize="none"')}
+  </div><p class="hint" style="margin-top:8px">${T('ഈ വിവരങ്ങൾ വാടക റിമൈൻഡർ മെസേജിൽ ചേർക്കും. ഓരോ റൂമിനും വേറെ രീതി വേണമെങ്കിൽ റൂം എഡിറ്റിൽ മാറ്റാം.','These go into the rent reminder message. A room can use another method (room edit).')}</p></fieldset>
   <fieldset><legend>${T('വെള്ളം, കറന്റ്','Water and electricity')}</legend><div class="g2">
    ${sel('s-wsrc',T('വെള്ളത്തിന്റെ സോഴ്സ്','Water source'),WSRC,s.wsrc||'')}${sel('s-w24',T('എല്ലാ സമയത്തും വെള്ളം കിട്ടുമോ?','Water available all the time?'),W24,s.w24||'')}
    ${fld('s-wnote',T('വെള്ളം – കുറിപ്പ് (സമയം മുതലായവ)','Water – note (timings etc.)'),s.wnote)}${fld('s-enote',T('കറന്റ് – കുറിപ്പ്','Electricity – note'),s.enote)}
@@ -701,7 +727,7 @@ function drawPPhoto(){const w=$('#pph');if(!w)return;w.innerHTML=PF.photo?`<span
   w.querySelectorAll('[data-pcov]').forEach(async el=>{const k=el.dataset.pcov,img=PF.pending[k]||await Store.getPhoto(k);if(img&&/^data:image\//.test(img)&&el.isConnected){const i=new Image();i.src=img;i.alt='';i.className='cover';el.replaceWith(i)}})}
 async function saveProp(){const g=i=>$('#'+i).value.trim(),name=g('s-name');if(!name){toast(T('പ്രോപ്പർട്ടിയുടെ പേര് വേണം','Property name is needed'));$('#s-name').focus();return}
   const old=PF.id?allProps()[PF.id]||{}:{},map=g('s-map');
-  const p={...old,by:old.by||(old.virtual?'':S.login?.phone||''),byName:old.byName||(old.virtual?'':S.login?.name||''),id:PF.id||'p'+uid(),name,location:g('s-loc'),mapLink:/^https:\/\//i.test(map)?map:'',ptype:g('s-ptype'),totalRooms:num(g('s-total')),ownerName:g('s-oname'),ownerPhone:g('s-ophone'),inName:g('s-iname'),inPhone:g('s-iphone'),contact:g('s-contact'),wsrc:g('s-wsrc'),w24:g('s-w24'),wnote:g('s-wnote'),enote:g('s-enote'),photo:PF.photo,created:old.created||Date.now(),updated:Date.now()};
+  const p={...old,by:old.by||(old.virtual?'':S.login?.phone||''),byName:old.byName||(old.virtual?'':S.login?.name||''),id:PF.id||'p'+uid(),name,location:g('s-loc'),mapLink:/^https:\/\//i.test(map)?map:'',ptype:g('s-ptype'),totalRooms:num(g('s-total')),ownerName:g('s-oname'),ownerPhone:g('s-ophone'),inName:g('s-iname'),inPhone:g('s-iphone'),contact:g('s-contact'),wsrc:g('s-wsrc'),w24:g('s-w24'),wnote:g('s-wnote'),enote:g('s-enote'),collect:g('s-coll'),bankName:g('s-bank'),bankBranch:g('s-bbr'),bankHolder:g('s-bho'),bankAcc:g('s-bac'),bankIfsc:g('s-bif').toUpperCase(),upiNo:g('s-upn'),upiId:g('s-upi'),photo:PF.photo,created:old.created||Date.now(),updated:Date.now()};
   delete p.virtual;
   const b=$('#s-save');b.disabled=true;
   try{if(PF.photo&&PF.pending[PF.photo])await Store.putPhoto(PF.photo,PF.pending[PF.photo]);
@@ -894,6 +920,7 @@ async function addSamples(){const now=new Date(),k=ym(now),d=iso(now),mi=iso(new
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   const sent=e.target.closest('[data-sent]');if(sent){const r=S.rooms[sent.dataset.sent];if(r){const c=structuredClone(r);c.lastReminder=iso(new Date());Store.saveRoom(c).catch(()=>{})}return}
+  const pd=e.target.closest('[data-pdf]');if(pd&&!e.target.closest('.x')){const d=photoCache[pd.dataset.pdf]||F?.pending?.[pd.dataset.pdf];if(d){const u=URL.createObjectURL(dataBlob(d));const w=window.open(u,'_blank');if(!w)location.href=u}return}
   const v=e.target.closest('[data-view]');if(v){const img=photoCache[v.dataset.view]||F?.pending?.[v.dataset.view];if(img){$('#vimg').src=img;$('#viewer').classList.add('on')}return}
   if(e.target.id==='lang2'){setLang(LANG==='en'?'ml':'en');return}
   const lmt=e.target.closest('[data-lmode]');if(lmt){S.lmode=lmt.dataset.lmode;render();return}
@@ -936,6 +963,14 @@ document.addEventListener('click',async e=>{
   else if(act==='unpay'){const r=structuredClone(S.rooms[S.ui.id]);delete r.payments[S.ui.m];await Store.saveRoom(r);openRoom(r.id)}
   else if(act==='addocc'){readOccs();const o={photos:[]};if(!F.occs.length){o.name=$('#f-name').value.trim();o.phone=$('#f-phone').value.trim()}F.occs.push(o);drawOccs()}
   else if(act==='rmocc'){readOccs();const o=F.occs[+a.dataset.i];F.removed.push(...(o.photos||[]).filter(k=>!F.pending[k]));F.occs.splice(+a.dataset.i,1);drawOccs()}
+  else if(act==='agshare'){const r=S.rooms[id],t=r.tenant||{},files=[];
+    for(const [i,k] of (r.agr?.photos||[]).entries()){const d=await Store.getPhoto(k);if(!d)continue;const bl=dataBlob(d);files.push(new File([bl],`Agreement-${r.no}-${i+1}.${bl.type==='application/pdf'?'pdf':'jpg'}`,{type:bl.type}))}
+    const txt=T(`${propFor(r).name||''} – റൂം ${r.no}\nവാടക എഗ്രിമെന്റിന്റെ കോപ്പി (${r.agr.name||t.name||''}, ${fdate(r.agr.from)} – ${fdate(agEnd(r.agr))}).`,`${propFor(r).name||''} – Room ${r.no}\nCopy of the rent agreement (${r.agr.name||t.name||''}, ${fdate(r.agr.from)} – ${fdate(agEnd(r.agr))}).`);
+    try{if(files.length&&navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:txt});return}}catch(err){if(err?.name==='AbortError')return}
+    // no file sharing here (most computers): open each copy to save it, and WhatsApp the tenant
+    for(const f of files){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
+    const n=waNum(t.whatsapp||t.phone);if(n)window.open('https://wa.me/'+n+'?text='+encodeURIComponent(txt),'_blank');
+    toast(T('കോപ്പി ഡൗൺലോഡ് ആയി – WhatsApp-ൽ അറ്റാച്ച് ചെയ്ത് അയക്കുക','Copy downloaded – attach it in WhatsApp'))}
   else if(act==='rmagp'){F.agp=F.agp.filter(k=>k!==a.dataset.k);if(F.pending[a.dataset.k])delete F.pending[a.dataset.k];else F.removed.push(a.dataset.k);drawAgp()}
   else if(act==='rmph'){readOccs();const o=F.occs[+a.dataset.i];o.photos=o.photos.filter(k=>k!==a.dataset.k);if(F.pending[a.dataset.k])delete F.pending[a.dataset.k];else F.removed.push(a.dataset.k);drawOccs()}
   else if(act==='vacate'){const r=structuredClone(S.rooms[id]);if(!(await ask(T(r.tenant.name+' റൂം '+r.no+' ഒഴിഞ്ഞോ? താമസക്കാരുടെ വിവരങ്ങളും ഐഡി ഫോട്ടോകളും നീക്കും. പേരും ഫോണും “മുൻ വാടകക്കാർ” ലിസ്റ്റിൽ ഉണ്ടാകും.',
@@ -951,7 +986,7 @@ document.addEventListener('change',async e=>{if(e.target.dataset?.pfile){const f
   if(e.target.dataset?.bkfile){for(const f of e.target.files){try{const img=await shrink(f),k='g'+uid();BF.pending[k]=img;BF.ph=[...BF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawBph();return}
   if(e.target.id==='av-in'||e.target.id==='av-out'){S.av={in:$('#av-in').value,out:$('#av-out').value};if(S.av.out<=S.av.in){S.av.out=addDays(S.av.in,1)}render();return}
   if(['b-in','b-out','b-rate'].includes(e.target.id)||e.target.name==='b-u'){bookCalc(e.target.id==='b-rate');return}
-  if(e.target.dataset?.agfile){for(const f of e.target.files){try{const img=await shrink(f),k='a'+uid();F.pending[k]=img;F.agp=[...(F.agp||[]),k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawAgp();return}
+  if(e.target.dataset?.agfile){for(const f of e.target.files){try{const img=f.type==='application/pdf'?await pdfData(f):await shrink(f),k='a'+uid();F.pending[k]=img;F.agp=[...(F.agp||[]),k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawAgp();return}
   const i=e.target.dataset?.file;if(i==null)return;readOccs();
   for(const f of e.target.files){try{const img=await shrink(f),k='p'+uid();F.pending[k]=img;F.occs[+i].photos=[...(F.occs[+i].photos||[]),k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}
   drawOccs()});
