@@ -1085,7 +1085,7 @@ function openProp(id,vals,keep){const s=id?{...(allProps()[id]||{})}:{ptype:'res
   <div class="bar"><button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri" id="s-save">${T('സേവ്','Save')}</button></div></form>`,{kind:'prop',id});
   drawPPhoto();if(vals)fill(vals)}
 /* free plan photos (owner, 20 Dec 2026): 4 photos per property, its units' photos included; more photos (and automation) = ProMan Pro, later */
-const FREE_PH=4,isPro=()=>!!S.settings?.pro;
+const FREE_PH=6,isPro=()=>!!S.settings?.pro;
 const unitPhN=(pid,skip)=>Object.values(S.rooms).filter(u=>u.kind==='unit'&&u.propId===pid&&u.id!==skip).reduce((a,u)=>a+(u.photos||[]).length,0);
 const propPhN=pid=>{const P=allProps()[pid]||{};return (P.photos||(P.photo?[P.photo]:[])).length};
 const phLimitMsg=()=>T(`ഫ്രീ പ്ലാനിൽ ഒരു പ്രോപ്പർട്ടിക്ക് ${FREE_PH} ഫോട്ടോ (യൂണിറ്റ് ഫോട്ടോകൾ ഉൾപ്പെടെ). കൂടുതൽ ഫോട്ടോ ProMan Pro-യിൽ – ഉടൻ വരുന്നു.`,`The free plan has ${FREE_PH} photos per property (unit photos included). More photos come with ProMan Pro – coming soon.`);
