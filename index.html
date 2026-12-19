@@ -362,7 +362,7 @@ const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=v=>Math.max(0,Number(v)||0);
 
-let S={rooms:{},props:{},bookings:{},sec:'all',settings:{},filter:'all',q:'',ready:false,ui:null,cur:null,me:''};
+let S={rooms:{},props:{},bookings:{},sec:'all',settings:{},filter:'all',q:'',ready:false,ui:null,cur:null,me:'',hub:true};   // hub: the home page shows first every time (owner, 19 Dec 2026)
 const hashProp=()=>{const m=/^#prop-([A-Za-z0-9-]+)$/.exec(location.hash||'');return m?m[1]:null};
 S.cur=hashProp();
 /* simple login for now: name + phone, kept on this device. Password / OTP comes later */
@@ -379,7 +379,7 @@ const curP=()=>{const p=allProps()[S.cur];return p&&mine(p)?p:null};
 const roomsOf=pid=>Object.values(S.rooms).filter(r=>(r.propId||'main')===pid&&r.kind!=='unit');
 const unitsOf=pid=>Object.values(S.rooms).filter(r=>r.propId===pid&&r.kind==='unit').sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
 const booksOf=pid=>Object.values(S.bookings).filter(b=>b.propId===pid);
-function goProp(id){S.cur=id;if(id&&(S.sec==='pick'||S.sec==='bld'))S.sec='all';try{history.replaceState(null,'',id?'#prop-'+id:location.pathname+location.search)}catch(e){try{location.hash=id?'prop-'+id:''}catch(_){}}S.filter='all';S.q='';$('#q').value='';render();try{scrollTo(0,0)}catch(e){}}
+function goProp(id){S.cur=id;if(id&&(S.sec==='pick'||S.sec==='bld'))S.sec='all';S.filter='all';S.q='';$('#q').value='';render();try{scrollTo(0,0)}catch(e){}}
 let pendingRestore=null;
 const photoCache={};
 
@@ -700,9 +700,9 @@ function draw(){
     $('#l-adv').textContent=T('ആകെ അഡ്വാൻസ്','Total advance');$('#s-adv').textContent=money(t.adv);
     if(!S.ready){m.innerHTML=`<div class="none">${T('ലോഡ് ചെയ്യുന്നു…','Loading…')}</div>`;return}
     const hmode=HM();
-    if(!hmode){$('.stats').style.display='none';$('#mlabel').style.display='none';
-      m.innerHTML=`<div class="home"><h2 class="hh">${T('നിങ്ങൾ ProMan ഉപയോഗിക്കുന്നത് എന്തിനാണ്?','What will you use ProMan for?')}</h2><div class="mgrid">
-       <button class="mcard" data-act="mode" data-m="list"><div class="cpic">${ART('resort')}</div><b>${T('എന്റെ പ്രോപ്പർട്ടി ലിസ്റ്റ് ചെയ്യാൻ / മാനേജ് ചെയ്യാൻ','List and manage my property')}</b><small>${T('റിസോർട്ട്, ഹോട്ടൽ, ബിൽഡിംഗ്, വീട്… – റൂം, ബുക്കിംഗ്, വാടക, ടീം','Resort, hotel, building, house… – rooms, bookings, rent, team')}</small></button>
+    if(!hmode||S.hub){$('.stats').style.display='none';$('#mlabel').style.display='none';if(hmode)$('#bname').textContent=T('ProMan – ഹോം','ProMan – Home');
+      m.innerHTML=`<div class="home"><h2 class="hh">${hmode?T('എവിടേക്ക് പോകണം?','Where do you want to go?'):T('നിങ്ങൾ ProMan ഉപയോഗിക്കുന്നത് എന്തിനാണ്?','What will you use ProMan for?')}</h2><div class="mgrid">
+       <button class="mcard" data-act="mode" data-m="list"><div class="cpic">${ART('resort')}</div><b>${allp.length?T('എന്റെ പ്രോപ്പർട്ടികൾ','My properties')+' ('+allp.length+')':T('എന്റെ പ്രോപ്പർട്ടി ലിസ്റ്റ് ചെയ്യാൻ / മാനേജ് ചെയ്യാൻ','List and manage my property')}</b><small>${T('റിസോർട്ട്, ഹോട്ടൽ, ബിൽഡിംഗ്, വീട്… – റൂം, ബുക്കിംഗ്, വാടക, ടീം','Resort, hotel, building, house… – rooms, bookings, rent, team')}</small></button>
        <button class="mcard" data-act="mode" data-m="agent"><div class="cpic">${ART('hotel')}</div><b>${T('ഞാൻ ബുക്കിംഗ് ഏജന്റ് ആണ്','I am a booking agent')}</b><small>${T('പല പ്രോപ്പർട്ടികൾ കാണാം, ലിങ്ക് ചെയ്ത് വെക്കാം, അതിഥികൾക്ക് ബുക്ക് ചെയ്ത് കൊടുക്കാം','See many properties, link them, book for your guests')}</small></button>
        <button class="mcard" data-act="mode" data-m="find"><div class="cpic">${ART('mix')}</div><b>${T('പ്രോപ്പർട്ടി തിരയാൻ','Find a property')}</b><small>${T('താമസിക്കാൻ / വാടകയ്ക്ക് – റിസോർട്ട്, ഹോട്ടൽ, റൂം, വീട്, ഷോപ്പ്','To stay or rent – resort, hotel, room, house, shop')}</small></button></div>
        <p class="hint">${T('പിന്നീട് എപ്പോൾ വേണമെങ്കിലും മാറ്റാം.','You can change this any time.')}</p></div>`;return}
@@ -1385,7 +1385,8 @@ document.addEventListener('click',async e=>{
   else if(act==='rmbph'){BF.ph=BF.ph.filter(k=>k!==a.dataset.k);if(BF.pending[a.dataset.k])delete BF.pending[a.dataset.k];else BF.removed.push(a.dataset.k);drawBph()}
   else if(act==='imp')openImport();
   else if(act==='disc')openDisc();
-  else if(act==='mode'){S.settings.mode=a.dataset.m;S.find=null;S.sec='all';await Store.saveSettings();render();try{scrollTo(0,0)}catch(e){}}
+  else if(act==='mode'){S.settings.mode=a.dataset.m;S.hub=false;S.cur=null;S.find=null;S.sec='all';await Store.saveSettings();render();try{scrollTo(0,0)}catch(e){}}
+  else if(act==='nhome'){S.hub=true;S.cur=null;S.find=null;render();try{scrollTo(0,0)}catch(e){}}
   else if(act==='pshare'){const P=curP();if(!P)return;const t=propText(P);try{if(navigator.share)await navigator.share({title:P.name||'ProMan',text:t});else{await navigator.clipboard.writeText(t);toast(T('കോപ്പി ചെയ്തു','Copied'))}}catch(e){}}
   else if(act==='shareall')openShareAll();
   else if(act==='saadd'){const ph=phone10($('#sa-phone').value),nm=$('#sa-name').value.trim(),rl=$('#sa-role').value;
@@ -1504,7 +1505,22 @@ function restore(){if(!pendingRestore||!S.ready)return;const {ui,vals}=pendingRe
   else if(ui.kind==='room'&&S.rooms[ui.id])openRoom(ui.id);
   else if(ui.kind==='rem')openReminders();
   else if(ui.kind==='prop')openProp(ui.id,vals)}
-function render(){draw();restore()}
+// ---- Home, Back and Forward (owner, 19 Dec 2026): every page change is a step in the history, so ‹ and › (and the phone's back) move between them ----
+let NAVK='',NAVBUSY=false;
+const navState=()=>({h:!!S.hub,m:S.settings.mode||'',c:S.cur||null,s:S.sec||'all',b:S.bsub||''});
+function navStep(){if(NAVBUSY||!S.login)return;const st=navState(),k=JSON.stringify(st);if(k===NAVK)return;
+  const url=st.c?'#prop-'+st.c:location.pathname+location.search;try{if(!NAVK)history.replaceState({pm:st},'',url);else history.pushState({pm:st},'',url)}catch(e){}NAVK=k;drawNav()}
+addEventListener('popstate',e=>{const st=e.state&&e.state.pm;if(!st)return;NAVBUSY=true;S.hub=st.h;if(st.m)S.settings.mode=st.m;S.cur=st.c;S.sec=st.s;S.bsub=st.b;S.find=null;
+  try{closeSheet()}catch(er){}NAVK=JSON.stringify(st);try{render()}finally{NAVBUSY=false}drawNav();try{scrollTo(0,0)}catch(er){}});
+function drawNav(){let n=document.getElementById('navb');if(!S.login||CALONLY){if(n)n.style.display='none';return}
+  if(!n){n=document.createElement('div');n.id='navb';n.style.cssText='position:sticky;top:0;z-index:40;display:flex;gap:6px;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-bottom:1px solid rgba(0,0,0,.08)';
+    const b=(id,t,l)=>`<button id="${id}" type="button" aria-label="${l}" title="${l}" style="min-width:42px;height:36px;border-radius:10px;border:1px solid rgba(0,0,0,.15);background:#fff;font-size:18px;cursor:pointer;padding:0 10px">${t}</button>`;
+    n.innerHTML=b('nv-back','‹',T('പിന്നോട്ട്','Back'))+b('nv-fwd','›',T('മുന്നോട്ട്','Forward'))+b('nv-home','⌂ '+T('ഹോം','Home'),T('ഹോം','Home'))+b('nv-find','🔍 '+T('തിരയുക','Search'),T('പ്രോപ്പർട്ടി തിരയുക','Find a property'));document.body.prepend(n);
+    n.querySelector('#nv-find').onclick=()=>{S.settings.mode='find';S.hub=false;S.cur=null;S.find=null;S.sec='all';try{closeSheet()}catch(e){}Store.saveSettings();render();try{scrollTo(0,0)}catch(e){}};
+    n.querySelector('#nv-back').onclick=()=>history.back();n.querySelector('#nv-fwd').onclick=()=>history.forward();
+    n.querySelector('#nv-home').onclick=()=>{S.hub=true;S.cur=null;S.find=null;try{closeSheet()}catch(e){}render();try{scrollTo(0,0)}catch(e){}};}
+  n.style.display='flex';n.querySelector('#nv-home').style.fontWeight=S.hub?'700':'400';n.querySelector('#nv-find').style.fontWeight=!S.hub&&HM()==='find'?'700':'400'}
+function render(){draw();restore();navStep();drawNav()}
 function start(d){if(d?.ui)pendingRestore=d;render();Store.init()}
 start({});
 }

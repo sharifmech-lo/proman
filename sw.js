@@ -1,5 +1,5 @@
 // ProMan service worker: newest version when online, saved copy when offline
-const C='proman-v22';
+const C='proman-v23';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./cal.webmanifest','./icons/icon-192.png','./icons/icon-512.png'])));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x.startsWith('proman-')).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
