@@ -106,7 +106,7 @@ body.calonly .stats,body.calonly #mlabel,body.calonly #back,body.calonly #team,b
 .trow select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 8px;font-size:14px}
 .tlog{list-style:none;padding:0;margin:0}.tlog li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.tlog small{color:var(--mut)}
 .tbox{margin-top:10px}
-.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.mcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;background:var(--card);border:2px solid var(--line);border-radius:14px;overflow:hidden}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:10px;margin-bottom:10px}.mcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;background:var(--card);border:2px solid var(--line);border-radius:14px;overflow:hidden}
 .mcard:focus-visible{outline:3px solid var(--acc);outline-offset:2px}.mcard b{font-size:16px;padding:8px 10px 2px;line-height:1.3}.mcard small{font-size:13px;color:var(--mut);padding:0 10px 10px;line-height:1.35}
 .dnote{font-size:13px;background:#fff8e6;border:1px solid var(--acc);border-radius:10px;padding:8px 10px;color:#5b4300}
 #fq{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px;font-size:16px;margin:10px 0 4px}
@@ -408,7 +408,7 @@ const DISC=[
  ['വാടകക്കാരുടെയും അതിഥികളുടെയും വിവരങ്ങളും ID-കളും ചേർക്കുന്നതിന് മുമ്പ് അവരുടെ സമ്മതം വാങ്ങേണ്ടത് ചേർക്കുന്നയാളുടെ ഉത്തരവാദിത്തമാണ്.','Whoever adds tenants’ or guests’ details and IDs must first get their consent.'],
  ['പ്രോപ്പർട്ടി തിരയുന്നവർ നേരിട്ട് പോയി കണ്ട്, രേഖകൾ പരിശോധിച്ച ശേഷം മാത്രം അഡ്വാൻസ് / പണം കൊടുക്കുക.','People searching should visit in person and check the documents before paying any advance or money.'],
  ['ProMan ഉപയോഗിക്കുന്നതിലൂടെ ഈ നിബന്ധനകൾ നിങ്ങൾ സമ്മതിക്കുന്നു.','By using ProMan you accept these terms.']];
-const ROLES=[['partner','പാർട്ണർ – എല്ലാം മാറ്റാം','Partner – can change everything'],['staff','സ്റ്റാഫ് / കോവർക്കർ – ബുക്കിംഗ്, വാടക, റൂം','Staff / co-worker – bookings, rent, rooms'],['view','കാണാൻ മാത്രം','View only']];
+const ROLES=[['partner','പാർട്ണർ – എല്ലാം മാറ്റാം','Partner – can change everything'],['staff','സ്റ്റാഫ് / കോവർക്കർ – ബുക്കിംഗ്, വാടക, റൂം','Staff / co-worker – bookings, rent, rooms'],['agent','ബുക്കിംഗ് ഏജന്റ് – ലഭ്യത കാണാം, ബുക്കിംഗ് (അന്വേഷണം) ചേർക്കാം','Booking agent – sees availability, adds bookings as enquiries'],['view','കാണാൻ മാത്രം','View only']];
 const PER=[['night','രാത്രിക്ക്','per night'],['day','ദിവസത്തിന്','per day'],['week','ആഴ്ചയ്ക്ക്','per week'],['month','മാസത്തിന്','per month']];
 const STAYLIVE=b=>b.status==='ok'||b.status==='in';
 function capOf(p){if(num(p.cap))return num(p.cap);if(isStay(p))return Object.values(S.rooms).filter(u=>u.kind==='unit'&&u.propId===p.id).reduce((a,u)=>a+num(u.cap),0);return 0}
@@ -513,7 +513,7 @@ const Store={mode:'loading',fb:null,uid:null,
   sref(pid,...p){const {F,db}=this.fb;return p.length%2?F.collection(db,'promanSpace',pid,...p):F.doc(db,'promanSpace',pid,...p)},
   rr(pid,col,id){return this.isSp(pid)?this.sref(pid,col,id):this.ref(col,id)},
   role(pid){const x=this.spc[pid];if(!x?.prop)return 'owner';if(x.prop.ownerUid===this.uid)return 'owner';return x.prop.members?.[this.myKey()]?.role||'view'},
-  can(pid,what){const r=this.role(pid);if(r==='owner'||r==='partner')return true;if(r==='staff')return what!=='prop';return false},
+  can(pid,what){const r=this.role(pid);if(r==='owner'||r==='partner')return true;if(r==='staff')return what!=='prop';if(r==='agent')return what==='book';return false},
   deny(){toast(T('ഈ പ്രോപ്പർട്ടിയിൽ നിങ്ങൾക്ക് കാണാൻ മാത്രമേ അനുവാദമുള്ളൂ','You can only view this property'))},
   log(pid,text,force){if(this.mode!=='db'||!(force||this.isSp(pid)))return;this.w(this.fb.F.setDoc(this.sref(pid,'log','l'+uid()),{at:Date.now(),by:S.login?.name||S.login?.phone||'',text}))},
   async share(pid,members){const {F}=this.fb,me=this.myKey(),keys=[me,...Object.keys(members).filter(k=>k!==me)];
@@ -687,8 +687,8 @@ function draw(){
       <p class="hint" style="text-align:center;margin-top:10px">${T('തുടരുന്നതിലൂടെ ','By continuing you accept the ')}<button type="button" class="lnk" data-act="disc">${T('ഡിസ്ക്ലെയിമറും നിബന്ധനകളും','disclaimer and terms')}</button>${T(' സമ്മതിക്കുന്നു.','.')}</p>
       <div class="langs" role="group" aria-label="Language / ഭാഷ"><button type="button" class="chip" data-setlang="en" aria-pressed="${LANG==='en'}">English</button><button type="button" class="chip" data-setlang="ml" aria-pressed="${LANG==='ml'}">മലയാളം</button></div></form>`;return}
   if(!S.cur){
-    $('#top').style.backgroundImage='';$('#team').style.display='none';$('.stats').style.display=S.settings.mode==='find'?'none':'';$('#mlabel').style.display=S.settings.mode==='find'?'none':'';
-    $('#bname').textContent=S.settings.mode==='find'?T('പ്രോപ്പർട്ടി തിരയുക','Find a property'):T('നിങ്ങളുടെ പ്രോപ്പർട്ടികൾ','Your properties');
+    $('#top').style.backgroundImage='';$('#team').style.display='none';$('.stats').style.display=['find','agent'].includes(HM())?'none':'';$('#mlabel').style.display=['find','agent'].includes(HM())?'none':'';
+    $('#bname').textContent=HM()==='agent'?T('ബുക്കിംഗ് ഏജന്റ്','Booking agent'):HM()==='find'?T('പ്രോപ്പർട്ടി തിരയുക','Find a property'):T('നിങ്ങളുടെ പ്രോപ്പർട്ടികൾ','Your properties');
     $('#pinfo').textContent=T('ലോഗിൻ: ','Logged in: ')+(S.login.name||'')+' · '+S.login.phone+(Store.anon()?T(' · പാസ്‌വേഡ് ഇല്ല',' · no password'):'');
     $('#open-set').style.display='';$('#open-set').textContent=T('ലോഗൗട്ട്','Log out');
     const allp=Object.values(allProps()).filter(mine),cat=CATS.find(c=>c.k===S.sec);
@@ -699,13 +699,15 @@ function draw(){
     $('#l-pend').textContent=T('വാടക കിട്ടാനുള്ളത്','Rent pending');$('#s-pend').textContent=money(t.pend);
     $('#l-adv').textContent=T('ആകെ അഡ്വാൻസ്','Total advance');$('#s-adv').textContent=money(t.adv);
     if(!S.ready){m.innerHTML=`<div class="none">${T('ലോഡ് ചെയ്യുന്നു…','Loading…')}</div>`;return}
-    const hmode=S.settings.mode||(allp.length?'list':'');
+    const hmode=HM();
     if(!hmode){$('.stats').style.display='none';$('#mlabel').style.display='none';
       m.innerHTML=`<div class="home"><h2 class="hh">${T('നിങ്ങൾ ProMan ഉപയോഗിക്കുന്നത് എന്തിനാണ്?','What will you use ProMan for?')}</h2><div class="mgrid">
        <button class="mcard" data-act="mode" data-m="list"><div class="cpic">${ART('resort')}</div><b>${T('എന്റെ പ്രോപ്പർട്ടി ലിസ്റ്റ് ചെയ്യാൻ / മാനേജ് ചെയ്യാൻ','List and manage my property')}</b><small>${T('റിസോർട്ട്, ഹോട്ടൽ, ബിൽഡിംഗ്, വീട്… – റൂം, ബുക്കിംഗ്, വാടക, ടീം','Resort, hotel, building, house… – rooms, bookings, rent, team')}</small></button>
+       <button class="mcard" data-act="mode" data-m="agent"><div class="cpic">${ART('hotel')}</div><b>${T('ഞാൻ ബുക്കിംഗ് ഏജന്റ് ആണ്','I am a booking agent')}</b><small>${T('പല പ്രോപ്പർട്ടികൾ കാണാം, ലിങ്ക് ചെയ്ത് വെക്കാം, അതിഥികൾക്ക് ബുക്ക് ചെയ്ത് കൊടുക്കാം','See many properties, link them, book for your guests')}</small></button>
        <button class="mcard" data-act="mode" data-m="find"><div class="cpic">${ART('mix')}</div><b>${T('പ്രോപ്പർട്ടി തിരയാൻ','Find a property')}</b><small>${T('താമസിക്കാൻ / വാടകയ്ക്ക് – റിസോർട്ട്, ഹോട്ടൽ, റൂം, വീട്, ഷോപ്പ്','To stay or rent – resort, hotel, room, house, shop')}</small></button></div>
        <p class="hint">${T('പിന്നീട് എപ്പോൾ വേണമെങ്കിലും മാറ്റാം.','You can change this any time.')}</p></div>`;return}
     if(hmode==='find'){drawFind(m);return}
+    if(hmode==='agent'){drawAgent(m,allp);return}
     const nopw=Store.anon()?`<div class="box" style="max-width:1000px;margin:0 auto 14px;border-color:var(--acc)"><b>${T('⚠ ഡാറ്റ ഈ ഫോണിൽ മാത്രമാണ്.','⚠ Your data is on this phone only.')}</b> ${T('പാസ്‌വേഡ് സെറ്റ് ചെയ്താൽ മറ്റേത് ഫോണിലും കമ്പ്യൂട്ടറിലും ഫോട്ടോകളോടെ എല്ലാം കിട്ടും.','Set a password to open everything, photos included, on any phone or computer.')}<div class="acts"><button class="pri" data-act="setpw">${T('പാസ്‌വേഡ് സെറ്റ് ചെയ്യുക','Set password')}</button></div></div>`:'';
     const card=p=>isStay(p)?resortCard(p):(()=>{const rs=roomsOf(p.id),x=sums(rs,now);
       return `<button class="pcard" data-openp="${esc(p.id)}"><div class="cv">${p.photo?`<span data-cover="${esc(p.photo)}"></span>`:ART(p.ptype&&p.ptype!=='bld'?p.ptype:'mix')}<span class="ctag">${esc(lab(PTYPE,p.ptype||'res'))}</span>${p.listed?`<span class="stag">${T('സെർച്ചിൽ','In search')}</span>`:''}</div><div class="bd"><h3>${esc(p.name||DEF_NAME())}</h3><div class="loc">${esc(p.location||T('ലൊക്കേഷൻ ചേർത്തിട്ടില്ല','No location added'))}</div>
@@ -719,7 +721,7 @@ function draw(){
         :CATS.map(c=>tile(c.k,c.ml,c.en,c.k==='bld'?'data-sec="bld"':`data-newt="${c.t[0]}"`)).join('')}</div>
       ${b?`<button class="ghost cback" data-sec="pick">← ${T('തിരികെ','Back')}</button>`:''}
       <p class="mut smp">${T('ഉദാഹരണം കാണാൻ:','See a sample:')} <button class="lnk" data-act="rsample" data-t="resort">${T('റിസോർട്ട്','Resort')}</button> · <button class="lnk" data-act="rsample" data-t="hotel">${T('ഹോട്ടൽ','Hotel')}</button> · <button class="lnk" data-act="rsample" data-t="homestay">${T('ഹോംസ്റ്റേ','Homestay')}</button> · <button class="lnk" data-act="sample">${T('ബിൽഡിംഗ്','Building')}</button></p>`};
-    const tools=`<div class="acts" style="margin-top:14px"><button class="ghost" data-act="mode" data-m="find">🔍 ${T('പ്രോപ്പർട്ടി തിരയുക','Find a property')}</button><button class="ghost" data-act="imp">${T('ബാക്കപ്പ് ഇമ്പോർട്ട്','Import backup')}</button>${allp.length?`<button class="ghost" data-act="expall">${T('എല്ലാം ബാക്കപ്പ് കോപ്പി','Copy backup of all')}</button>`:''}</div><p class="mut" style="font-size:13px;margin-top:14px">${T('ProMan ഒരു ടൂളും ലിങ്കും മാത്രമാണ്; പ്രോപ്പർട്ടിയുമായി ബന്ധപ്പെട്ട എല്ലാ വെരിഫിക്കേഷനും ഉപയോക്താക്കളുടെ സ്വന്തം ഉത്തരവാദിത്തമാണ്. ','ProMan is only a tool and a link; every check about a property is the users’ own responsibility. ')}<button class="lnk" data-act="disc">${T('ഡിസ്ക്ലെയിമർ വായിക്കുക','Read the disclaimer')}</button></p>`;
+    const tools=`<div class="acts" style="margin-top:14px"><button class="ghost" data-act="mode" data-m="find">🔍 ${T('പ്രോപ്പർട്ടി തിരയുക','Find a property')}</button><button class="ghost" data-act="mode" data-m="agent">🧳 ${T('ബുക്കിംഗ് ഏജന്റ്','Booking agent')}</button><button class="ghost" data-act="imp">${T('ബാക്കപ്പ് ഇമ്പോർട്ട്','Import backup')}</button>${allp.length?`<button class="ghost" data-act="expall">${T('എല്ലാം ബാക്കപ്പ് കോപ്പി','Copy backup of all')}</button>`:''}</div><p class="mut" style="font-size:13px;margin-top:14px">${T('ProMan ഒരു ടൂളും ലിങ്കും മാത്രമാണ്; പ്രോപ്പർട്ടിയുമായി ബന്ധപ്പെട്ട എല്ലാ വെരിഫിക്കേഷനും ഉപയോക്താക്കളുടെ സ്വന്തം ഉത്തരവാദിത്തമാണ്. ','ProMan is only a tool and a link; every check about a property is the users’ own responsibility. ')}<button class="lnk" data-act="disc">${T('ഡിസ്ക്ലെയിമർ വായിക്കുക','Read the disclaimer')}</button></p>`;
     if(!allp.length||S.sec==='pick'||S.sec==='bld'){
       m.innerHTML=nopw+`<div class="home">${allp.length?`<button class="ghost cback" data-sec="all">← ${T('എന്റെ പ്രോപ്പർട്ടികൾ','My properties')}</button>`:''}${picker()}${allp.length?'':tools}</div>`;return}
     const used=CATS.filter(c=>allp.some(p=>catOf(p)===c.k)),f=used.some(c=>c.k===S.sec)?S.sec:'all';
@@ -1138,6 +1140,7 @@ function bookCalc(rateTyped){if(!BF)return;const i=$('#b-in').value,o=$('#b-out'
   const tot=num($('#b-tot').value),bl=Math.max(0,tot-num($('#b-adv').value)-num($('#b-paid').value));$('#b-bal').textContent=tot?T('ബാക്കി: ','Balance: ')+money(bl):''}
 async function saveBook(){const g=i=>$('#'+i).value.trim(),i=g('b-in'),o=g('b-out'),units=[...document.querySelectorAll('input[name=b-u]:checked')].map(x=>x.value);
   if(!g('b-g')){toast(T('അതിഥിയുടെ പേര് വേണം','Guest name is needed'));return}if(!(i&&o&&o>i)){toast(T('തീയതി ശരിയാക്കുക','Fix the dates'));return}if(!units.length){toast(T('ഒരു യൂണിറ്റെങ്കിലും തിരഞ്ഞെടുക്കുക','Choose at least one unit'));return}
+  if(Store.isSp(S.cur)&&Store.role(S.cur)==='agent'&&!['enq','cancel'].includes(g('b-st'))){$('#b-st').value='enq';toast(T('ഏജന്റിന്റെ ബുക്കിംഗ് "അന്വേഷണം" ആയി പോകും – ഉടമ കൺഫേം ചെയ്യും','An agent’s booking goes in as an enquiry – the owner confirms it'))}
   const st=g('b-st'),clash=blocks({status:st})?booksOf(S.cur).filter(b=>b.id!==BF.id&&blocks(b)&&b.units.some(u=>units.includes(u))&&overlap(b,i,o)):[];
   if(clash.length&&!(await ask(T('ഈ തീയതിയിൽ ഇതിനകം ബുക്കിംഗ് ഉണ്ട്: ','Already booked on these dates: ')+clash.map(b=>b.guest+' ('+fdate(b.in)+'–'+fdate(b.out)+')').join(', ')+T('. എന്നിട്ടും സേവ് ചെയ്യണോ?','. Save anyway?'),T('സേവ്','Save'))))return;
   const old=BF.id?S.bookings[BF.id]:{};
@@ -1176,16 +1179,50 @@ async function teamSave(mem,msg){const P=curP();if(!P)return;
     await new Promise(r=>setTimeout(r,300));openTeam();toast(T('സേവ് ചെയ്തു','Saved'))}
   catch(e){console.log(e);toast(T('ഷെയർ ആയില്ല: ','Could not share: ')+(e.code||e.message))}}
 /* ---------- find a property (19 Dec 2026) ---------- */
-function drawFind(m){S.find=S.find||{cat:'all',q:''};const f=S.find;
+function drawFind(m,top=''){S.find=S.find||{cat:'all',q:''};const f=S.find;
   if(!f.res&&!f.busy&&Store.mode==='db'){f.busy=true;Store.searchPublic().then(r=>{f.res=r;f.busy=false;render()}).catch(e=>{console.log(e);f.res=[];f.err=1;f.busy=false;render()})}
-  m.innerHTML=`<div class="home"><p class="dnote">${T('ProMan ഒരു ലിങ്ക് മാത്രമാണ്. പ്രോപ്പർട്ടി നേരിട്ട് കണ്ട്, രേഖകൾ പരിശോധിച്ച ശേഷം മാത്രം പണം കൊടുക്കുക. ','ProMan is only a link. See the property in person and check the documents before paying anything. ')}<button class="lnk" data-act="disc">${T('ഡിസ്ക്ലെയിമർ','Disclaimer')}</button></p>
+  m.innerHTML=top+`<div class="home">${top?`<h2 class="hh" style="margin-top:14px">🔍 ${T('പ്രോപ്പർട്ടികൾ തിരയുക','Find properties')}</h2>`:''}<p class="dnote">${T('ProMan ഒരു ലിങ്ക് മാത്രമാണ്. പ്രോപ്പർട്ടി നേരിട്ട് കണ്ട്, രേഖകൾ പരിശോധിച്ച ശേഷം മാത്രം പണം കൊടുക്കുക. ','ProMan is only a link. See the property in person and check the documents before paying anything. ')}<button class="lnk" data-act="disc">${T('ഡിസ്ക്ലെയിമർ','Disclaimer')}</button></p>
    <input id="fq" type="search" placeholder="${T('സ്ഥലം അല്ലെങ്കിൽ പേര് (ഉദാ: വയനാട്, കോഴിക്കോട്)','Place or name (e.g. Wayanad, Kozhikode)')}" value="${esc(f.q)}" aria-label="${T('തിരയുക','Search')}">
    <div class="nearrow"><button class="${f.me?'pri':'ghost'}" data-act="fnear">📍 ${f.me?T('അടുത്തുള്ളവ – പുതുക്കുക','Near me – refresh'):T('എന്റെ അടുത്തുള്ളവ','Near me')}</button>
     ${f.me?`<select id="frad" aria-label="${T('ദൂരം','Distance')}">${[[5,'5 km'],[10,'10 km'],[25,'25 km'],[50,'50 km'],[100,'100 km'],[0,T('ഏത് ദൂരവും','Any distance')]].map(([v,l])=>`<option value="${v}" ${num(f.rad)===v?'selected':''}>${l}</option>`).join('')}</select><button class="ghost" data-act="fnearoff">✕</button>`:''}</div>
    <div class="chips secs"><button class="chip" data-fcat="all" aria-pressed="${f.cat==='all'}">${T('എല്ലാം','All')}</button>${CATS.map(c=>`<button class="chip" data-fcat="${c.k}" aria-pressed="${f.cat===c.k}">${T(c.ml,c.en)}</button>`).join('')}</div>
    <div id="fres"></div>
-   <button class="addp" data-act="mode" data-m="list">${T('+ എന്റെ പ്രോപ്പർട്ടി ലിസ്റ്റ് ചെയ്യുക / മാനേജ് ചെയ്യുക','+ List / manage my property')}</button></div>`;
+   ${top?'':`<button class="addp" data-act="mode" data-m="list">${T('+ എന്റെ പ്രോപ്പർട്ടി ലിസ്റ്റ് ചെയ്യുക / മാനേജ് ചെയ്യുക','+ List / manage my property')}</button><button class="addp" data-act="mode" data-m="agent">${T('ഞാൻ ബുക്കിംഗ് ഏജന്റ് ആണ്','I am a booking agent')}</button>`}</div>`;
   drawFindRes()}
+/* ---------- booking agent (owner, 19 Dec 2026) ----------
+   An agent links properties from search (kept in settings.agentSaved with a copy of the public card), sends booking requests
+   to the property's contact on WhatsApp and keeps them (bookings with kind 'areq'). An owner can also add the agent to a
+   property's team as "Booking agent": then the property shows here with its live calendar, and the agent's bookings go in as enquiries. */
+function HM(){const allp=Object.values(allProps()).filter(mine);return S.settings.mode||(allp.length?(allp.every(p=>p.space&&Store.role(p.id)==='agent')?'agent':'list'):'')}
+const agentSaved=()=>S.settings.agentSaved||{};
+const areqs=()=>Object.values(S.bookings).filter(b=>b.kind==='areq').sort((a,b)=>(b.created||0)-(a.created||0));
+const AREQST=[['sent','അയച്ചു','Sent'],['ok','കൺഫേം','Confirmed'],['no','കിട്ടിയില്ല','Not available'],['cancel','ക്യാൻസൽ','Cancelled']];
+function drawAgent(m,allp){const sv=Object.values(agentSaved()),team=allp.filter(p=>p.space&&Store.role(p.id)==='agent'),rq=areqs();
+  const card=p0=>{const p=(S.find?.res||[]).find(x=>x.id===p0.id)||p0;return `<div class="pcard fcard"><div class="cv">${p.img&&/^data:image\//.test(p.img)?`<img src="${esc(p.img)}" alt="">`:ART(p.ptype)}<span class="ctag">${esc(lab(PTYPE,p.ptype))}</span></div><div class="bd"><h3>${esc(p.name)}</h3><div class="loc">${esc(p.location||'')}</div>
+    ${(p.types||[]).length?`<div class="tyc">${esc(p.types.slice(0,4).map(x=>x.label+' ×'+num(x.n)).join(' · '))}</div>`:''}${(p.rates||[]).length?`<div class="occ">${esc(rateTxt(p.rates[0]))}</div>`:''}
+    <div class="acts"><button class="pri" data-act="areq" data-id="${esc(p.id)}">${T('ബുക്കിംഗ് റിക്വസ്റ്റ്','Booking request')}</button>${p.contactPhone?`<a class="wa" href="tel:+91${esc(p.contactPhone)}">${T('വിളിക്കുക','Call')}</a>`:''}<button class="ghost" data-act="aunlink" data-id="${esc(p.id)}" aria-label="${T('ലിങ്ക് മാറ്റുക','Unlink')}">✕</button></div></div></div>`};
+  const top=`<div class="home"><p class="hint">${T('നിങ്ങൾ ലിങ്ക് ചെയ്ത പ്രോപ്പർട്ടികൾ, അയച്ച ബുക്കിംഗ് റിക്വസ്റ്റുകൾ. ഉടമ നിങ്ങളെ ടീമിൽ "ബുക്കിംഗ് ഏജന്റ്" ആയി ചേർത്താൽ ആ പ്രോപ്പർട്ടിയുടെ കലണ്ടർ ഇവിടെ നേരിട്ട് കാണാം, ബുക്കിംഗ് ചേർക്കാം.','Properties you linked and the booking requests you sent. When an owner adds you to a property’s team as "Booking agent", its live calendar is here and you can add bookings.')}</p>
+   ${team.length?`<h2 class="hh">📅 ${T('ലൈവ് കലണ്ടർ ഉള്ളവ','With live calendar')} (${team.length})</h2><div class="pgrid">${team.map(resortCard).join('')}</div>`:''}
+   <h2 class="hh">🔗 ${T('ലിങ്ക് ചെയ്ത പ്രോപ്പർട്ടികൾ','Linked properties')} (${sv.length})</h2>
+   ${sv.length?`<div class="pgrid">${sv.map(card).join('')}</div>`:`<p class="none">${T('താഴെ തിരഞ്ഞ് "+ ലിങ്ക് ചെയ്യുക" അമർത്തുക.','Search below and tap "+ Link".')}</p>`}
+   ${rq.length?`<h2 class="hh" style="margin-top:14px">📨 ${T('ബുക്കിംഗ് റിക്വസ്റ്റുകൾ','Booking requests')} (${rq.length})</h2><div class="ulist">${rq.slice(0,30).map(b=>`<button class="brow" data-act="areqopen" data-id="${esc(b.id)}"><span class="bd1"><b>${esc(b.guest)}</b> · ${esc(b.pname||'')} <span class="tag">${esc(lab(AREQST,b.astat||'sent'))}</span><br><small>${esc(fdate(b.in))} → ${esc(fdate(b.out))} · ${num(b.adults)+num(b.kids)} ${T('പേർ','people')}${b.what?' · '+esc(b.what):''}</small></span></button>`).join('')}</div>`:''}
+   </div>`;
+  drawFind(m,top);loadCovers(m)}
+function areqText(b,p){return T(`ബുക്കിംഗ് റിക്വസ്റ്റ് – ${p.name}\nഅതിഥി: ${b.guest}${b.phone?' ('+b.phone+')':''}\nതീയതി: ${fdate(b.in)} → ${fdate(b.out)} (${nights(b)} രാത്രി)\nആളുകൾ: ${num(b.adults)} മുതിർന്നവർ${num(b.kids)?', '+num(b.kids)+' കുട്ടികൾ':''}${b.what?'\nവേണ്ടത്: '+b.what:''}${b.note?'\nകുറിപ്പ്: '+b.note:''}\nലഭ്യതയും റേറ്റും അറിയിക്കാമോ?\n— ${S.login?.name||''}, ബുക്കിംഗ് ഏജന്റ് (ProMan)`,
+  `Booking request – ${p.name}\nGuest: ${b.guest}${b.phone?' ('+b.phone+')':''}\nDates: ${fdate(b.in)} → ${fdate(b.out)} (${nights(b)} nights)\nPeople: ${num(b.adults)} adults${num(b.kids)?', '+num(b.kids)+' children':''}${b.what?'\nWants: '+b.what:''}${b.note?'\nNote: '+b.note:''}\nPlease confirm availability and the rate.\n— ${S.login?.name||''}, booking agent (ProMan)`)}
+function openAReq(pid,bid){const b=bid?S.bookings[bid]:null,p=agentSaved()[b?.pubId||pid];if(!p)return;const td=iso(new Date());
+  openSheet(`<form id="arf"><div class="sh"><div><h2>${T('ബുക്കിംഗ് റിക്വസ്റ്റ്','Booking request')}</h2><small>${esc(p.name)}</small></div>${X()}</div>
+  <div class="g2">${fld('a-g',T('അതിഥിയുടെ പേര്','Guest name'),b?.guest)}${fld('a-ph',T('അതിഥിയുടെ ഫോൺ (ആവശ്യമെങ്കിൽ)','Guest phone (optional)'),b?.phone,'tel','inputmode="tel"')}
+   ${fld('a-in',T('ചെക്ക്-ഇൻ','Check-in'),b?.in||td,'date')}${fld('a-out',T('ചെക്ക്-ഔട്ട്','Check-out'),b?.out||addDays(td,1),'date')}
+   ${fld('a-ad',T('മുതിർന്നവർ','Adults'),b?.adults??2,'number','min="1" inputmode="numeric"')}${fld('a-kd',T('കുട്ടികൾ','Children'),b?.kids??0,'number','min="0" inputmode="numeric"')}
+   ${fld('a-what',T('ഏത് യൂണിറ്റ് / എത്ര (ഉദാ: 2 ബാംബൂ ഹട്ട്)','Which units / how many (e.g. 2 Bamboo huts)'),b?.what,'text','list="a-types"')}<datalist id="a-types">${(p.types||[]).map(x=>`<option value="${esc(x.label)}">`).join('')}</datalist>
+   ${fld('a-note',T('കുറിപ്പ്','Note'),b?.note)}${b?sel('a-st',T('സ്റ്റാറ്റസ്','Status'),AREQST,b.astat||'sent'):''}</div>
+  <div class="bar">${b?`<button type="button" class="ghost" data-act="areqdel" data-id="${esc(b.id)}">${T('ഡിലീറ്റ്','Delete')}</button>`:''}<button class="pri">${b?T('സേവ്','Save'):T('സേവ് ചെയ്ത് WhatsApp-ൽ അയയ്ക്കുക','Save and send on WhatsApp')}</button></div></form>`,{kind:'areq'});
+  $('#arf').onsubmit=async e=>{e.preventDefault();const g=i=>$('#'+i).value.trim(),i=g('a-in'),o=g('a-out');
+    if(!g('a-g')){toast(T('അതിഥിയുടെ പേര് വേണം','Guest name is needed'));return}if(!(i&&o&&o>i)){toast(T('തീയതി ശരിയാക്കുക','Fix the dates'));return}
+    const nb={...(b||{}),id:b?.id||'q'+uid(),kind:'areq',propId:'agent',pubId:p.id,pname:p.name,guest:g('a-g'),phone:g('a-ph'),in:i,out:o,adults:num(g('a-ad')),kids:num(g('a-kd')),what:g('a-what'),note:g('a-note'),astat:b?g('a-st'):'sent',units:[],created:b?.created||Date.now()};
+    await Store.saveBook(nb);closeSheet();render();
+    if(!b){const wa=waNum(p.contactPhone);if(wa)window.open(`https://wa.me/${wa}?text=${encodeURIComponent(areqText(nb,p))}`,'_blank','noopener');else toast(T('ഈ പ്രോപ്പർട്ടിക്ക് നമ്പർ ഇല്ല','No number for this property'))}}}
 function drawFindRes(){const f=S.find,el=$('#fres');if(!el)return;
   if(Store.mode!=='db'){el.innerHTML=`<p class="none">${T('തിരയാൻ ഇന്റർനെറ്റ് വേണം.','Search needs the internet.')}</p>`;return}
   if(!f.res){el.innerHTML=`<p class="none">${T('തിരയുന്നു…','Searching…')}</p>`;return}
@@ -1198,7 +1235,7 @@ function drawFindRes(){const f=S.find,el=$('#fres');if(!el)return;
      ${(p.types||[]).length?`<div class="tyl">${p.types.map(x=>`<span class="ty">${x.img&&/^data:image\//.test(x.img)?`<img class="tyimg" src="${esc(x.img)}" alt="${esc(x.label||'')}">`:''}<b>${esc(x.base?x.label:(lab(UTYPE.concat(LAYOUT),x.t)||x.label))}</b>${x.base?`<small>${esc(x.base)}</small>`:''}<span>×${num(x.n)}${num(x.cap)?` · ${num(x.cap)} ${T('പേർ','people')}`:''}</span>${num(x.rate)?`<span class="tyr">${esc(rateRange({rate:num(x.rate),rmax:num(x.rmax),off:num(x.off),per:x.per||'night'}))}</span>`:''}</span>`).join('')}</div>`:''}
      ${num(p.cap)?`<div class="occ">${T('ആകെ കപ്പാസിറ്റി: ','Total capacity: ')}${num(p.cap)}${T(' പേർ',' people')}</div>`:''}
      ${(p.rates||[]).length?`<ul class="frates">${p.rates.map(r=>`<li>${esc(rateTxt(r))}</li>`).join('')}</ul>`:''}${p.season?`<div class="occ">${esc(p.season)}</div>`:''}${p.about?`<div class="loc">${esc(p.about)}</div>`:''}
-     <div class="acts">${p.contactPhone?`<a class="wa" href="tel:+91${esc(p.contactPhone)}">${T('വിളിക്കുക','Call')}</a>`:''}${wa?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(T(`നമസ്കാരം, ProMan-ൽ "${p.name}" കണ്ടു. ലഭ്യതയും റേറ്റും അറിയാൻ താൽപ്പര്യമുണ്ട്.`,`Hello, I saw "${p.name}" on ProMan. I would like to know the availability and rates.`))}">WhatsApp</a>`:''}${/^https:\/\//i.test(p.mapLink||'')?`<a class="wa" target="_blank" rel="noopener" href="${esc(p.mapLink)}">${T('മാപ്പ്','Map')}</a>`:''}</div></div></div>`}).join('')}</div>`
+     <div class="acts">${HM()==='agent'?(agentSaved()[p.id]?`<span class="tag">✓ ${T('ലിങ്ക് ചെയ്തു','Linked')}</span>`:`<button class="pri" data-act="alink" data-id="${esc(p.id)}">+ ${T('ലിങ്ക് ചെയ്യുക','Link')}</button>`):''}${p.contactPhone?`<a class="wa" href="tel:+91${esc(p.contactPhone)}">${T('വിളിക്കുക','Call')}</a>`:''}${wa?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(T(`നമസ്കാരം, ProMan-ൽ "${p.name}" കണ്ടു. ലഭ്യതയും റേറ്റും അറിയാൻ താൽപ്പര്യമുണ്ട്.`,`Hello, I saw "${p.name}" on ProMan. I would like to know the availability and rates.`))}">WhatsApp</a>`:''}${/^https:\/\//i.test(p.mapLink||'')?`<a class="wa" target="_blank" rel="noopener" href="${esc(p.mapLink)}">${T('മാപ്പ്','Map')}</a>`:''}</div></div></div>`}).join('')}</div>`
     :f.me&&num(f.rad)?`<p class="none">${T(num(f.rad)+' km-നുള്ളിൽ ഒന്നും കിട്ടിയില്ല. ദൂരം കൂട്ടി നോക്കൂ.','Nothing within '+num(f.rad)+' km. Try a bigger distance.')}</p>`
     :`<p class="none">${f.err?T('തിരയാൻ പറ്റിയില്ല. പിന്നീട് നോക്കുക.','Could not search. Try later.'):T('ഇതുവരെ ഒന്നും കിട്ടിയില്ല. ഉടമകൾ "സെർച്ചിൽ കാണിക്കുക" കൊടുക്കുമ്പോൾ ഇവിടെ വരും.','Nothing found yet. Properties appear here when owners choose "show in search".')}</p>`}
 function bookWa(b){const P=propFor({propId:b.propId}),d=waNum(b.phone);if(!d)return '';const map=propMapLink(P);
@@ -1308,6 +1345,11 @@ document.addEventListener('click',async e=>{
   else if(act==='cday')openDay(a.dataset.d);
   else if(act==='dbook'){const u=[...document.querySelectorAll('input[name=dsel]:checked')].map(i=>i.value);if(!u.length){toast(T('ഒരു യൂണിറ്റെങ്കിലും ടിക്ക് ചെയ്യുക','Tick at least one unit'));return}openBook(null,{units:u,in:a.dataset.d,out:addDays(a.dataset.d,1)})}
   else if(act==='calshare')openCalShare();
+  else if(act==='alink'){const p=(S.find?.res||[]).find(x=>x.id===a.dataset.id);if(!p)return;S.settings={...S.settings,agentSaved:{...agentSaved(),[p.id]:{...p,_km:undefined,img:'',types:(p.types||[]).map(x=>({...x,img:''}))}}};await Store.saveSettings();toast(T('ലിങ്ക് ചെയ്തു','Linked'));render()}
+  else if(act==='aunlink'){const sv={...agentSaved()};delete sv[a.dataset.id];S.settings={...S.settings,agentSaved:sv};await Store.saveSettings();render()}
+  else if(act==='areq')openAReq(a.dataset.id);
+  else if(act==='areqopen')openAReq(null,a.dataset.id);
+  else if(act==='areqdel'){await Store.delBook(a.dataset.id);closeSheet();render()}
   else if(act==='gpshere'){const el=$('#s-gps');el.textContent=T('സ്ഥലം നോക്കുന്നു…','Finding your location…');
     try{const h=await hereNow();$('#s-lat').value=h.lat.toFixed(6);$('#s-lng').value=h.lng.toFixed(6);el.textContent=`📍 ${h.lat.toFixed(5)}, ${h.lng.toFixed(5)} (±${Math.round(h.acc)} m)`+(h.acc>100?T(' – കൃത്യത കുറവ്, പുറത്ത് നിന്ന് വീണ്ടും നോക്കൂ',' – not accurate, try again outside'):'')}
     catch(err){el.textContent=T('സ്ഥലം കിട്ടിയില്ല. ഫോണിൽ Location ഓൺ ചെയ്ത് അനുവദിക്കുക, അല്ലെങ്കിൽ ഗൂഗിൾ മാപ്പ് ലിങ്ക് ഒട്ടിക്കുക.','Could not get the location. Turn Location on and allow it, or paste a Google Maps link.')}}
