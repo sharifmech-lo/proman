@@ -6,7 +6,8 @@
 <title>ProMan</title>
 <meta name="description" content="ProMan – your property partner: property management for resorts, hotels, homestays and buildings – bookings, rooms, tenants, rent, reminders.">
 <meta name="theme-color" content="#22924a">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" id="mf">
+<script>try{const q=new URLSearchParams(location.search);if(q.get('view')==='cal'){document.getElementById('mf').href='cal.webmanifest';document.title='ProMan Calendar';if(q.get('p'))localStorage.setItem('proman_calprop',q.get('p'))}}catch(e){}</script>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -84,6 +85,16 @@ body.resort .tools{display:none}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.gal img,.gal .ph{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--pri2);cursor:pointer}
 .tyr{color:var(--pri);font-weight:800;font-size:14px}
 .tyc{font-size:13px;color:var(--mut);margin-top:4px;line-height:1.35}
+.calh span{display:flex;gap:4px;flex-wrap:wrap}.calh .ghost.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.cal td.csel{background:#cfe9ff;outline:2px solid #2f80c4;outline-offset:-2px;text-align:center;font-weight:800;color:#2f80c4}
+.selbar{position:sticky;bottom:8px;z-index:5;display:flex;gap:8px;align-items:center;background:var(--card);border:2px solid #2f80c4;border-radius:14px;padding:8px 10px;margin-top:10px;box-shadow:0 4px 18px #0002}.selbar>span{flex:1;font-size:14px}
+.mh{margin:4px 0 8px}.mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.mw{text-align:center;font-size:12px;color:var(--mut);font-weight:700}
+.md{all:unset;box-sizing:border-box;cursor:pointer;min-height:66px;border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:1px;border:1px solid var(--line);font-size:12px;overflow:hidden}
+.md b{font-size:14px}.md small{font-size:10px;color:var(--mut)}.md em{font-style:normal;font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md.mf{background:#e9f7ee}.md.mp{background:#fff4d6}.md.mx{background:#fde2e2}.md.tdy{outline:2px solid var(--pri)}.md.past{opacity:.55}.md:focus-visible{outline:3px solid var(--acc)}
+.calbar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}.calbar select{min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font-size:16px;font-weight:700;max-width:70%}
+.pinsteps{padding-left:18px;font-size:14px;line-height:1.5}.pinsteps li{margin-bottom:8px}.btnl{display:inline-flex;align-items:center;text-decoration:none}
+body.calonly .stats,body.calonly #mlabel,body.calonly #back,body.calonly #team,body.calonly #open-set{display:none!important}
 .occ{font-size:13px;color:var(--pri);font-weight:700;margin-top:4px}
 .rrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
 .ptxt{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;max-height:220px;overflow:auto}
@@ -641,8 +652,12 @@ function sums(rooms,now){let occ=0,got=0,pend=0,adv=0;const cnt={all:rooms.lengt
 function setCover(key){const top=$('#top');top.style.backgroundImage='';if(!key)return;
   Store.getPhoto(key).then(img=>{if(img&&/^data:image\//.test(img)&&S.cur&&curP()?.photo===key)top.style.backgroundImage=`linear-gradient(rgba(14,70,36,.86),rgba(14,70,36,.93)),url("${img}")`})}
 function loadCovers(root){root.querySelectorAll('[data-cover]').forEach(async el=>{const img=await Store.getPhoto(el.dataset.cover);if(img&&/^data:image\//.test(img)&&el.isConnected){const i=new Image();i.src=img;i.alt='';el.replaceWith(i)}})}
+const CALONLY=(()=>{try{return new URLSearchParams(location.search).get('view')==='cal'}catch(e){return false}})();
 function draw(){
   applyStatic();
+  document.body.classList.toggle('calonly',CALONLY);
+  if(CALONLY&&S.login&&S.ready){const stays=Object.values(allProps()).filter(p=>mine(p)&&isStay(p)),want=(()=>{try{return localStorage.getItem('proman_calprop')}catch(e){return ''}})();
+    const pick=stays.find(p=>p.id===S.cur)||stays.find(p=>p.id===want)||stays[0];if(pick&&S.cur!==pick.id){S.cur=pick.id;try{localStorage.setItem('proman_calprop',pick.id)}catch(e){}}S.calOnly=true}
   const now=new Date(),P=curP();
   if(S.ready&&S.cur&&!P)S.cur=null;
   document.body.classList.toggle('home',!S.cur);if(!S.cur)document.body.classList.remove('resort');
@@ -1004,28 +1019,70 @@ function drawResort(P,m,now){
   const ai=S.av.in,ao=S.av.out,nn=nights({in:ai,out:ao});
   const av=us.map(u=>{const c=live.filter(b=>(b.units||[]).includes(u.id)&&overlap(b,ai,ao));return {u,hard:c.filter(blocks),soft:c.filter(b=>b.status==='enq')}});
   const free=av.filter(x=>!x.hard.length);
-  // calendar: 14 days
+  // calendar: 14 days or a month (owner, 19 Dec 2026: calendar per property, pick several units, share, pin)
   const c0=S.cal&&S.cal>=addDays(td,-60)?S.cal:td,days=[...Array(14)].map((_,i)=>addDays(c0,i)),D7=T('ഞാ,തി,ചൊ,ബു,വ്യാ,വെ,ശ','Su,Mo,Tu,We,Th,Fr,Sa').split(',');
-  const cell=(u,d)=>{const b=bookOn(P.id,u.id,d);if(!b)return `<td class="cf" data-act="book" data-u="${esc(u.id)}" data-d="${d}" title="${T('ബുക്ക് ചെയ്യുക','Book')}"></td>`;
-    const st=b.in===d||d===c0;return `<td class="cb b-${b.status}" data-bk="${esc(b.id)}" title="${esc(b.guest||'')}">${st?esc(String(b.guest||'?').split(' ')[0].slice(0,8)):''}</td>`};
+  if(S.csel?.pid!==P.id)S.csel={pid:P.id,cells:[]};
+  const isSel=(u,d)=>S.csel.cells.includes(u+'|'+d);
+  const cell=(u,d)=>{const b=bookOn(P.id,u.id,d);if(!b)return `<td class="cf${isSel(u.id,d)?' csel':''}" data-act="csel" data-u="${esc(u.id)}" data-d="${d}" title="${T('തിരഞ്ഞെടുക്കുക','Select')}">${isSel(u.id,d)?'✓':''}</td>`;
+    const st=b.in===d||d===c0;return `<td class="cb b-${b.status}" data-bk="${esc(b.id)}" title="${esc(b.guest||'')}">${st?esc(gshort(b.guest).slice(0,8)):''}</td>`};
   const upc=live.filter(b=>b.out>=td).sort((a,b)=>a.in.localeCompare(b.in)),past=bs.filter(b=>b.out<td||b.status==='cancel').sort((a,b)=>b.in.localeCompare(a.in)).slice(0,30);
   const brow=b=>`<button class="brow" data-bk="${esc(b.id)}"><span class="bd1"><b>${esc(b.guest||'–')}</b> <span class="tag t-${b.status}">${esc(lab(BSTAT,b.status))}</span><br><small>${esc(fdate(b.in))} → ${esc(fdate(b.out))} · ${nights(b)} ${T('രാത്രി','nights')} · ${esc((b.units||[]).map(x=>S.rooms[x]?.no||'?').join(', '))}</small></span><span class="bd2">${money(b.total)}${bal(b)?`<br><small class="red">${T('ബാക്കി ','due ')}${money(bal(b))}</small>`:''}</span></button>`;
+  const CALSEC=`  <section class="box"><h3 class="calh">${T('കലണ്ടർ','Calendar')}<span><button class="ghost${S.calv!=='month'?' on':''}" data-act="calv" data-v="14">${T('14 ദിവസം','14 days')}</button><button class="ghost${S.calv==='month'?' on':''}" data-act="calv" data-v="month">${T('മാസം','Month')}</button><button class="ghost" data-act="calp" aria-label="${T('മുമ്പ്','Earlier')}">‹</button><button class="ghost" data-act="caln" aria-label="${T('ശേഷം','Later')}">›</button></span></h3>
+   ${S.calv==='month'?monthCal(P,us,live,td):`<div class="scroll"><table class="cal"><thead><tr><th></th>${days.map(d=>{const x=new Date(d+'T00:00:00');return `<th class="${d===td?'tdy':''}">${D7[x.getDay()]}<br>${x.getDate()}</th>`}).join('')}</tr></thead>
+   <tbody>${us.map(u=>`<tr><th><button class="ghost un" data-act="unit" data-id="${esc(u.id)}">${esc(u.no)}</button></th>${days.map(d=>cell(u,d)).join('')}</tr>`).join('')}</tbody></table></div>`}
+   <p class="hint" style="margin:8px 0 0"><span class="lg b-ok"></span>${T('കൺഫേം','Confirmed')} <span class="lg b-in"></span>${T('താമസിക്കുന്നു','Staying')} <span class="lg b-enq"></span>${T('അന്വേഷണം','Enquiry')} · ${S.calv==='month'?T('ഒരു ദിവസം തൊട്ടാൽ ആ ദിവസത്തെ വിവരം.','Tap a day for its details.'):T('ഒഴിഞ്ഞ കളങ്ങൾ തൊട്ട് ഒന്നോ അതിലധികമോ യൂണിറ്റ് തിരഞ്ഞെടുത്ത് ബുക്ക് ചെയ്യാം.','Tap free boxes to pick one or more units, then Book.')}</p></section>
+   ${S.csel.cells.length?selBar(P):''}
+   <div class="acts"><button class="ghost" data-act="calshare">📤 ${T('ഷെയർ ചെയ്യുക','Share')}</button>${S.calOnly?'':`<button class="ghost" data-act="calpin">📌 ${T('കലണ്ടർ പിൻ ചെയ്യുക','Pin this calendar')}</button>`}</div></section>
+`,BOOKSEC=`  <section class="box"><h3>${T('ബുക്കിംഗുകൾ','Bookings')} (${upc.length})</h3>${upc.length?upc.map(brow).join(''):`<p class="hint">${T('വരാനിരിക്കുന്ന ബുക്കിംഗ് ഇല്ല.','No upcoming bookings.')}</p>`}
+   <div class="acts"><button class="pri" data-act="book">${T('+ പുതിയ ബുക്കിംഗ്','+ New booking')}</button></div>
+   ${past.length?`<details style="margin-top:10px"><summary>${T('കഴിഞ്ഞതും ക്യാൻസലും','Past and cancelled')} (${past.length})</summary>${past.map(brow).join('')}</details>`:''}</section>
+`;
+  if(S.calOnly){const stays=Object.values(allProps()).filter(p=>mine(p)&&isStay(p));
+    m.innerHTML=`<div class="rwrap"><div class="calbar">${stays.length>1?`<select id="calprop" aria-label="${T('പ്രോപ്പർട്ടി','Property')}">${stays.map(p=>`<option value="${esc(p.id)}" ${p.id===P.id?'selected':''}>${esc(p.name||'')}</option>`).join('')}</select>`:`<b>📅 ${esc(P.name||'')}</b>`}<a class="ghost btnl" href="./">${T('മുഴുവൻ ProMan','Full ProMan')}</a></div>
+    ${CALSEC}${BOOKSEC}</div>`;return}
   m.innerHTML=`<div class="rwrap">${typesBox(P)}
   <section class="box avb"><h3>${T('ലഭ്യത നോക്കുക','Check availability')}</h3><div class="g2 avin">${fld('av-in',T('ചെക്ക്-ഇൻ','Check-in'),ai,'date',`min="${td}"`)}${fld('av-out',T('ചെക്ക്-ഔട്ട്','Check-out'),ao,'date',`min="${addDays(ai,1)}"`)}</div>
    <p class="avs"><b>${free.length}</b> / ${us.length} ${T('യൂണിറ്റ് ഒഴിവുണ്ട്','units free')} · ${nn} ${T('രാത്രി','nights')}</p>
    <div class="avl">${av.map(x=>`<div class="avu ${x.hard.length?'no':'yes'}"><span><b>${esc(x.u.no)}</b> <small>${esc(lab(UTYPE,x.u.utype))}${x.u.cap?' · '+num(x.u.cap)+T(' പേർ',' guests'):''}${x.u.rate?' · '+money(x.u.rate)+T('/രാത്രി','/night'):''}</small>
      ${x.hard.length?`<br><small>${x.hard.map(b=>esc(b.guest||'')+' '+esc(fdate(b.in))+'–'+esc(fdate(b.out))).join('; ')}</small>`:x.soft.length?`<br><small>${T('അന്വേഷണം: ','Enquiry: ')}${x.soft.map(b=>esc(b.guest||'')).join(', ')}</small>`:''}</span>
      ${x.hard.length?`<span class="tag no">${T('ബുക്ക്ഡ്','Booked')}</span>`:`<button class="pri" data-act="book" data-u="${esc(x.u.id)}">${T('ബുക്ക് ചെയ്യുക','Book')}</button>`}</div>`).join('')}</div></section>
-  <section class="box"><h3 class="calh">${T('കലണ്ടർ','Calendar')}<span><button class="ghost" data-act="calp" aria-label="${T('മുമ്പ്','Earlier')}">‹</button><button class="ghost" data-act="caln" aria-label="${T('ശേഷം','Later')}">›</button></span></h3>
-   <div class="scroll"><table class="cal"><thead><tr><th></th>${days.map(d=>{const x=new Date(d+'T00:00:00');return `<th class="${d===td?'tdy':''}">${D7[x.getDay()]}<br>${x.getDate()}</th>`}).join('')}</tr></thead>
-   <tbody>${us.map(u=>`<tr><th><button class="ghost un" data-act="unit" data-id="${esc(u.id)}">${esc(u.no)}</button></th>${days.map(d=>cell(u,d)).join('')}</tr>`).join('')}</tbody></table></div>
-   <p class="hint" style="margin:8px 0 0"><span class="lg b-ok"></span>${T('കൺഫേം','Confirmed')} <span class="lg b-in"></span>${T('താമസിക്കുന്നു','Staying')} <span class="lg b-enq"></span>${T('അന്വേഷണം','Enquiry')} · ${T('ഒഴിഞ്ഞ കളത്തിൽ തൊട്ടാൽ ബുക്ക് ചെയ്യാം.','Tap an empty box to book.')}</p></section>
-  <section class="box"><h3>${T('ബുക്കിംഗുകൾ','Bookings')} (${upc.length})</h3>${upc.length?upc.map(brow).join(''):`<p class="hint">${T('വരാനിരിക്കുന്ന ബുക്കിംഗ് ഇല്ല.','No upcoming bookings.')}</p>`}
-   <div class="acts"><button class="pri" data-act="book">${T('+ പുതിയ ബുക്കിംഗ്','+ New booking')}</button></div>
-   ${past.length?`<details style="margin-top:10px"><summary>${T('കഴിഞ്ഞതും ക്യാൻസലും','Past and cancelled')} (${past.length})</summary>${past.map(brow).join('')}</details>`:''}</section>
-  <section class="box"><h3>${T('യൂണിറ്റുകൾ','Units')} (${us.length})</h3>${us.map(u=>`<button class="brow" data-act="unit" data-id="${esc(u.id)}"><span class="bd1"><b>${esc(u.no)}</b> · ${esc((u.tname||lab(UTYPE,u.utype)))}<br><small>${[u.cap&&num(u.cap)+T(' പേർ',' guests'),u.ac==='yes'&&'AC',u.notes].filter(Boolean).map(esc).join(' · ')}</small></span><span class="bd2">${u.rate?money(u.rate)+'<br><small>'+T('ഒരു രാത്രി','per night')+'</small>':''}</span></button>`).join('')}
+${CALSEC}${BOOKSEC}  <section class="box"><h3>${T('യൂണിറ്റുകൾ','Units')} (${us.length})</h3>${us.map(u=>`<button class="brow" data-act="unit" data-id="${esc(u.id)}"><span class="bd1"><b>${esc(u.no)}</b> · ${esc((u.tname||lab(UTYPE,u.utype)))}<br><small>${[u.cap&&num(u.cap)+T(' പേർ',' guests'),u.ac==='yes'&&'AC',u.notes].filter(Boolean).map(esc).join(' · ')}</small></span><span class="bd2">${u.rate?money(u.rate)+'<br><small>'+T('ഒരു രാത്രി','per night')+'</small>':''}</span></button>`).join('')}
    <div class="acts"><button data-act="unit">${T('+ യൂണിറ്റ് ചേർക്കുക','+ Add unit')}</button><button class="ghost" data-act="prop" data-id="${esc(P.id)}">${T('വിവരങ്ങൾ','Details')}</button></div></section></div>`;
 }
+const gshort=g=>String(g||'?').replace(/^(ഉദാഹരണം|Sample):\s*/,'').split(' ')[0]||'?';
+function selInfo(P){const c=S.csel.cells.map(x=>x.split('|')),us=[...new Set(c.map(x=>x[0]))],ds=c.map(x=>x[1]).sort();return {us,in:ds[0],out:addDays(ds[ds.length-1],1)}}
+function selBar(P){const x=selInfo(P);return `<div class="selbar"><span><b>${x.us.length} ${T('യൂണിറ്റ്','units')}</b>: ${esc(x.us.map(u=>S.rooms[u]?.no||'').join(', '))}<br><small>${esc(fdate(x.in))} → ${esc(fdate(x.out))} · ${nights(x)} ${T('രാത്രി','nights')}</small></span><button class="ghost" data-act="cclear">${T('മാറ്റുക','Clear')}</button><button class="pri" data-act="cbook">${T('ബുക്ക് ചെയ്യുക','Book')}</button></div>`}
+function monthCal(P,us,live,td){const m0=(S.calm||td.slice(0,7))+'-01',f=new Date(m0+'T00:00:00'),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate(),D7=T('ഞാ,തി,ചൊ,ബു,വ്യാ,വെ,ശ','Su,Mo,Tu,We,Th,Fr,Sa').split(',');
+  let h=`<p class="mh"><b>${f.toLocaleDateString(LANG==='en'?'en-IN':'ml-IN',{month:'long',year:'numeric'})}</b></p><div class="mcal">${D7.map(d=>`<span class="mw">${d}</span>`).join('')}${'<span></span>'.repeat(f.getDay())}`;
+  for(let i=1;i<=n;i++){const d=m0.slice(0,8)+String(i).padStart(2,'0'),bk=us.map(u=>bookOn(P.id,u.id,d)).filter(Boolean),hard=bk.filter(blocks),free=us.length-hard.length;
+    const cls=!hard.length?'mf':free?'mp':'mx',names=[...new Set(hard.map(b=>gshort(b.guest)))];
+    h+=`<button class="md ${cls}${d===td?' tdy':''}${d<td?' past':''}" data-act="cday" data-d="${d}"><b>${i}</b><small>${free}/${us.length} ${T('ഒഴിവ്','free')}</small>${names.slice(0,2).map(x=>`<em>${esc(x.slice(0,9))}</em>`).join('')}${names.length>2?`<em>+${names.length-2}</em>`:''}</button>`}
+  return h+`</div>`}
+function openDay(d){const P=curP();if(!P)return;const us=unitsOf(P.id),td=iso(new Date());
+  const rows=us.map(u=>{const b=bookOn(P.id,u.id,d);return b?`<button class="brow" data-bk="${esc(b.id)}"><span class="bd1"><b>${esc(u.no)}</b> · ${esc(b.guest||'–')} <span class="tag t-${b.status}">${esc(lab(BSTAT,b.status))}</span><br><small>${num(b.adults)+num(b.kids)} ${T('പേർ','people')} · ${esc(fdate(b.in))} → ${esc(fdate(b.out))}${b.phone?' · '+esc(b.phone):''} · ${(b.idno||(b.idPhotos||[]).length)?'🪪 ID ✓':T('ID ഇല്ല','no ID')}</small></span></button>`
+    :`<label class="uc"><input type="checkbox" name="dsel" value="${esc(u.id)}"> <span><b>${esc(u.no)}</b> <small>${esc(u.tname||lab(UTYPE,u.utype))}${u.cap?' · '+num(u.cap)+T(' പേർ',' guests'):''}${u.rate?' · '+money(u.rate):''}</small></span></label>`}).join('');
+  openSheet(`<div class="sh"><div><h2>${esc(fdate(d))}</h2><small>${esc(P.name||'')}</small></div>${X()}</div><div class="ulist">${rows}</div>
+   ${d>=td?`<div class="bar"><button class="pri" data-act="dbook" data-d="${d}">${T('തിരഞ്ഞെടുത്തവ ബുക്ക് ചെയ്യുക','Book the ones ticked')}</button></div>`:''}`,{kind:'day'})}
+function calText(P,withGuests){const td=iso(new Date()),us=unitsOf(P.id),from=S.calv==='month'?((S.calm||td.slice(0,7))+'-01'):(S.cal&&S.cal>=td?S.cal:td);
+  const n=S.calv==='month'?new Date(new Date(from+'T00:00:00').getFullYear(),new Date(from+'T00:00:00').getMonth()+1,0).getDate():14,out=[`${P.name||'ProMan'} – ${withGuests?T('ബുക്കിംഗുകൾ','bookings'):T('ലഭ്യത','availability')}`];
+  for(let i=0;i<n;i++){const d=addDays(from,i);if(d<td)continue;const fr=us.filter(u=>{const b=bookOn(P.id,u.id,d);return !b||!blocks(b)});
+    if(withGuests){const bk=us.map(u=>[u,bookOn(P.id,u.id,d)]).filter(x=>x[1]&&blocks(x[1]));out.push(`${fdate(d)}: ${bk.length?bk.map(([u,b])=>`${u.no} ${b.guest||''} (${num(b.adults)+num(b.kids)})`).join(', '):T('ബുക്കിംഗ് ഇല്ല','no bookings')} · ${T('ഒഴിവ്','free')}: ${fr.length}`)}
+    else out.push(`${fdate(d)}: ${fr.length?fr.length+'/'+us.length+' '+T('ഒഴിവ്','free')+' – '+fr.map(u=>u.no).join(', '):T('ഫുൾ','Full')}`)}
+  if(!withGuests&&(P.inPhone||P.ownerPhone))out.push(T('ബുക്കിംഗിന്: ','To book: ')+(P.inPhone||P.ownerPhone));
+  return out.join('\n')}
+function openCalShare(){const P=curP();if(!P)return;
+  openSheet(`<div class="sh"><div><h2>${T('കലണ്ടർ ഷെയർ ചെയ്യുക','Share the calendar')}</h2><small>${esc(P.name||'')} · ${S.calv==='month'?T('ഈ മാസം','this month'):T('14 ദിവസം','14 days')}</small></div>${X()}</div>
+  <section class="box"><h3>${T('ലഭ്യത മാത്രം','Availability only')}</h3><p class="hint">${T('ഓരോ ദിവസവും എത്ര ഒഴിവുണ്ട്, ഏതൊക്കെ. അതിഥികളുടെ പേര് ഇല്ല – കസ്റ്റമർക്കും ഏജന്റിനും അയയ്ക്കാം.','Free units each day; no guest names – fine for customers and agents.')}</p><pre class="ptxt">${esc(calText(P,false))}</pre>
+   <div class="acts"><button class="pri" data-act="cshare" data-g="0">${T('ഷെയർ','Share')}</button><a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(calText(P,false))}">WhatsApp</a></div></section>
+  <section class="box"><h3>${T('ബുക്കിംഗുകളോടെ (ടീമിന്)','With bookings (for the team)')}</h3><p class="hint">${T('അതിഥിയുടെ പേരും എത്ര പേരും – പാർട്ണർ, സ്റ്റാഫ് എന്നിവർക്ക് മാത്രം. ടീമിലുള്ളവർക്ക് ആപ്പിൽ തന്നെ കലണ്ടർ എപ്പോഴും കാണാം (ടീം / ഷെയർ).','Guest names and numbers – only for partners and staff. People in the team see the live calendar in the app (Team / share).')}</p><pre class="ptxt">${esc(calText(P,true))}</pre>
+   <div class="acts"><button class="pri" data-act="cshare" data-g="1">${T('ഷെയർ','Share')}</button>${teamOf(P.id).map(t=>`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(t.phone)}?text=${encodeURIComponent(calText(P,true))}">${esc(t.name||t.phone)}</a>`).join('')}<button class="ghost" data-close data-act="teamopen">👥 ${T('ടീം','Team')}</button></div></section>`,{kind:'calshare'})}
+function openCalPin(){const P=curP();if(!P)return;const url=APPURL+'?view=cal&p='+encodeURIComponent(P.id);
+  openSheet(`<div class="sh"><div><h2>📌 ${T('കലണ്ടർ പിൻ ചെയ്യുക','Pin this calendar')}</h2><small>${esc(P.name||'')}</small></div>${X()}</div>
+  <p>${T('ഈ ലിങ്ക് തുറന്നാൽ ഈ പ്രോപ്പർട്ടിയുടെ കലണ്ടർ മാത്രം വരും ("ProMan Calendar"). അതേ ലോഗിൻ മതി; ബുക്കിംഗ് ചേർക്കാനും മാറ്റാനും പറ്റും.','This link opens only this property’s calendar ("ProMan Calendar"). Same login; you can add and change bookings there.')}</p>
+  <pre class="ptxt">${esc(url)}</pre><div class="acts"><a class="pri btnl" href="${esc(url)}" target="_blank" rel="noopener">${T('കലണ്ടർ തുറക്കുക','Open the calendar')}</a><button class="ghost" data-act="copypin" data-u="${esc(url)}">${T('ലിങ്ക് കോപ്പി','Copy link')}</button></div>
+  <ul class="pinsteps"><li><b>${T('കമ്പ്യൂട്ടർ (Chrome / Edge):','Computer (Chrome / Edge):')}</b> ${T('കലണ്ടർ തുറന്ന് അഡ്രസ് ബാറിലെ "Install" ⊕ ഐക്കൺ → Install. ഡെസ്ക്ടോപ്പിലും സ്റ്റാർട്ട് മെനുവിലും "ProMan Calendar" വരും; ടാസ്ക്ബാറിൽ റൈറ്റ് ക്ലിക്ക് → Pin to taskbar.','Open the calendar → the "Install" ⊕ icon in the address bar → Install. "ProMan Calendar" appears on the desktop and Start menu; right-click it on the taskbar → Pin to taskbar.')}</li>
+   <li><b>Android (Chrome):</b> ${T('കലണ്ടർ തുറന്ന് ⋮ → "Add to Home screen" / "Install app".','Open the calendar → ⋮ → "Add to Home screen" / "Install app".')}</li>
+   <li><b>iPhone (Safari):</b> ${T('കലണ്ടർ തുറന്ന് Share ⬆ → "Add to Home Screen".','Open the calendar → Share ⬆ → "Add to Home Screen".')}</li></ul>`,{kind:'calpin'})}
 let UF=null;
 function drawUph(){const w=$('#uph');if(!w||!UF)return;w.innerHTML=UF.ph.map(pk=>`<span class="pt"><span class="ph" data-ph="${esc(pk)}"></span><button type="button" class="x" data-act="rmuph" data-k="${esc(pk)}" aria-label="${T('ഫോട്ടോ നീക്കുക','Remove photo')}">✕</button></span>`).join('');loadThumbs(w,UF.pending)}
 function openUnit(id){const u=id?S.rooms[id]:{utype:curP()?.ptype==='resort'?'cottage':'std',cap:2,ac:''};UF={ph:[...(u.photos||[])],pending:{},removed:[]};
@@ -1225,8 +1282,18 @@ document.addEventListener('click',async e=>{
   else if(act==='addfl')openForm(null,null,null,{floor:a.dataset.fl});
   else if(act==='unit')openUnit(id);
   else if(act==='book')openBook(id,a.dataset.u?{units:[a.dataset.u],in:a.dataset.d||S.av?.in,out:a.dataset.d?addDays(a.dataset.d,1):S.av?.out}:null);
-  else if(act==='calp'){S.cal=addDays(S.cal||iso(new Date()),-7);render()}
-  else if(act==='caln'){S.cal=addDays(S.cal||iso(new Date()),7);render()}
+  else if(act==='calp'||act==='caln'){const k=act==='calp'?-1:1;if(S.calv==='month'){const d=new Date((S.calm||iso(new Date()).slice(0,7))+'-01T00:00:00');d.setMonth(d.getMonth()+k);S.calm=iso(d).slice(0,7)}else S.cal=addDays(S.cal||iso(new Date()),7*k);render()}
+  else if(act==='calv'){S.calv=a.dataset.v;render()}
+  else if(act==='csel'){const k=a.dataset.u+'|'+a.dataset.d,c=S.csel.cells;S.csel.cells=c.includes(k)?c.filter(x=>x!==k):[...c,k];render()}
+  else if(act==='cclear'){S.csel.cells=[];render()}
+  else if(act==='cbook'){const x=selInfo(curP());S.csel.cells=[];openBook(null,{units:x.us,in:x.in,out:x.out})}
+  else if(act==='cday')openDay(a.dataset.d);
+  else if(act==='dbook'){const u=[...document.querySelectorAll('input[name=dsel]:checked')].map(i=>i.value);if(!u.length){toast(T('ഒരു യൂണിറ്റെങ്കിലും ടിക്ക് ചെയ്യുക','Tick at least one unit'));return}openBook(null,{units:u,in:a.dataset.d,out:addDays(a.dataset.d,1)})}
+  else if(act==='calshare')openCalShare();
+  else if(act==='cshare'){const P=curP(),t=calText(P,a.dataset.g==='1');try{if(navigator.share)await navigator.share({title:P.name||'ProMan',text:t});else{await navigator.clipboard.writeText(t);toast(T('കോപ്പി ചെയ്തു','Copied'))}}catch(e){}}
+  else if(act==='calpin')openCalPin();
+  else if(act==='copypin'){try{await navigator.clipboard.writeText(a.dataset.u);toast(T('കോപ്പി ചെയ്തു','Copied'))}catch(e){}}
+  else if(act==='teamopen')setTimeout(openTeam,50);
   else if(act==='delbook'){if(await ask(T('ഈ ബുക്കിംഗ് ഡിലീറ്റ് ചെയ്യണോ?','Delete this booking?'),T('ഡിലീറ്റ്','Delete'))){const b=S.bookings[id];for(const k of b?.idPhotos||[])await Store.delPhoto(k);await Store.delBook(id);closeSheet();toast(T('ഡിലീറ്റ് ചെയ്തു','Deleted'))}}
   else if(act==='delunit'){const u=S.rooms[id],n=Object.values(S.bookings).filter(b=>(b.units||[]).includes(id)&&b.status!=='cancel'&&b.out>=iso(new Date())).length;
     if(n){toast(T('ഈ യൂണിറ്റിന് '+n+' ബുക്കിംഗ് ഉണ്ട്.','This unit has '+n+' bookings.'));return}
@@ -1281,7 +1348,7 @@ document.addEventListener('click',async e=>{
     const ph=[...(r.occupants||[]).flatMap(o=>o.photos||[]),...(r.agr?.photos||[])];await Store.delRoom(id);for(const k of ph)await Store.delPhoto(k);closeSheet();toast(T('ഡിലീറ്റ് ചെയ്തു','Deleted'))}
   else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({property:allProps()[S.cur]||null,rooms:roomsOf(S.cur)},null,1));toast(T('കോപ്പി ചെയ്തു','Copied'))}catch(err){toast(T('കോപ്പി ആയില്ല','Could not copy'))}}
 });
-document.addEventListener('change',async e=>{if(e.target.dataset?.trole){const P=curP();if(!P||!Store.isSp(P.id))return;const k=e.target.dataset.trole,mem={...Store.spc[P.id].prop.members};mem[k]={...mem[k],role:e.target.value};await teamSave(mem,T(`${mem[k].name||k.slice(2)}: ${lab(ROLES,e.target.value).split(' –')[0]}`,`${mem[k].name||k.slice(2)}: ${lab(ROLES,e.target.value).split(' –')[0]}`));return}if(e.target.id==='s-list'){const b=$('#s-discbox');if(b)b.hidden=e.target.value!=='yes';return}if(e.target.dataset?.pfile){const f=e.target.files[0];if(f)try{const img=await shrink(f),k='c'+uid();PF.pending[k]=img;PF.photo=k;drawPPhoto()}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}return}
+document.addEventListener('change',async e=>{if(e.target.id==='calprop'){S.cur=e.target.value;try{localStorage.setItem('proman_calprop',S.cur)}catch(err){}render();return}if(e.target.dataset?.trole){const P=curP();if(!P||!Store.isSp(P.id))return;const k=e.target.dataset.trole,mem={...Store.spc[P.id].prop.members};mem[k]={...mem[k],role:e.target.value};await teamSave(mem,T(`${mem[k].name||k.slice(2)}: ${lab(ROLES,e.target.value).split(' –')[0]}`,`${mem[k].name||k.slice(2)}: ${lab(ROLES,e.target.value).split(' –')[0]}`));return}if(e.target.id==='s-list'){const b=$('#s-discbox');if(b)b.hidden=e.target.value!=='yes';return}if(e.target.dataset?.pfile){const f=e.target.files[0];if(f)try{const img=await shrink(f),k='c'+uid();PF.pending[k]=img;PF.photo=k;drawPPhoto()}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}return}
   if(e.target.dataset?.ufile){for(const f of e.target.files){if(UF.ph.length>=8){toast(T('8 ഫോട്ടോ വരെ','Up to 8 photos'));break}try{const img=await shrink(f),k='h'+uid();UF.pending[k]=img;UF.ph=[...UF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}e.target.value='';drawUph();return}
   if(e.target.dataset?.bkfile){for(const f of e.target.files){try{const img=await shrink(f),k='g'+uid();BF.pending[k]=img;BF.ph=[...BF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawBph();return}
   if(e.target.id==='av-in'||e.target.id==='av-out'){S.av={in:$('#av-in').value,out:$('#av-out').value};if(S.av.out<=S.av.in){S.av.out=addDays(S.av.in,1)}render();return}
