@@ -306,7 +306,59 @@ const LISTOPT=[['no','വേണ്ട – എനിക്ക് മാത്ര�
 const catOf=p=>(CATS.find(c=>c.t.includes(p?.ptype))||CATS[3]).k;
 const BSUB=[['all','എല്ലാം','All'],['res','റെസിഡൻഷ്യൽ','Residential'],['com','കൊമേഴ്സ്യൽ','Commercial'],['mix','റെസിഡൻഷ്യൽ + കൊമേഴ്സ്യൽ','Residential + commercial']];
 /* category pictures (18 Dec 2026): drawn here, so they show offline too */
-function ART(k){const W=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="${c}"/>`;
+/* Kerala-style pictures for the categories (owner, 19 Dec 2026: "more realistic – resorts with Wayanad's beauty, the rest in Kerala's way").
+   Drawn (SVG), not photos: misty Western Ghats hills, tea rows, coconut palms, red-tiled sloping roofs, paddy, backwaters. */
+const KART=(()=>{
+  const g=(id,stops,v=1)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${v?0:1}" y2="${v?1:0}">${stops.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a!=null?` stop-opacity="${a}"`:''}/>`).join('')}</linearGradient>`;
+  const sky=(id,top,bot)=>`<defs>${g(id,[[0,top],[1,bot]])}${g(id+'m',[[0,'#fff',0],[.5,'#fff',.55],[1,'#fff',0]])}</defs><rect width="320" height="180" fill="url(#${id})"/>`;
+  const hills=(id,base='#2f6b4f')=>`<path d="M0 92Q40 58 84 74T170 60T250 70T320 56V180H0Z" fill="#7fa79a" opacity=".55"/>
+    <path d="M0 104Q50 78 110 92T210 82T320 90V180H0Z" fill="#5c8f78" opacity=".8"/>
+    <rect y="84" width="320" height="22" fill="url(#${id}m)" opacity=".9"/>
+    <path d="M0 118Q70 96 150 112T320 104V180H0Z" fill="${base}"/>`;
+  const tea=(y0=120)=>{let o='';for(let i=0;i<7;i++){const y=y0+i*8;o+=`<path d="M0 ${y+6}Q80 ${y-4} 160 ${y+4}T320 ${y}" stroke="#3f8f4e" stroke-width="5" fill="none" stroke-linecap="round" opacity="${.75+i*.03}"/>`}return o};
+  const palm=(x,y,h=62,s=1)=>{const tx=x+10*s,ty=y-h;return `<path d="M${x} ${y}C${x-3} ${y-h*.45} ${x+2} ${y-h*.8} ${tx} ${ty}" stroke="#6d4c2f" stroke-width="${4.5*s}" fill="none" stroke-linecap="round"/>
+    <g fill="#2f7a3a">${[[-34,6],[-24,-12],[-6,-20],[16,-16],[32,-2],[26,14],[-22,16]].map(([dx,dy])=>`<path d="M${tx} ${ty}Q${tx+dx*.5*s} ${ty+dy*.5*s-6*s} ${tx+dx*s} ${ty+dy*s}Q${tx+dx*.55*s} ${ty+dy*.45*s+3*s} ${tx} ${ty}Z"/>`).join('')}</g>
+    <circle cx="${tx}" cy="${ty+3*s}" r="${3*s}" fill="#8a6a2f"/>`};
+  const roof=(x,y,w,h,c='#b5482a')=>`<path d="M${x-6} ${y+h}L${x+w/2} ${y}L${x+w+6} ${y+h}Z" fill="${c}"/><path d="M${x-6} ${y+h}L${x+w/2} ${y}L${x+w+6} ${y+h}" stroke="#7d2e18" stroke-width="1.5" fill="none"/>
+    ${Array.from({length:5},(_,i)=>`<path d="M${x+w/2-(i+1)*w/10} ${y+(i+1)*h/5.5}H${x+w/2+(i+1)*w/10}" stroke="#93391f" stroke-width=".8" opacity=".6"/>`).join('')}`;
+  const R=(x,y,w,h,c,rx=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${c}"/>`;
+  const cottage=(x,y,s=1,wall='#c99a63')=>`${R(x,y,34*s,22*s,wall)}${R(x+4*s,y+4*s,8*s,7*s,'#ffe6a8')}${R(x+22*s,y+4*s,8*s,7*s,'#ffe6a8')}${R(x+14*s,y+9*s,7*s,13*s,'#6b4423')}
+    <path d="M${x-5*s} ${y+2*s}L${x+17*s} ${y-16*s}L${x+39*s} ${y+2*s}Z" fill="#8a5a2e"/><path d="M${x-5*s} ${y+2*s}L${x+17*s} ${y-16*s}L${x+39*s} ${y+2*s}" stroke="#5e3b1c" stroke-width="1.4" fill="none"/>
+    ${R(x-2*s,y+22*s,38*s,3*s,'#7a5232')}`;
+  const water=(y,h,c1='#4fa3b8',c2='#2d7c92')=>`<defs>${g('wt'+y,[[0,c1],[1,c2]])}</defs><rect y="${y}" width="320" height="${h}" fill="url(#wt${y})"/>${[0,1,2,3].map(i=>`<path d="M${20+i*80} ${y+6+i%2*7}h28" stroke="#fff" stroke-width="1.5" opacity=".55" stroke-linecap="round"/>`).join('')}`;
+  const paddy=y=>`<rect y="${y}" width="320" height="${180-y}" fill="#8cc152"/>${Array.from({length:9},(_,i)=>`<path d="M0 ${y+6+i*6}H320" stroke="#76ad3f" stroke-width="1.2" opacity=".7"/>`).join('')}`;
+  const A={
+    // Wayanad resort: sunrise over misty hills, tea estate, wooden cottages, palms, a pool
+    resort:()=>sky('kR','#ffb27a','#fde7c7')+`<circle cx="236" cy="60" r="20" fill="#fff4cf" opacity=".95"/>`+hills('kR','#3e7d57')+tea(122)+
+      cottage(70,128,1.05)+cottage(150,134,.9,'#b98955')+`<rect x="196" y="150" width="96" height="16" rx="8" fill="#5cc6dd"/><path d="M206 158h18M234 156h20M262 159h18" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`+
+      palm(26,176,70)+palm(300,178,66,.95)+palm(124,170,48,.7),
+    // Kerala homestay: traditional house, sloping red-tile roof, verandah pillars, palms, paddy in front
+    homestay:()=>sky('kS','#9fd6ee','#eaf7f0')+hills('kS','#4e8a5a')+paddy(150)+
+      R(96,116,128,36,'#f4ead6')+roof(96,92,128,26)+roof(132,76,56,18,'#c0532f')+[104,130,190,212].map(x=>R(x,124,4,28,'#7a5232')).join('')+
+      R(146,126,22,26,'#6b4423')+R(112,128,12,10,'#cfe9f5')+R(196,128,12,10,'#cfe9f5')+R(90,150,140,4,'#a8865a')+
+      palm(40,160,72)+palm(282,158,68)+palm(64,162,50,.7),
+    // Kerala home / villa: modern house with sloping red roofs, palms and a compound wall
+    house:()=>sky('kV','#8fd0f0','#eef8ff')+hills('kV','#4f8f5c')+`<rect y="150" width="320" height="30" fill="#7cbf74"/>`+
+      R(86,104,96,48,'#fbf8f2')+roof(86,84,96,22)+R(176,92,70,60,'#f1ede4')+roof(176,72,70,22,'#c0532f')+
+      R(98,116,26,18,'#9fd3ea')+R(136,116,20,36,'#7a5232')+R(190,104,40,20,'#9fd3ea')+R(192,130,36,22,'#9aa3a8')+
+      R(40,146,240,6,'#e3dccd')+palm(30,160,72)+palm(292,160,70)+palm(262,156,46,.65),
+    // hotel / lodge in a Kerala town, hills behind, palms in front
+    hotel:()=>sky('kH','#8fd3f4','#f0f9ff')+hills('kH','#5b9473')+`<rect y="152" width="320" height="28" fill="#c9d1d4"/>`+
+      R(96,40,128,112,'#f2ede3')+Array.from({length:6},(_,j)=>Array.from({length:5},(_,i)=>R(106+i*23,50+j*15,14,9,(i+j)%3?'#9fd3ea':'#ffe08a')).join('')).join('')+
+      R(124,28,72,15,'#b5482a',3)+`<text x="160" y="39" font-size="10" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">HOTEL</text>`+
+      R(142,134,36,18,'#6b4423')+`<path d="M134 134h52l-6-8h-40z" fill="#b5482a"/>`+palm(56,164,74)+palm(270,166,72)+palm(36,168,52,.75),
+    // land / plot: paddy and a cleared plot with boundary stones, palms and hills
+    land:()=>sky('kL','#a6dcf3','#f4fbe8')+hills('kL','#5c9a5a')+paddy(124)+
+      `<path d="M70 174L104 128H226L262 174Z" fill="#c9a46d"/><path d="M70 174L104 128H226L262 174Z" stroke="#fff" stroke-width="2" stroke-dasharray="6 5" fill="none"/>`+
+      [[104,128],[226,128],[70,174],[262,174]].map(([x,y])=>R(x-3,y-8,6,9,'#f5f0e6')).join('')+palm(28,170,70)+palm(296,172,66)+palm(250,140,40,.6),
+    // backwaters (the "Find a property" card): houseboat, palms along the water
+    find:()=>sky('kM','#9fd8f2','#f1faf6')+hills('kM','#4d8a5c')+`<rect y="118" width="320" height="12" fill="#6fae5c"/>`+water(128,52)+
+      `<path d="M96 150h122l-12 12H108z" fill="#7a4f2a"/><path d="M106 150q52-28 104 0" fill="#d9b779" stroke="#9c7a3f" stroke-width="2"/><path d="M118 150v-10M140 150v-16M162 150v-18M184 150v-16M204 150v-10" stroke="#9c7a3f" stroke-width="1.4"/>`+
+      palm(24,124,64)+palm(64,122,54,.85)+palm(268,124,60)+palm(300,126,66),
+  };
+  return k=>A[k]?`<svg class="art" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${A[k]()}</svg>`:'';
+})();
+function ART(k){const K=KART(k);if(K)return K;const W=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="${c}"/>`;
   const grid=(x0,y0,cols,rows,dx,dy,w,h,c1,c2)=>{let o='';for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)o+=W(x0+i*dx,y0+j*dy,w,h,(i+j)%3?c1:c2);return o};
   const tree=(x,y,s=1)=>`<rect x="${x-2*s}" y="${y}" width="${4*s}" height="${16*s}" fill="#7a5230"/><circle cx="${x}" cy="${y-4*s}" r="${13*s}" fill="#3f8a55"/><circle cx="${x-7*s}" cy="${y+2*s}" r="${9*s}" fill="#4f9d62"/>`;
   const palm=(x,y)=>`<path d="M${x} ${y}C${x-4} ${y-30} ${x} ${y-48} ${x+8} ${y-64}" stroke="#7a5230" stroke-width="5" fill="none" stroke-linecap="round"/><g stroke="#2e7d32" stroke-width="6" fill="none" stroke-linecap="round"><path d="M${x+8} ${y-64}c-18-8-32-2-40 8"/><path d="M${x+8} ${y-64}c-8-16 0-26 12-28"/><path d="M${x+8} ${y-64}c16-10 30-4 34 8"/><path d="M${x+8} ${y-64}c6 8 4 20-4 28"/><path d="M${x+8} ${y-64}c-16 4-22 16-20 26"/></g>`;
@@ -710,7 +762,7 @@ function draw(){
       m.innerHTML=`<div class="home"><h2 class="hh">${hmode?T('എവിടേക്ക് പോകണം?','Where do you want to go?'):T('നിങ്ങൾ ProMan ഉപയോഗിക്കുന്നത് എന്തിനാണ്?','What will you use ProMan for?')}</h2><div class="mgrid">
        <button class="mcard" data-act="mode" data-m="list"><div class="cpic">${ART('resort')}</div><b>${allp.length?T('എന്റെ പ്രോപ്പർട്ടികൾ','My properties')+' ('+allp.length+')':T('എന്റെ പ്രോപ്പർട്ടി ലിസ്റ്റ് ചെയ്യാൻ / മാനേജ് ചെയ്യാൻ','List and manage my property')}</b><small>${T('റിസോർട്ട്, ഹോട്ടൽ, ബിൽഡിംഗ്, വീട്… – റൂം, ബുക്കിംഗ്, വാടക, ടീം','Resort, hotel, building, house… – rooms, bookings, rent, team')}</small></button>
        <button class="mcard" data-act="mode" data-m="agent"><div class="cpic">${ART('hotel')}</div><b>${T('ഞാൻ ബുക്കിംഗ് ഏജന്റ് ആണ്','I am a booking agent')}</b><small>${T('പല പ്രോപ്പർട്ടികൾ കാണാം, ലിങ്ക് ചെയ്ത് വെക്കാം, അതിഥികൾക്ക് ബുക്ക് ചെയ്ത് കൊടുക്കാം','See many properties, link them, book for your guests')}</small></button>
-       <button class="mcard" data-act="mode" data-m="find"><div class="cpic">${ART('mix')}</div><b>${T('പ്രോപ്പർട്ടി തിരയാൻ','Find a property')}</b><small>${T('താമസിക്കാൻ / വാടകയ്ക്ക് – റിസോർട്ട്, ഹോട്ടൽ, റൂം, വീട്, ഷോപ്പ്','To stay or rent – resort, hotel, room, house, shop')}</small></button></div>
+       <button class="mcard" data-act="mode" data-m="find"><div class="cpic">${ART('find')}</div><b>${T('പ്രോപ്പർട്ടി തിരയാൻ','Find a property')}</b><small>${T('താമസിക്കാൻ / വാടകയ്ക്ക് – റിസോർട്ട്, ഹോട്ടൽ, റൂം, വീട്, ഷോപ്പ്','To stay or rent – resort, hotel, room, house, shop')}</small></button></div>
        <p class="hint">${T('പിന്നീട് എപ്പോൾ വേണമെങ്കിലും മാറ്റാം.','You can change this any time.')}</p></div>`;return}
     if(hmode==='find'){drawFind(m);return}
     if(hmode==='agent'){drawAgent(m,allp);return}
