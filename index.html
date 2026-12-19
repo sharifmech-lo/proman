@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ml">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -95,6 +95,7 @@ body.resort .tools{display:none}
 .calbar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}.calbar select{min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font-size:16px;font-weight:700;max-width:70%}
 .pinsteps{padding-left:18px;font-size:14px;line-height:1.5}.pinsteps li{margin-bottom:8px}.btnl{display:inline-flex;align-items:center;text-decoration:none}
 body.calonly .stats,body.calonly #mlabel,body.calonly #back,body.calonly #team,body.calonly #open-set{display:none!important}
+.langs{display:flex;gap:8px;justify-content:center;margin-top:14px}.langs .chip{min-width:110px;justify-content:center}
 .occ{font-size:13px;color:var(--pri);font-weight:700;margin-top:4px}
 .rrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
 .ptxt{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;max-height:220px;overflow:auto}
@@ -280,10 +281,8 @@ label textarea{height:80px;padding:10px 12px}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* language: the user's own choice first; otherwise guess from the phone (Kerala focus for now: Malayalam, else English) */
-function guessLang(){const ls=(navigator.languages||[navigator.language||'']).map(x=>String(x).toLowerCase());
-  if(ls.some(x=>x.startsWith('ml')))return 'ml';
-  let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
-  return /^Asia\/(Kolkata|Calcutta)$/.test(tz)?'ml':'en'}
+// owner, 19 Dec 2026: English first for everyone; Malayalam one tap away (login screen and the header). A choice made is kept.
+function guessLang(){return 'en'}
 let LANG=guessLang();try{LANG=localStorage.getItem('proman_lang')||LANG}catch(e){}
 const T=(ml,en)=>LANG==='en'?en:ml;
 const MN_ML=['ജനുവരി','ഫെബ്രുവരി','മാർച്ച്','ഏപ്രിൽ','മേയ്','ജൂൺ','ജൂലൈ','ഓഗസ്റ്റ്','സെപ്റ്റംബർ','ഒക്ടോബർ','നവംബർ','ഡിസംബർ'];
@@ -677,7 +676,7 @@ function draw(){
       ${cloud?`<p class="hint" style="margin-top:12px">${lm==='new'?T('പാസ്‌വേഡ് കുറഞ്ഞത് 6 അക്ഷരം. ഏത് ഫോണിലും ഇതേ നമ്പറും പാസ്‌വേഡും നൽകിയാൽ നിങ്ങളുടെ ഡാറ്റ വരും.','Password: at least 6 characters. The same number and password open your data on any phone.')
         :T('പാസ്‌വേഡ് മറന്നോ? ','Forgot password? ')+`<a href="https://wa.me/91${SUPPORT_WA}" target="_blank" rel="noopener">WhatsApp ${SUPPORT_WA}</a>`}</p>`:''}
       <p class="hint" style="text-align:center;margin-top:10px">${T('തുടരുന്നതിലൂടെ ','By continuing you accept the ')}<button type="button" class="lnk" data-act="disc">${T('ഡിസ്ക്ലെയിമറും നിബന്ധനകളും','disclaimer and terms')}</button>${T(' സമ്മതിക്കുന്നു.','.')}</p>
-      <p class="hint" style="text-align:center;margin-top:10px"><button type="button" class="ghost" id="lang2">${LANG==='en'?'മലയാളം':'English'}</button></p></form>`;return}
+      <div class="langs" role="group" aria-label="Language / ഭാഷ"><button type="button" class="chip" data-setlang="en" aria-pressed="${LANG==='en'}">English</button><button type="button" class="chip" data-setlang="ml" aria-pressed="${LANG==='ml'}">മലയാളം</button></div></form>`;return}
   if(!S.cur){
     $('#top').style.backgroundImage='';$('#team').style.display='none';$('.stats').style.display=S.settings.mode==='find'?'none':'';$('#mlabel').style.display=S.settings.mode==='find'?'none':'';
     $('#bname').textContent=S.settings.mode==='find'?T('പ്രോപ്പർട്ടി തിരയുക','Find a property'):T('നിങ്ങളുടെ പ്രോപ്പർട്ടികൾ','Your properties');
@@ -1262,6 +1261,7 @@ document.addEventListener('click',async e=>{
   const pd=e.target.closest('[data-pdf]');if(pd&&!e.target.closest('.x')){const d=photoCache[pd.dataset.pdf]||F?.pending?.[pd.dataset.pdf];if(d){const u=URL.createObjectURL(dataBlob(d));const w=window.open(u,'_blank');if(!w)location.href=u}return}
   const v=e.target.closest('[data-view]');if(v){const img=photoCache[v.dataset.view]||F?.pending?.[v.dataset.view];if(img){$('#vimg').src=img;$('#viewer').classList.add('on')}return}
   if(e.target.id==='lang2'){setLang(LANG==='en'?'ml':'en');return}
+  const sl=e.target.closest('[data-setlang]');if(sl){setLang(sl.dataset.setlang);return}
   const lmt=e.target.closest('[data-lmode]');if(lmt){S.lmode=lmt.dataset.lmode;render();return}
   const fc=e.target.closest('[data-fcat]');if(fc){S.find.cat=fc.dataset.fcat;render();return}
   const sc=e.target.closest('[data-sec]');if(sc){S.sec=sc.dataset.sec||'all';S.bsub='all';render();try{scrollTo(0,0)}catch(e){}return}
