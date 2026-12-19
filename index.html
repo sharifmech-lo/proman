@@ -100,6 +100,7 @@ body.calonly .stats,body.calonly #mlabel,body.calonly #back,body.calonly #team,b
 .nearrow{display:flex;gap:8px;align-items:center;margin:8px 0 2px}.nearrow select{min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font-size:15px;background:var(--card)}
 .km{position:absolute;right:6px;top:6px;background:#2f80c4;color:#fff;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;z-index:1}
 .subh{margin:12px 0 4px;font-size:15px}
+.pwrap{position:relative;display:flex}.pwrap>.pcard{flex:1}.pwrap>.pcard .bd{padding-bottom:42px}.pedit{position:absolute;right:8px;bottom:8px;z-index:2;min-height:34px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:13px;cursor:pointer}
 .occ{font-size:13px;color:var(--pri);font-weight:700;margin-top:4px}
 .rrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
 .ptxt{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;max-height:220px;overflow:auto}
@@ -573,7 +574,7 @@ function applyStatic(){
   const set=(sel,ml,en)=>{const e=$(sel);if(e)e.textContent=T(ml,en)};
   set('#tagline','നിങ്ങളുടെ പ്രോപ്പർട്ടി പാർട്ണർ','Your property partner');
   $('#lang').textContent=LANG==='en'?'മലയാളം':'English';
-  set('#open-set','വിവരങ്ങൾ','Details');set('#team','ടീം / ഷെയർ','Team / share');set('#back','← പ്രോപ്പർട്ടികൾ','← Properties');
+  set('#open-set','✏️ എഡിറ്റ്','✏️ Edit property');set('#team','ടീം / ഷെയർ','Team / share');set('#back','← പ്രോപ്പർട്ടികൾ','← Properties');
   set('#l-rooms','റൂമുകൾ (താമസമുള്ളത്)','Rooms (occupied)');
   set('#l-got','ഈ മാസം കിട്ടിയത്','Collected this month');
   set('#l-pend','ആകെ കിട്ടാനുള്ളത്','Total pending');
@@ -731,7 +732,7 @@ function draw(){
     const used=CATS.filter(c=>allp.some(p=>catOf(p)===c.k)),f=used.some(c=>c.k===S.sec)?S.sec:'all';
     const shown=sortP(allp.filter(p=>f==='all'||catOf(p)===f));
     m.innerHTML=nopw+`<div class="home">${used.length>1?`<div class="chips secs"><button class="chip" data-sec="all" aria-pressed="${f==='all'}">${T('എല്ലാം','All')}<i>${allp.length}</i></button>${used.map(c=>`<button class="chip" data-sec="${c.k}" aria-pressed="${f===c.k}">${T(c.ml,c.en)}<i>${allp.filter(p=>catOf(p)===c.k).length}</i></button>`).join('')}</div>`:''}
-      <div class="pgrid">${shown.map(card).join('')}</div>
+      <div class="pgrid">${shown.map(p=>`<div class="pwrap">${card(p)}${(!p.space||Store.can(p.id,'prop'))?`<button class="pedit" data-act="prop" data-id="${esc(p.id)}" aria-label="${T('എഡിറ്റ് ചെയ്യുക: ','Edit: ')}${esc(p.name||'')}">✏️ ${T('എഡിറ്റ്','Edit')}</button>`:''}</div>`).join('')}</div>
       <button class="addp" data-sec="pick">${T('+ പുതിയ പ്രോപ്പർട്ടി ചേർക്കുക','+ Add a new property')}</button>${tools}</div>`;
     loadCovers(m);return}
   /* one property */
@@ -741,7 +742,7 @@ function draw(){
   if(isStay(P))return drawResort(P,m,now);
   const rooms=roomsOf(S.cur),x=sums(rooms,now);
   $('#bname').textContent=P.name||DEF_NAME();
-  $('#pinfo').textContent=[P.location,P.ownerName&&T('ഓണർ: ','Owner: ')+P.ownerName,P.inName&&T('ഇൻചാർജ്: ','In-charge: ')+P.inName,P.ptype&&lab(PTYPE,P.ptype),occLine(P)].filter(Boolean).join(' · ');
+  $('#pinfo').textContent=[P.location,P.ownerName&&T('ഓണർ: ','Owner: ')+P.ownerName,P.inName&&T('ഇൻചാർജ്: ','In-charge: ')+P.inName,P.ptype&&lab(PTYPE,P.ptype),occLine(P),P.surveyNo&&T('സർവേ ','Survey ')+P.surveyNo,P.buildingNo&&T('കെട്ടിട നം. ','Bldg no. ')+P.buildingNo,P.localBody].filter(Boolean).join(' · ');
   $('#s-rooms').textContent=rooms.length+(num(P.totalRooms)>rooms.length?'/'+num(P.totalRooms):'')+' ('+x.occ+')';
   $('#s-got').textContent=money(x.got);$('#s-pend').textContent=money(x.pend);$('#s-adv').textContent=money(x.adv);
   const nd=x.cnt.late+x.cnt.due;$('#rem').innerHTML=esc(T('റിമൈൻഡർ','Reminders'))+(nd?`<b>${nd}</b>`:'');
@@ -822,6 +823,8 @@ function openRoom(id){
     <div style="grid-column:1/-1"><span>${T('വാടക സ്വീകരിക്കുന്ന രീതി','How rent is collected')}</span><b>${esc(lab(CYCLE,cyc(r)))}${num(r.rent)?' · '+money(r.rent):''} · ${collectOf(r)?esc(lab(COLLECT,collectOf(r))):'–'}${r.collect2&&r.collect2!==collectOf(r)?' + '+esc(lab(COLLECT,r.collect2)):''}${payLine(r)&&collectOf(r)!=='cash'?'<br><small>'+esc(payLine(r))+'</small>':''}</b></div>
     <div><span>${T('കറന്റ്','Electricity')}</span><b>${esc(lab(ELEC,r.elec||'own'))}</b></div>
     <div><span>${T('KSEB കൺസ്യൂമർ നമ്പർ','KSEB consumer no.')}</span><b>${esc(r.kseb||'–')}</b></div>
+    ${r.buildingNo?`<div><span>${T('കെട്ടിട / ഡോർ നമ്പർ','Building / door no.')}</span><b>${esc(r.buildingNo)}</b></div>`:''}${r.assessNo?`<div><span>${T('അസസ്മെന്റ് നമ്പർ','Assessment no.')}</span><b>${esc(r.assessNo)}</b></div>`:''}
+    ${r.surveyNo||propFor(r).surveyNo?`<div><span>${T('സർവേ നമ്പർ','Survey no.')}</span><b>${esc(r.surveyNo||propFor(r).surveyNo)}</b></div>`:''}${r.sqft?`<div><span>${T('വിസ്തീർണം','Area')}</span><b>${esc(r.sqft)} sq.ft</b></div>`:''}${r.waterCon?`<div><span>${T('വാട്ടർ കണക്ഷൻ','Water connection')}</span><b>${esc(r.waterCon)}</b></div>`:''}
     <div><span>${T('വെള്ളം ചാർജ്','Water charge')}</span><b>${esc(lab(WBILL,r.waterBill||'incl'))}${r.waterBill==='fixed'?' · '+money(r.waterAmt):''}</b></div>
     <div><span>${T('ആകെ മാസം','Total per month')}</span><b>${money(mdue(r))}</b></div>
     ${st.wsrc||st.w24?`<div><span>${T('വെള്ളം','Water supply')}</span><b>${esc([lab(WSRC,st.wsrc),lab(W24,st.w24)].filter(x=>x&&x!=='—').join(' · '))}</b></div>`:''}
@@ -877,6 +880,9 @@ function openForm(id,vals,keep,pre){
   <fieldset><legend>${T('വാടക, കറന്റ്, വെള്ളം','Rent, electricity, water')}</legend><div class="g2">
    ${sel('f-cyc',T('വാടക പിരിവ്','Rent collected'),CYCLE,cyc(r))}${fld('f-rent',T('വാടക ₹ (ഓരോ തവണയും)','Rent ₹ (each time)'),r.rent,'number','inputmode="numeric"')}
    ${sel('f-coll',T('പേയ്മെന്റ് രീതി 1','Payment method 1'),COLLECT_R,r.collect||'')}${fld('f-cacc',T('ബാങ്ക് കളക്ഷൻ ആണെങ്കിൽ ഈ വാടകക്കാരന്റെ കളക്ഷൻ അക്കൗണ്ട് നമ്പർ','If bank collection: this tenant’s collection account no.'),r.colAcc,'text')}${sel('f-coll2',T('പേയ്മെന്റ് രീതി 2 (ഉണ്ടെങ്കിൽ)','Payment method 2 (if any)'),[['','—','—'],...COLLECT],r.collect2||'')}${fld('f-due',T('എല്ലാ മാസവും വാടക തീയതി','Rent due day each month'),r.dueDay,'number','min="1" max="31" inputmode="numeric"')}
+   ${fld('f-bno',T('കെട്ടിട / ഡോർ നമ്പർ (പഞ്ചായത്ത് നമ്പർ)','Building / door no. (panchayat no.)'),r.buildingNo,'text','placeholder="'+T('ഉദാ: 12/345 A','e.g. 12/345 A')+'"')}${fld('f-asmt',T('അസസ്മെന്റ് / ടാക്സ് നമ്പർ','Assessment / tax no.'),r.assessNo)}
+   ${fld('f-svy',T('സർവേ നമ്പർ (വേറെയാണെങ്കിൽ)','Survey no. (if different)'),r.surveyNo)}${fld('f-sqft',T('വിസ്തീർണം (sq.ft)','Area (sq.ft)'),r.sqft,'number','inputmode="numeric"')}
+   ${fld('f-wcon',T('വാട്ടർ കണക്ഷൻ നമ്പർ','Water connection no.'),r.waterCon)}
    ${sel('f-elec',T('കറന്റ്','Electricity'),ELEC,r.elec||'own')}${fld('f-kseb',T('KSEB കൺസ്യൂമർ നമ്പർ','KSEB consumer no.'),r.kseb)}
    ${sel('f-wbill',T('വെള്ളത്തിന്റെ ചാർജ്','Water charge'),WBILL,r.waterBill||'incl')}${fld('f-wamt',T('വെള്ളം ₹/മാസം (നിശ്ചിത തുകയെങ്കിൽ)','Water ₹/month (if fixed)'),r.waterAmt,'number','inputmode="numeric"')}
   </div></fieldset>
@@ -917,7 +923,7 @@ async function saveForm(){
   if(dup&&!(await ask(T('റൂം '+no+' നേരത്തെ ഉണ്ട്. എന്നിട്ടും സേവ് ചെയ്യണോ?','Room '+no+' already exists. Save anyway?'),T('സേവ്','Save'))))return;
   const btn=$('#f-save');btn.disabled=true;btn.textContent=T('സേവ് ചെയ്യുന്നു…','Saving…');
   const r={...F.room,propId:F.room.propId||S.cur||'main',id:F.id||'r'+uid(),no,floor:g('f-floor'),usage:g('f-usage'),layout:g('f-layout'),cooking:g('f-cook'),bath:g('f-bath'),
-    collect:g('f-coll'),colAcc:g('f-cacc'),cycle:g('f-cyc'),collect2:g('f-coll2'),trackDate:g('f-tdate'),rent:num(g('f-rent')),dueDay:Math.min(31,Math.max(1,num(g('f-due'))||5)),elec:g('f-elec'),kseb:g('f-kseb'),waterBill:g('f-wbill'),waterAmt:num(g('f-wamt')),
+    collect:g('f-coll'),colAcc:g('f-cacc'),cycle:g('f-cyc'),collect2:g('f-coll2'),trackDate:g('f-tdate'),rent:num(g('f-rent')),dueDay:Math.min(31,Math.max(1,num(g('f-due'))||5)),elec:g('f-elec'),kseb:g('f-kseb'),buildingNo:g('f-bno'),assessNo:g('f-asmt'),surveyNo:g('f-svy'),sqft:num(g('f-sqft'))||'',waterCon:g('f-wcon'),waterBill:g('f-wbill'),waterAmt:num(g('f-wamt')),
     advance:num(g('f-adv')),trackFrom:g('f-track')||ym(new Date()),notes:$('#f-notes').value.trim(),
     tenant:{name:g('f-name'),phone:g('f-phone'),whatsapp:g('f-wa'),phone2:g('f-phone2'),moveIn:g('f-in'),respName:g('f-rname'),respPhone:g('f-rphone'),localName:g('f-lname'),localPhone:g('f-lphone'),localRel:g('f-lrel')},
     agr:{has:g('f-agr'),name:g('f-agname'),from:g('f-agfrom'),months:num(g('f-agm')),photos:F.agp||[]},
@@ -976,6 +982,13 @@ function openProp(id,vals,keep){const s=id?{...(allProps()[id]||{})}:{ptype:'res
    ${fld('s-cagent',T('കളക്ഷൻ ഏജന്റിന്റെ പേര്','Collection agent’s name'),s.colAgent)}${fld('s-cphone',T('ഏജന്റിന്റെ ഫോൺ','Agent’s phone'),s.colPhone,'tel','inputmode="tel"')}
    ${fld('s-cacc',T('കളക്ഷൻ അക്കൗണ്ട് / സ്കീം നമ്പർ','Collection account / scheme number'),s.colAcc,'text')}
   </div><p class="hint" style="margin-top:8px">${T('ഈ വിവരങ്ങൾ വാടക റിമൈൻഡർ മെസേജിൽ ചേർക്കും. ഓരോ റൂമിനും വേറെ രീതി വേണമെങ്കിൽ റൂം എഡിറ്റിൽ മാറ്റാം.','These go into the rent reminder message. A room can use another method (room edit).')}</p></fieldset>
+  <fieldset><legend>${T('ഭൂമി / കെട്ടിട രേഖകൾ','Land and building records')}</legend><div class="g2">
+   ${fld('s-svy',T('സർവേ നമ്പർ','Survey no.'),s.surveyNo,'text','placeholder="'+T('ഉദാ: 123/4A','e.g. 123/4A')+'"')}${fld('s-rsvy',T('റീസർവേ നമ്പർ','Re-survey no.'),s.resurveyNo)}
+   ${fld('s-vill',T('വില്ലേജ്','Village'),s.village)}${fld('s-taluk',T('താലൂക്ക്','Taluk'),s.taluk)}
+   ${fld('s-lb',T('പഞ്ചായത്ത് / മുനിസിപ്പാലിറ്റി / കോർപ്പറേഷൻ','Panchayat / municipality / corporation'),s.localBody)}${fld('s-ward',T('വാർഡ് നമ്പർ','Ward no.'),s.wardNo)}
+   ${fld('s-bno',T('കെട്ടിട നമ്പർ (പഞ്ചായത്ത് നമ്പർ)','Building no. (panchayat no.)'),s.buildingNo)}${fld('s-thp',T('തണ്ടപ്പേർ നമ്പർ','Thandaper no.'),s.thandaper)}
+   ${fld('s-area',T('സ്ഥലത്തിന്റെ വിസ്തീർണം (സെന്റ് / ഏക്കർ)','Land area (cents / acres)'),s.landArea)}${fld('s-permit',T('ബിൽഡിംഗ് പെർമിറ്റ് / ലൈസൻസ് നമ്പർ','Building permit / licence no.'),s.permitNo)}
+  </div><p class="hint" style="margin-top:6px">${T('ഓരോ അപ്പാർട്ട്മെന്റിനും ഷോപ്പിനും വെവ്വേറെ കെട്ടിട നമ്പർ / അസസ്മെന്റ് നമ്പർ ഉണ്ടെങ്കിൽ റൂം എഡിറ്റിൽ ചേർക്കാം. ഇവ സെർച്ചിൽ പോകില്ല.','Each apartment or shop can have its own building / assessment no. in the room form. These never go to search.')}</p></fieldset>
   <fieldset><legend>${T('വെള്ളം, കറന്റ്','Water and electricity')}</legend><div class="g2">
    ${sel('s-wsrc',T('വെള്ളത്തിന്റെ സോഴ്സ്','Water source'),WSRC,s.wsrc||'')}${sel('s-w24',T('എല്ലാ സമയത്തും വെള്ളം കിട്ടുമോ?','Water available all the time?'),W24,s.w24||'')}
    ${fld('s-wnote',T('വെള്ളം – കുറിപ്പ് (സമയം മുതലായവ)','Water – note (timings etc.)'),s.wnote)}${fld('s-enote',T('കറന്റ് – കുറിപ്പ്','Electricity – note'),s.enote)}
@@ -990,7 +1003,7 @@ function drawPPhoto(){const w=$('#pph');if(!w)return;PF.photos=PF.photos||(PF.ph
 async function saveProp(){if($('#s-list').value==='yes'&&!$('#s-agree').checked){toast(T('സെർച്ചിൽ കാണിക്കാൻ ഡിസ്ക്ലെയിമർ സമ്മതിക്കണം','To show it in search, accept the disclaimer'));$('#s-discbox').hidden=false;$('#s-agree').focus();return}
   if(S.sec==='pick'||S.sec==='bld')S.sec='all';const g=i=>$('#'+i).value.trim(),name=g('s-name');if(!name){toast(T('പ്രോപ്പർട്ടിയുടെ പേര് വേണം','Property name is needed'));$('#s-name').focus();return}
   const old=PF.id?allProps()[PF.id]||{}:{},map=g('s-map');
-  const p={...old,by:old.by||(old.virtual?'':S.login?.phone||''),byName:old.byName||(old.virtual?'':S.login?.name||''),id:PF.id||'p'+uid(),name,location:g('s-loc'),mapLink:/^https:\/\//i.test(map)?map:'',ptype:g('s-ptype'),totalRooms:num(g('s-total')),ownerName:g('s-oname'),ownerPhone:g('s-ophone'),inName:g('s-iname'),inPhone:g('s-iphone'),contact:g('s-contact'),wsrc:g('s-wsrc'),w24:g('s-w24'),wnote:g('s-wnote'),enote:g('s-enote'),collect:g('s-coll'),bankName:g('s-bank'),bankBranch:g('s-bbr'),bankHolder:g('s-bho'),bankAcc:g('s-bac'),colBank:g('s-cbank'),colFreq:g('s-cfreq'),colAgent:g('s-cagent'),colPhone:g('s-cphone'),colAcc:g('s-cacc'),bankIfsc:g('s-bif').toUpperCase(),upiNo:g('s-upn'),upiId:g('s-upi'),...geoOf(g('s-lat'),g('s-lng'),map),cap:num(g('s-cap')),rates:[0,1,2,3].map(i=>({label:g('s-rl'+i),per:g('s-rp'+i),rate:num(g('s-rr'+i)),off:num(g('s-ro'+i))})).filter(r=>r.rate),season:g('s-season'),about:g('s-about'),listed:g('s-list')==='yes',listedAgreed:g('s-list')==='yes'?(old.listedAgreed||Date.now()):old.listedAgreed||0,photo:PF.photo,created:old.created||Date.now(),updated:Date.now()};
+  const p={...old,by:old.by||(old.virtual?'':S.login?.phone||''),byName:old.byName||(old.virtual?'':S.login?.name||''),id:PF.id||'p'+uid(),name,location:g('s-loc'),mapLink:/^https:\/\//i.test(map)?map:'',ptype:g('s-ptype'),totalRooms:num(g('s-total')),ownerName:g('s-oname'),ownerPhone:g('s-ophone'),inName:g('s-iname'),inPhone:g('s-iphone'),contact:g('s-contact'),wsrc:g('s-wsrc'),w24:g('s-w24'),wnote:g('s-wnote'),enote:g('s-enote'),collect:g('s-coll'),bankName:g('s-bank'),bankBranch:g('s-bbr'),bankHolder:g('s-bho'),bankAcc:g('s-bac'),surveyNo:g('s-svy'),resurveyNo:g('s-rsvy'),village:g('s-vill'),taluk:g('s-taluk'),localBody:g('s-lb'),wardNo:g('s-ward'),buildingNo:g('s-bno'),thandaper:g('s-thp'),landArea:g('s-area'),permitNo:g('s-permit'),colBank:g('s-cbank'),colFreq:g('s-cfreq'),colAgent:g('s-cagent'),colPhone:g('s-cphone'),colAcc:g('s-cacc'),bankIfsc:g('s-bif').toUpperCase(),upiNo:g('s-upn'),upiId:g('s-upi'),...geoOf(g('s-lat'),g('s-lng'),map),cap:num(g('s-cap')),rates:[0,1,2,3].map(i=>({label:g('s-rl'+i),per:g('s-rp'+i),rate:num(g('s-rr'+i)),off:num(g('s-ro'+i))})).filter(r=>r.rate),season:g('s-season'),about:g('s-about'),listed:g('s-list')==='yes',listedAgreed:g('s-list')==='yes'?(old.listedAgreed||Date.now()):old.listedAgreed||0,photo:PF.photo,created:old.created||Date.now(),updated:Date.now()};
   delete p.virtual;
   const b=$('#s-save');b.disabled=true;
   p.photos=(PF.photos||[]).slice(0,10);p.photo=p.photos[0]||'';
@@ -1036,7 +1049,7 @@ function drawResort(P,m,now){
   const mo=ym(now),got=live.filter(b=>String(b.in).slice(0,7)===mo).reduce((a,b)=>a+num(b.adv)+num(b.paid),0),due=live.filter(b=>b.status!=='out'||bal(b)>0).reduce((a,b)=>a+bal(b),0);
   const arr=live.filter(b=>b.status==='ok'&&b.in>=td&&b.in<=addDays(td,7)).length;
   $('#bname').textContent=P.name||'';
-  $('#pinfo').textContent=[P.location,lab(PTYPE,P.ptype),P.inName&&T('ഇൻചാർജ്: ','In-charge: ')+P.inName,occLine(P)].filter(Boolean).join(' · ');
+  $('#pinfo').textContent=[P.location,lab(PTYPE,P.ptype),P.inName&&T('ഇൻചാർജ്: ','In-charge: ')+P.inName,occLine(P),P.surveyNo&&T('സർവേ ','Survey ')+P.surveyNo,P.buildingNo&&T('കെട്ടിട നം. ','Bldg no. ')+P.buildingNo,P.localBody].filter(Boolean).join(' · ');
   $('#l-rooms').textContent=T('യൂണിറ്റ് (ഇന്ന് ബുക്ക്)','Units (booked today)');$('#s-rooms').textContent=us.length+' ('+occ+')';
   $('#l-got').textContent=T('ഈ മാസം കിട്ടിയത്','Received this month');$('#s-got').textContent=money(got);
   $('#l-pend').textContent=T('ബാക്കി കിട്ടാനുള്ളത്','Balance to collect');$('#s-pend').textContent=money(due);
@@ -1066,7 +1079,7 @@ function drawResort(P,m,now){
    ${past.length?`<details style="margin-top:10px"><summary>${T('കഴിഞ്ഞതും ക്യാൻസലും','Past and cancelled')} (${past.length})</summary>${past.map(brow).join('')}</details>`:''}</section>
 `;
   if(S.calOnly){const stays=Object.values(allProps()).filter(p=>mine(p)&&isStay(p));
-    m.innerHTML=`<div class="rwrap"><div class="calbar">${stays.length>1?`<select id="calprop" aria-label="${T('പ്രോപ്പർട്ടി','Property')}">${stays.map(p=>`<option value="${esc(p.id)}" ${p.id===P.id?'selected':''}>${esc(p.name||'')}</option>`).join('')}</select>`:`<b>📅 ${esc(P.name||'')}</b>`}<a class="ghost btnl" href="./">${T('മുഴുവൻ ProMan','Full ProMan')}</a></div>
+    m.innerHTML=`<div class="rwrap"><div class="calbar">${stays.length>1?`<select id="calprop" aria-label="${T('പ്രോപ്പർട്ടി','Property')}">${stays.map(p=>`<option value="${esc(p.id)}" ${p.id===P.id?'selected':''}>${esc(p.name||'')}</option>`).join('')}</select>`:`<b>📅 ${esc(P.name||'')}</b>`}<span><button class="ghost" data-act="prop" data-id="${esc(P.id)}">✏️ ${T('എഡിറ്റ്','Edit')}</button> <a class="ghost btnl" href="./">${T('മുഴുവൻ ProMan','Full ProMan')}</a></span></div>
     ${CALSEC}${BOOKSEC}</div>`;return}
   m.innerHTML=`<div class="rwrap">${typesBox(P)}
   <section class="box avb"><h3>${T('ലഭ്യത നോക്കുക','Check availability')}</h3><div class="g2 avin">${fld('av-in',T('ചെക്ക്-ഇൻ','Check-in'),ai,'date',`min="${td}"`)}${fld('av-out',T('ചെക്ക്-ഔട്ട്','Check-out'),ao,'date',`min="${addDays(ai,1)}"`)}</div>
