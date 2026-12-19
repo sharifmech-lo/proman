@@ -707,7 +707,7 @@ function draw(){
     loadCovers(m);return}
   /* one property */
   $('#open-set').style.display='';$('#team').style.display='';$('.stats').style.display='';$('#mlabel').style.display='';
-  setCover(P.photo);
+  setCover(P.photo);drawGal(P);
   document.body.classList.toggle('resort',isStay(P));
   if(isStay(P))return drawResort(P,m,now);
   const rooms=roomsOf(S.cur),x=sums(rooms,now);
@@ -907,10 +907,10 @@ function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f)
 /* ---------- property form ---------- */
 let PF=null;
 function openProp(id,vals,keep){const s=id?{...(allProps()[id]||{})}:{ptype:'res',contact:'incharge'};
-  PF=keep||{id,photo:s.photo||'',pending:{},old:s.photo||''};
+  PF=keep||{id,photo:s.photo||'',photos:(s.photos&&s.photos.length?s.photos:(s.photo?[s.photo]:[])).slice(),pending:{},old:s.photo||'',oldPhotos:(s.photos&&s.photos.length?s.photos:(s.photo?[s.photo]:[])).slice()};
   openSheet(`<form id="sf"><div class="sh"><div><h2>${id?T('പ്രോപ്പർട്ടി വിവരങ്ങൾ','Property details'):T('പുതിയ പ്രോപ്പർട്ടി','New property')}</h2></div>${X()}</div>
   <fieldset><legend>${T('പ്രോപ്പർട്ടി','Property')}</legend>
-   <div id="pph"></div><label class="file">${T('+ ഫോട്ടോ','+ Photo')}<input type="file" accept="image/*" data-pfile="1"></label>
+   <div id="pph"></div><label class="file">${T('+ ഫോട്ടോകൾ (10 വരെ)','+ Photos (up to 10)')}<input type="file" accept="image/*" multiple data-pfile="1"></label>
    <div class="g2" style="margin-top:10px">
    ${fld('s-name',T('പ്രോപ്പർട്ടിയുടെ പേര് *','Property name *'),s.name,'text','required')}${fld('s-loc',T('ലൊക്കേഷൻ (സ്ഥലം, ജില്ല)','Location (place, district)'),s.location)}
    ${fld('s-map',T('ഗൂഗിൾ മാപ്പ് ലിങ്ക് (ആവശ്യമെങ്കിൽ)','Google Maps link (optional)'),s.mapLink,'url')}${sel('s-ptype',T('തരം','Type'),PTYPE,s.ptype||'res')}
@@ -947,7 +947,9 @@ function openProp(id,vals,keep){const s=id?{...(allProps()[id]||{})}:{ptype:'res
   ${id?`<div class="box"><h3>${T('ബാക്കപ്പ്','Backup')}</h3><p class="hint">${T('ഈ പ്രോപ്പർട്ടിയുടെ എല്ലാ വിവരങ്ങളും (ഫോട്ടോ ഒഴികെ) കോപ്പി ചെയ്ത് സൂക്ഷിക്കാം.','Copy all details of this property (without photos) and keep them safe.')}</p><div class="acts" style="margin:0"><button type="button" data-act="copy">${T('ബാക്കപ്പ് കോപ്പി ചെയ്യുക','Copy backup')}</button><button type="button" class="danger" data-act="delp" data-id="${esc(id)}">${T('പ്രോപ്പർട്ടി ഡിലീറ്റ്','Delete property')}</button></div></div>`:''}
   <div class="bar"><button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri" id="s-save">${T('സേവ്','Save')}</button></div></form>`,{kind:'prop',id});
   drawPPhoto();if(vals)fill(vals)}
-function drawPPhoto(){const w=$('#pph');if(!w)return;w.innerHTML=PF.photo?`<span class="pt" style="display:block"><span data-pcov="${esc(PF.photo)}"></span><button type="button" class="x" data-act="rmpph" aria-label="${T('ഫോട്ടോ നീക്കുക','Remove photo')}">✕</button></span>`:'';
+// up to 10 photos for a property (owner, 19 Dec 2026 – resorts especially); the first is the cover, ★ makes another the cover
+function drawPPhoto(){const w=$('#pph');if(!w)return;PF.photos=PF.photos||(PF.photo?[PF.photo]:[]);PF.photo=PF.photos[0]||'';
+  w.innerHTML=PF.photos.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px">${PF.photos.map((k,i)=>`<span class="pt" style="display:block;position:relative"><span data-pcov="${esc(k)}"></span>${i===0?`<span style="position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:1px 6px;border-radius:8px">${T('കവർ','Cover')}</span>`:`<button type="button" class="x" style="left:4px;right:auto" data-act="pcover" data-k="${esc(k)}" aria-label="${T('കവർ ആക്കുക','Make cover')}">★</button>`}<button type="button" class="x" data-act="rmpph" data-k="${esc(k)}" aria-label="${T('ഫോട്ടോ നീക്കുക','Remove photo')}">✕</button></span>`).join('')}</div><p class="hint">${PF.photos.length}/10</p>`:'';
   w.querySelectorAll('[data-pcov]').forEach(async el=>{const k=el.dataset.pcov,img=PF.pending[k]||await Store.getPhoto(k);if(img&&/^data:image\//.test(img)&&el.isConnected){const i=new Image();i.src=img;i.alt='';i.className='cover';el.replaceWith(i)}})}
 async function saveProp(){if($('#s-list').value==='yes'&&!$('#s-agree').checked){toast(T('സെർച്ചിൽ കാണിക്കാൻ ഡിസ്ക്ലെയിമർ സമ്മതിക്കണം','To show it in search, accept the disclaimer'));$('#s-discbox').hidden=false;$('#s-agree').focus();return}
   if(S.sec==='pick'||S.sec==='bld')S.sec='all';const g=i=>$('#'+i).value.trim(),name=g('s-name');if(!name){toast(T('പ്രോപ്പർട്ടിയുടെ പേര് വേണം','Property name is needed'));$('#s-name').focus();return}
@@ -955,8 +957,9 @@ async function saveProp(){if($('#s-list').value==='yes'&&!$('#s-agree').checked)
   const p={...old,by:old.by||(old.virtual?'':S.login?.phone||''),byName:old.byName||(old.virtual?'':S.login?.name||''),id:PF.id||'p'+uid(),name,location:g('s-loc'),mapLink:/^https:\/\//i.test(map)?map:'',ptype:g('s-ptype'),totalRooms:num(g('s-total')),ownerName:g('s-oname'),ownerPhone:g('s-ophone'),inName:g('s-iname'),inPhone:g('s-iphone'),contact:g('s-contact'),wsrc:g('s-wsrc'),w24:g('s-w24'),wnote:g('s-wnote'),enote:g('s-enote'),collect:g('s-coll'),bankName:g('s-bank'),bankBranch:g('s-bbr'),bankHolder:g('s-bho'),bankAcc:g('s-bac'),bankIfsc:g('s-bif').toUpperCase(),upiNo:g('s-upn'),upiId:g('s-upi'),cap:num(g('s-cap')),rates:[0,1,2,3].map(i=>({label:g('s-rl'+i),per:g('s-rp'+i),rate:num(g('s-rr'+i)),off:num(g('s-ro'+i))})).filter(r=>r.rate),season:g('s-season'),about:g('s-about'),listed:g('s-list')==='yes',listedAgreed:g('s-list')==='yes'?(old.listedAgreed||Date.now()):old.listedAgreed||0,photo:PF.photo,created:old.created||Date.now(),updated:Date.now()};
   delete p.virtual;
   const b=$('#s-save');b.disabled=true;
-  try{if(PF.photo&&PF.pending[PF.photo])await Store.putPhoto(PF.photo,PF.pending[PF.photo]);
-    await Store.saveProp(p);if(PF.old&&PF.old!==PF.photo)await Store.delPhoto(PF.old);if(p.listed||old.listed)Store.pub(allProps()[p.id]||p);
+  p.photos=(PF.photos||[]).slice(0,10);p.photo=p.photos[0]||'';
+  try{for(const k of p.photos)if(PF.pending[k])await Store.putPhoto(k,PF.pending[k]);
+    await Store.saveProp(p);for(const k of (PF.oldPhotos||[PF.old]).filter(Boolean))if(!p.photos.includes(k))await Store.delPhoto(k);if(p.listed||old.listed)Store.pub(allProps()[p.id]||p);
     const isNew=!PF.id;closeSheet();toast(T('സേവ് ചെയ്തു','Saved'));if(isNew)goProp(p.id);else render()}
   catch(e){console.log(e);toast(T('സേവ് ആയില്ല','Not saved'));b.disabled=false}}
 const propMapLink=p=>p.mapLink||(p.location?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((p.name?p.name+', ':'')+p.location):'');
@@ -987,6 +990,10 @@ function resortCard(p){const us=unitsOf(p.id),td=iso(new Date()),bs=booksOf(p.id
   return `<button class="pcard" data-openp="${esc(p.id)}"><div class="cv rcv">${p.photo?`<span data-cover="${esc(p.photo)}"></span>`:ART(p.ptype)}<span class="ctag">${esc(lab(PTYPE,p.ptype))}</span>${p.listed?`<span class="stag">${T('സെർച്ചിൽ','In search')}</span>`:''}</div><div class="bd"><h3>${esc(p.name||'')}</h3><div class="loc">${esc(p.location||T('ലൊക്കേഷൻ ചേർത്തിട്ടില്ല','No location added'))}</div>
     <div class="nums"><span><b>${us.length}</b>${T('യൂണിറ്റുകൾ','units')}</span><span><b>${occ}</b>${T('ഇന്ന് ബുക്ക്','booked today')}</span><span><b>${up}</b>${T('7 ദിവസത്തിൽ വരുന്നവർ','arriving in 7 days')}</span></div>${typesOf(p).length?`<div class="tyc">${esc(typesOf(p).slice(0,4).map(x=>x.label+' ×'+x.n).join(' · '))}</div>`:''}${occLine(p)?`<div class="occ">${esc(occLine(p))}</div>`:''}${p.space?`<div class="occ">👥 ${T('ടീം','Team')}: ${Object.keys(p.members||{}).length+1}</div>`:''}</div></button>`}
 const RES_SVG='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 52h52M14 52V34l12-10 12 10v18M30 52V42h-8v10" fill="none" stroke="#fff" stroke-width="4"/><path d="M46 52V22M46 22c-8 0-12 4-14 8 6-3 10-3 14-1 4-2 8-2 14 1-2-4-6-8-14-8z" fill="none" stroke="#fff" stroke-width="3.5"/></svg>';
+function drawGal(P){let g=$('#pgal');const ph=(P.photos||[]).filter(Boolean);if(ph.length<2){if(g)g.remove();return}
+  const host=$('#pinfo');if(!host)return;if(!g){g=document.createElement('div');g.id='pgal';g.style.cssText='display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:4px';host.insertAdjacentElement('afterend',g)}
+  g.innerHTML=ph.map(k=>`<span data-gk="${esc(k)}" style="flex:0 0 auto;width:120px;height:84px;border-radius:10px;background:rgba(255,255,255,.15)"></span>`).join('');
+  g.querySelectorAll('[data-gk]').forEach(async el=>{const img=await Store.getPhoto(el.dataset.gk).catch(()=>null);if(img&&/^data:image\//.test(img)&&el.isConnected){const i=new Image();i.src=img;i.alt='';i.style.cssText='width:120px;height:84px;object-fit:cover;border-radius:10px;cursor:pointer';i.onclick=()=>{const w=window.open('');if(w)w.document.write('<img src="'+img+'" style="max-width:100%">')};el.replaceWith(i)}})}
 function drawResort(P,m,now){
   const td=iso(now),us=unitsOf(P.id),bs=booksOf(P.id),live=bs.filter(b=>b.status!=='cancel');
   const occ=us.filter(u=>live.some(b=>blocks(b)&&(b.units||[]).includes(u.id)&&b.in<=td&&b.out>td)).length;
@@ -1249,7 +1256,8 @@ document.addEventListener('click',async e=>{
     delete mem[k];await teamSave(mem,T(nm+' ടീമിൽ നിന്ന് മാറ്റി',nm+' removed from the team'))}
   else if(act==='setpw')openSetPw();
   else if(act==='expall'){const v=allProps(),ps=Object.values(v).filter(mine),ids=new Set(ps.map(p=>p.id));try{await navigator.clipboard.writeText(JSON.stringify({props:Object.fromEntries(ps.map(p=>[p.id,p])),rooms:Object.values(S.rooms).filter(r=>ids.has(r.propId||'main'))},null,1));toast(T('കോപ്പി ചെയ്തു','Copied'))}catch(err){toast(T('കോപ്പി ആയില്ല','Could not copy'))}}
-  else if(act==='rmpph'){PF.photo='';drawPPhoto()}
+  else if(act==='rmpph'){const k=a.dataset.k;PF.photos=(PF.photos||[]).filter(x=>x!==k);drawPPhoto()}
+  else if(act==='pcover'){const k=a.dataset.k;PF.photos=[k,...(PF.photos||[]).filter(x=>x!==k)];drawPPhoto()}
   else if(act==='delp'){const p=allProps()[id],rs=roomsOf(id);if(!(await ask(T((p.name||'')+' പ്രോപ്പർട്ടിയും അതിലെ '+rs.length+' റൂമുകളും പൂർണ്ണമായി ഡിലീറ്റ് ചെയ്യണോ? ഇത് തിരിച്ചെടുക്കാൻ പറ്റില്ല.','Delete '+(p.name||'')+' and its '+rs.length+' rooms completely? This cannot be undone.'),T('ഡിലീറ്റ്','Delete'))))return;
     for(const r of rs){for(const k of (r.occupants||[]).flatMap(o=>o.photos||[]))await Store.delPhoto(k);await Store.delRoom(r.id)}
     if(p.photo)await Store.delPhoto(p.photo);if(id==='main'){S.settings={lang:S.settings.lang};await Store.saveSettings()}if(S.props[id])await Store.delProp(id);closeSheet();goProp(null);toast(T('ഡിലീറ്റ് ചെയ്തു','Deleted'))}
@@ -1281,7 +1289,7 @@ document.addEventListener('click',async e=>{
     const ph=[...(r.occupants||[]).flatMap(o=>o.photos||[]),...(r.agr?.photos||[])];await Store.delRoom(id);for(const k of ph)await Store.delPhoto(k);closeSheet();toast(T('ഡിലീറ്റ് ചെയ്തു','Deleted'))}
   else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({property:allProps()[S.cur]||null,rooms:roomsOf(S.cur)},null,1));toast(T('കോപ്പി ചെയ്തു','Copied'))}catch(err){toast(T('കോപ്പി ആയില്ല','Could not copy'))}}
 });
-document.addEventListener('change',async e=>{if(e.target.dataset?.trole){const P=curP();if(!P||!Store.isSp(P.id))return;const k=e.target.dataset.trole,mem={...Store.spc[P.id].prop.members};mem[k]={...mem[k],role:e.target.value};await teamSave(mem,T(`${mem[k].name||k.slice(2)}: ${lab(ROLES,e.target.value).split(' –')[0]}`,`${mem[k].name||k.slice(2)}: ${lab(ROLES,e.target.value).split(' –')[0]}`));return}if(e.target.id==='s-list'){const b=$('#s-discbox');if(b)b.hidden=e.target.value!=='yes';return}if(e.target.dataset?.pfile){const f=e.target.files[0];if(f)try{const img=await shrink(f),k='c'+uid();PF.pending[k]=img;PF.photo=k;drawPPhoto()}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}return}
+document.addEventListener('change',async e=>{if(e.target.dataset?.trole){const P=curP();if(!P||!Store.isSp(P.id))return;const k=e.target.dataset.trole,mem={...Store.spc[P.id].prop.members};mem[k]={...mem[k],role:e.target.value};await teamSave(mem,T(`${mem[k].name||k.slice(2)}: ${lab(ROLES,e.target.value).split(' –')[0]}`,`${mem[k].name||k.slice(2)}: ${lab(ROLES,e.target.value).split(' –')[0]}`));return}if(e.target.id==='s-list'){const b=$('#s-discbox');if(b)b.hidden=e.target.value!=='yes';return}if(e.target.dataset?.pfile){PF.photos=PF.photos||[];for(const f of e.target.files){if(PF.photos.length>=10){toast(T('10 ഫോട്ടോ വരെ','Up to 10 photos'));break}try{const img=await shrink(f),k='c'+uid();PF.pending[k]=img;PF.photos=[...PF.photos,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}e.target.value='';drawPPhoto();return}
   if(e.target.dataset?.ufile){for(const f of e.target.files){if(UF.ph.length>=8){toast(T('8 ഫോട്ടോ വരെ','Up to 8 photos'));break}try{const img=await shrink(f),k='h'+uid();UF.pending[k]=img;UF.ph=[...UF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}e.target.value='';drawUph();return}
   if(e.target.dataset?.bkfile){for(const f of e.target.files){try{const img=await shrink(f),k='g'+uid();BF.pending[k]=img;BF.ph=[...BF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawBph();return}
   if(e.target.id==='av-in'||e.target.id==='av-out'){S.av={in:$('#av-in').value,out:$('#av-out').value};if(S.av.out<=S.av.in){S.av.out=addDays(S.av.in,1)}render();return}
@@ -1352,5 +1360,7 @@ start({});
 
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<script>/* 👁 show / hide on every password and PIN box (owner, 19 Dec 2026) */(function(){function add(i){if(!i||i.dataset.eye||i.type!=='password'||!i.parentNode)return;i.dataset.eye='1';var cs=getComputedStyle(i),w=document.createElement('span');w.className='pw-eye';w.style.cssText='position:relative;display:block;flex:'+cs.flex+';width:'+(cs.display==='inline-block'?'auto':'')+';margin:0';i.parentNode.insertBefore(w,i);w.appendChild(i);i.style.paddingRight='44px';var b=document.createElement('button');b.type='button';b.textContent='👁';b.title='Show password';b.setAttribute('aria-label','Show password');b.style.cssText='position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;box-shadow:none;font-size:18px;cursor:pointer;padding:6px;min-height:0;min-width:0;width:auto;height:auto;line-height:1;opacity:.75;color:inherit';b.onclick=function(e){e.preventDefault();var s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'🙈':'👁';b.title=s?'Hide password':'Show password';i.focus();};w.appendChild(b);}function scan(r){(r&&r.querySelectorAll?r:document).querySelectorAll('input[type=password]').forEach(add);}new MutationObserver(function(m){m.forEach(function(x){x.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.matches&&n.matches('input[type=password]'))add(n);scan(n);}});});}).observe(document.documentElement,{childList:true,subtree:true});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){scan(document);});else scan(document);})();</script>
+
 </body>
 </html>
