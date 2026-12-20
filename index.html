@@ -573,7 +573,7 @@ const Store={mode:'loading',fb:null,uid:null,
      they sign in with that number, see their bill / booking, receipts, and message the owner (msgs). Ratings go to promanRatings. */
   tenKey(ph){const d=String(ph||'').replace(/\D/g,'').slice(-10);return d.length===10?'91'+d:''},
   async syncTen(d){if(!d||this.mode!=='db'||this.anon())return;const {F,db}=this.fb;try{await F.setDoc(F.doc(db,'promanTen',d.id),clean(d),{merge:true})}catch(e){console.log('ten',e)}},
-  async tenMine(){const k=this.tenKey(S.login?.phone);if(!k||this.mode!=='db')return [];const {F,db}=this.fb;const q=await F.getDocs(F.query(F.collection(db,'promanTen'),F.where('keys','array-contains',k)));return q.docs.map(d=>({...d.data(),id:d.id}))},
+  async tenMine(){const k=this.tenKey(S.login?.phone);if(!k||this.mode!=='db')return [];const {F,db}=this.fb;const q=await F.getDocs(F.query(F.collection(db,'promanTen'),F.where('tkeys','array-contains',k)));return q.docs.map(d=>({...d.data(),id:d.id}))},
   async tenOwned(){if(this.mode!=='db'||this.anon())return [];const {F,db}=this.fb,out={};
     const add=q=>q.docs.forEach(d=>out[d.id]={...d.data(),id:d.id});
     try{add(await F.getDocs(F.query(F.collection(db,'promanTen'),F.where('ownerUid','==',this.uid))))}catch(e){console.log(e)}
@@ -1280,7 +1280,7 @@ function drawToday(P,us,live,td){if(Date.now()-num(S.ownTensAt)>15000||S.ownTens
    <button class="tcard" data-act="cday" data-d="${td}"><span>${T('ഇന്ന് വരവ് / പോക്ക്','Arrivals / check-outs')}</span><b>${arr.length} / ${dep.length}</b><small>${T('ഇന്ന്','today')}</small></button></div>
    ${roomGrid(P,us,live,td)}
    ${(()=>{const on=(S.ownTens||[]).filter(t=>t.pid===P.id&&t.kind==='guest'&&(t.eta?.on||(t.eta?.arrived&&Date.now()-num(t.eta.at)<6*36e5))&&Date.now()-num(t.eta?.at)<3*36e5);
-     return on.length?`<section class="box"><h3>🚗 ${T('വഴിയിലുള്ള അതിഥികൾ','Guests on the way')}</h3>${on.map(t=>`<div class="attn"><span><b>${esc(t.name||'')} · ${esc(t.unit||'')}</b><small>${esc(etaLine(t.eta))}</small></span>${t.keys?.[0]?`<a class="dark" href="tel:+${esc(t.keys[0])}">${T('വിളിക്കുക','Call')}</a>`:''}</div>`).join('')}<p class="hint">${T('പ്രോപ്പർട്ടിയിൽ നിന്നുള്ള ദൂരം – നിങ്ങൾ എവിടെ ആണെങ്കിലും. ഓരോ മിനിറ്റിലും പുതുക്കും.','Distance from the property, wherever you are. Refreshes every minute.')}</p></section>`:''})()}
+     return on.length?`<section class="box"><h3>🚗 ${T('വഴിയിലുള്ള അതിഥികൾ','Guests on the way')}</h3>${on.map(t=>`<div class="attn"><span><b>${esc(t.name||'')} · ${esc(t.unit||'')}</b><small>${esc(etaLine(t.eta))}</small></span>${t.tkeys?.[0]?`<a class="dark" href="tel:+${esc(t.tkeys[0])}">${T('വിളിക്കുക','Call')}</a>`:''}</div>`).join('')}<p class="hint">${T('പ്രോപ്പർട്ടിയിൽ നിന്നുള്ള ദൂരം – നിങ്ങൾ എവിടെ ആണെങ്കിലും. ഓരോ മിനിറ്റിലും പുതുക്കും.','Distance from the property, wherever you are. Refreshes every minute.')}</p></section>`:''})()}
    <section class="box"><h3>${T('ശ്രദ്ധിക്കേണ്ടവ','Needs your attention')}</h3>${att.length?att.map(([a,b,at])=>`<div class="attn"><span><b>${a}</b><small>${b}</small></span><button class="dark" ${at}>${T('തുറക്കുക','Open')}</button></div>`).join(''):`<p class="none">${T('എല്ലാം ശരിയാണ് ✓','All clear ✓')}</p>`}</section>`}
 /* rooms grid (video 0:14): occupied, arriving, cleaning, free – cleaning = guest left today and not marked clean yet; tap to mark clean */
 function roomGrid(P,us,live,td){if(!us.length)return'';
@@ -1607,12 +1607,12 @@ const ownerContact=P=>({name:P.contact==='owner'?P.ownerName:(P.inName||P.ownerN
 function tenOfRoom(r){const P=propFor(r);if(!P||!P.id||!r.tenant?.name)return null;const t=r.tenant||{},py=payer(r);
   const keys=[...new Set([t.phone,t.whatsapp,t.respPhone,py.wa,...(r.occupants||[]).map(o=>o.phone)].map(x=>Store.tenKey(x)).filter(Boolean))];if(!keys.length)return null;
   const k=curKey(r),ds=dues(r);
-  return {id:'r_'+r.id,kind:'tenant',pid:P.id,ownerUid:ownerOf(P),prop:P.name||'',place:P.location||'',unit:r.no||'',name:t.name||py.name||'',keys,contact:ownerContact(P),
+  return {id:'r_'+r.id,kind:'tenant',pid:P.id,ownerUid:ownerOf(P),prop:P.name||'',place:P.location||'',unit:r.no||'',name:t.name||py.name||'',tkeys:keys,contact:ownerContact(P),
     bill:{label:plabel(k),due:mdue(r),paid:num(r.payments?.[k]?.amt),bal:ds.reduce((a,x)=>a+x.bal,0),months:ds.slice(-6).map(x=>[plabel(x.m),x.bal])},
     receipts:Object.entries(r.payments||{}).filter(([m,x])=>num(x?.amt)>0).sort((a,b)=>a[0]<b[0]?-1:1).slice(-12).map(([m,x])=>({m:plabel(m),amt:num(x.amt),date:x.date||'',mode:x.mode||''})),
     pay:[payLine1('upi',P),payLine1('bank',P)].filter(Boolean).join('\n'),since:t.from||t.since||'',till:r.agr?.till||'',people:(r.occupants||[]).length,updated:Date.now()}}
 function tenOfBook(b){if(!['ok','in','out'].includes(b.status))return null;const P=propFor({propId:b.propId});const k=Store.tenKey(b.phone);if(!P||!P.id||!k)return null;
-  return {id:'b_'+b.id,kind:'guest',pid:P.id,ownerUid:ownerOf(P),prop:P.name||'',place:P.location||'',unit:(b.units||[]).map(u=>S.rooms[u]?.no).filter(Boolean).join(', '),name:b.guest||'',keys:[k],contact:ownerContact(P),
+  return {id:'b_'+b.id,kind:'guest',pid:P.id,ownerUid:ownerOf(P),prop:P.name||'',place:P.location||'',unit:(b.units||[]).map(u=>S.rooms[u]?.no).filter(Boolean).join(', '),name:b.guest||'',tkeys:[k],contact:ownerContact(P),
     stay:{in:b.in,out:b.out,status:b.status,guests:num(b.adults)+num(b.kids),total:num(b.total)+xsum(b),paid:num(b.adv)+num(b.paid),bal:bal(b)},
     rules:P.houseRules||'',pay:[payLine1('upi',P),payLine1('bank',P)].filter(Boolean).join('\n'),mapLink:P.mapLink||'',rlat:num(P.lat)?+(+P.lat).toFixed(4):null,rlng:num(P.lng)?+(+P.lng).toFixed(4):null,updated:Date.now()}}
 const CCAT=[['water','വെള്ളം / പ്ലംബിംഗ്','Water / plumbing'],['power','കറന്റ് / ഇലക്ട്രിക്കൽ','Electricity'],['clean','ക്ലീനിംഗ്','Cleaning'],['repair','റിപ്പയർ','Repair'],['noise','ശബ്ദം / അയൽക്കാർ','Noise / neighbours'],['other','മറ്റുള്ളവ','Other']];
@@ -1628,7 +1628,7 @@ ProMan-ൽ ${who}-ൽ നിന്ന് ഒരു സന്ദേശം ഉണ�
 There is a message for you on ProMan from ${who} that you have not seen yet:
 "${String(m.text||'').slice(0,300)}"
 Open ProMan to read it and reply: ${link}`)}
-function remindActs(t,m,me){const ph=me==='owner'?String((t.keys||[])[0]||'').slice(2):t.contact?.phone;if(!waNum(ph))return'';
+function remindActs(t,m,me){const ph=me==='owner'?String((t.tkeys||[])[0]||'').slice(2):t.contact?.phone;if(!waNum(ph))return'';
   return `<div class="acts remind"><span>${T('ഇതുവരെ കണ്ടിട്ടില്ല – ഓർമ്മിപ്പിക്കാം:','Not seen yet – remind them:')}</span><a class="wa" target="_blank" rel="noopener" href="${esc(waL(ph,remindText(t,m,me)))}">WhatsApp</a><a class="ghost" href="tel:+91${esc(String(ph).replace(/\D/g,'').slice(-10))}">📞 ${T('വിളിക്കുക','Call')}</a></div>`}
 function msgHtml(m,me,t,lastMine){const mine=m.by===me,cx=m.type==='complaint';
   return `<div class="msg ${mine?'me':'them'}${m.type==='notice'?' note':''}">${cx?`<div class="mtags"><span class="etag" style="background:#b42318">${T('പരാതി','Complaint')} · ${esc(lab(CCAT,m.cat))}</span><span class="etag" style="background:${m.st==='done'?'#067647':m.st==='doing'?'#b54708':'#475467'}">${esc(lab(CSTAT,m.st||'new'))}</span></div>`:''}${m.type==='notice'?`<b>📢 ${T('അറിയിപ്പ്','Notice')}</b><br>`:''}${esc(m.text||'').replace(/\n/g,'<br>')}
