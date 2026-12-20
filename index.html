@@ -126,6 +126,7 @@ label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:10
 .bedc{font-size:10px;opacity:.75}.bedin{display:inline-flex;align-items:center;gap:4px;margin-left:6px}.bedin input{width:56px;padding:4px 6px}
 .visbox .thumbs{display:flex;gap:6px;margin-top:4px}.visbox .thumbs img{width:56px;height:56px;object-fit:cover;border-radius:8px}.visbox .krow select{width:auto}
 .recbox .thumbs{display:flex;gap:6px;margin-top:4px}.recbox .thumbs img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.probadge{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;padding:4px 12px;border-radius:999px;background:linear-gradient(90deg,#f7c948,#f59e0b);color:#3b2a00;font-size:13px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.2)}.probadge[hidden]{display:none}
 .agban{border-color:#f79009;background:light-dark(#fffaeb,#2a2212)}.agrow{padding:8px 0;border-top:1px solid var(--line)}.agrow small{display:block}.agrow .acts{margin-top:6px;flex-wrap:wrap}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#d92d20;color:#fff;font-size:12px;font-weight:700}
 .thread{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px 2px}.msg{max-width:86%;padding:10px 12px;border-radius:14px;font-size:14.5px;line-height:1.45}.msg small{display:block;margin-top:4px;opacity:.7;font-size:11.5px}
@@ -203,6 +204,7 @@ body.login .top,body.login .tools{display:none}
   <button class="gear back" id="back">← പ്രോപ്പർട്ടികൾ</button>
   <div class="row"><h1 id="bname">എന്റെ ബിൽഡിംഗ്</h1><div class="hb"><button class="gear" id="lang" aria-label="Language">English</button><button class="gear" id="team">ടീം / ഷെയർ</button><button class="gear" id="open-set">ക്രമീകരണം</button></div></div>
   <p id="pinfo"></p>
+  <p id="probadge" class="probadge" hidden>⭐ <b>PRO</b> · <span>Lifetime Free Member</span></p>
   <p id="mlabel">ഈ മാസം</p>
   <div class="stats">
     <div class="stat" role="button" tabindex="0" data-stat="rooms"><b id="s-rooms">–</b><span id="l-rooms">റൂമുകൾ (താമസമുള്ളത്)</span></div>
@@ -798,7 +800,7 @@ function draw(){
   if(!S.cur){
     $('#top').style.backgroundImage='';$('#team').style.display='none';$('.stats').style.display=['find','agent'].includes(HM())?'none':'';$('#mlabel').style.display=['find','agent'].includes(HM())?'none':'';
     $('#bname').textContent=HM()==='agent'?T('ബുക്കിംഗ് ഏജന്റ്','Booking agent'):HM()==='find'?T('പ്രോപ്പർട്ടി തിരയുക','Find a property'):T('നിങ്ങളുടെ പ്രോപ്പർട്ടികൾ','Your properties');
-    $('#pinfo').textContent=T('ലോഗിൻ: ','Logged in: ')+(S.login.name||'')+' · '+S.login.phone+(Store.anon()?T(' · പാസ്‌വേഡ് ഇല്ല',' · no password'):'')+(S.grant?T(' · ⭐ ProMan Pro – ആജീവനാന്തം ഫ്രീ',' · ⭐ ProMan Pro – free for life'):'');
+    $('#pinfo').textContent=T('ലോഗിൻ: ','Logged in: ')+(S.login.name||'')+' · '+S.login.phone+(Store.anon()?T(' · പാസ്‌വേഡ് ഇല്ല',' · no password'):'')+'';{const pb=$('#probadge');if(pb){pb.hidden=!S.grant;pb.querySelector('span').textContent=T('ലൈഫ്‌ടൈം ഫ്രീ മെമ്പർ','Lifetime Free Member')}}
     if(S.grantFor!==Store.uid+S.login.phone){S.grantFor=Store.uid+S.login.phone;setTimeout(loadGrant,0)}
     $('#open-set').style.display='';$('#open-set').textContent=T('ലോഗൗട്ട്','Log out');
     const allp=Object.values(allProps()).filter(mine),cat=CATS.find(c=>c.k===S.sec);
@@ -2001,7 +2003,7 @@ function rateBox(t){const R=S.rdraft||(S.rdraft={});const stars=k=>`<span class=
 function openMoveNum(){openSheet(`<form id="mvf"><div class="sh"><div><h2>📱 ${T('മൊബൈൽ നമ്പർ മാറ്റുക','Change my mobile number')}</h2><small>${T('ഇപ്പോൾ: ','Now: ')}${esc(S.login?.phone||'')}</small></div>${X()}</div>
   <p class="hint">${T('പുതിയ നമ്പറിൽ പുതിയ ലോഗിൻ ഉണ്ടാക്കി എല്ലാം അതിലേക്ക് മാറ്റും – പ്രോപ്പർട്ടികൾ, റൂമുകൾ, ടെനന്റുകൾ, ബുക്കിംഗ്, ഫോട്ടോകൾ, സെറ്റിംഗ്സ്. ഷെയർ ചെയ്ത പ്രോപ്പർട്ടികൾ പുതിയ നമ്പറിലേക്ക് കൈമാറും. പഴയ നമ്പർ കൊണ്ട് പിന്നീട് ലോഗിൻ ചെയ്താൽ “മാറ്റി” എന്ന് കാണിക്കും.','A new login is made for the new number and everything moves to it – properties, rooms, tenants, bookings, photos and settings. Properties you shared are handed to the new number. Signing in later with the old number shows that it has moved.')}</p>
   <div class="g2">${fld('mv-ph',T('പുതിയ മൊബൈൽ നമ്പർ','New mobile number'),'','tel','inputmode="numeric" maxlength="10" required')}${fld('mv-pw',T('പുതിയ പാസ്‌വേഡ് (6+ അക്ഷരം)','New password (6+ characters)'),'','password','minlength="6" required autocomplete="new-password"')}${fld('mv-pw2',T('പാസ്‌വേഡ് വീണ്ടും','Password again'),'','password','minlength="6" required autocomplete="new-password"')}</div>
-  ${S.grant?`<p class="hint">⭐ ${T('നിങ്ങളുടെ ആജീവനാന്ത ഫ്രീ പ്ലാനും പുതിയ നമ്പറിലേക്ക് മാറും.','Your free-for-life plan moves to the new number too.')}</p>`:''}
+  ${S.grant?`<p class="hint">⭐ ${T('നിങ്ങളുടെ പ്രോ ലൈഫ്‌ടൈം ഫ്രീ മെമ്പർഷിപ്പും പുതിയ നമ്പറിലേക്ക് മാറും.','Your Pro Lifetime Free Membership moves to the new number too.')}</p>`:''}
   <p id="mv-st" class="mut"></p><div class="bar"><button class="pri" id="mv-go">${T('നമ്പർ മാറ്റി എല്ലാം നീക്കുക','Change number and move everything')}</button></div></form>`,{kind:'movenum'});
   $('#mvf').onsubmit=async e=>{e.preventDefault();const ph=$('#mv-ph').value.replace(/\D/g,'').slice(-10),pw=$('#mv-pw').value;
     if(ph.length!==10){toast(T('10 അക്ക നമ്പർ വേണം','A 10-digit number is needed'));return}if(ph===S.login?.phone){toast(T('ഇത് ഇപ്പോഴത്തെ നമ്പർ തന്നെ','That is the same number'));return}
