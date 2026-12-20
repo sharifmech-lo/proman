@@ -660,7 +660,7 @@ function trackFrom(r){const now=ym(new Date());
   const b=r.tenant?.moveIn?r.tenant.moveIn.slice(0,7):a;return a>b?a:b}
 /* agreement / contract (18 Dec 2026): has one or not, in whose name, from when, for how many months */
 function addDays(d,n){const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return iso(x)}
-function agEnd(a){if(!a?.from||!num(a.months))return '';const x=new Date(a.from+'T00:00:00');x.setMonth(x.getMonth()+num(a.months));x.setDate(x.getDate()-1);return iso(x)}
+function agEnd(a){if(a?.till)return a.till;if(!a?.from||!num(a.months))return '';const x=new Date(a.from+'T00:00:00');x.setMonth(x.getMonth()+num(a.months));x.setDate(x.getDate()-1);return iso(x)}
 function agInfo(r){const a=r.agr||{};if(!r.tenant?.name)return {k:'none',t:''};
   if(a.has==='no')return {k:'no',t:T('എഗ്രിമെന്റ് ഇല്ല','No agreement')};
   if(a.has!=='yes')return {k:'unk',t:T('എഗ്രിമെന്റ് രേഖപ്പെടുത്തിയിട്ടില്ല','Agreement not entered')};
@@ -868,8 +868,9 @@ function openRoom(id){
   <div class="box ag-${ag.k}"><h3>${T('എഗ്രിമെന്റ് / കരാർ','Agreement / contract')}</h3>${r.agr?.has==='yes'?`<div class="kv">
     <div><span>${T('ആരുടെ പേരിൽ','In the name of')}</span><b>${esc(r.agr.name||t.name)}</b></div>
     <div><span>${T('കാലാവധി','Term')}</span><b>${num(r.agr.months)?num(r.agr.months)+T(' മാസം',' months'):'–'}</b></div>
-    <div><span>${T('എന്ന് മുതൽ','From')}</span><b>${esc(fdate(r.agr.from))}</b></div>
-    <div><span>${T('എന്ന് വരെ','Till')}</span><b>${esc(fdate(ag.end))}</b></div>
+    <div><span>${T('തുടങ്ങുന്ന തീയതി','Commencement')}</span><b>${esc(fdate(r.agr.from))}</b></div>
+    <div><span>${T('തീരുന്ന തീയതി','Expiry')}</span><b>${esc(fdate(ag.end))}</b></div>
+    ${r.agr.doc?`<div><span>${T('ഡോക്യുമെന്റ്','Document')}</span><b>${esc(r.agr.doc)}</b></div>`:''}
     <div><span>${T('അഡ്വാൻസ്','Advance')}</span><b>${money(r.advance)}</b></div></div>
     ${ag.k==='exp'||ag.k==='soon'?`<p class="agw">${esc(ag.t)}</p>`:''}
     ${(r.agr.photos||[]).length?`<div class="thumbs">${r.agr.photos.map(pk=>`<span class="ph" data-ph="${esc(pk)}" role="img" aria-label="${T('എഗ്രിമെന്റ് കോപ്പി','Agreement copy')}"></span>`).join('')}</div>
@@ -1009,9 +1010,10 @@ function openForm(id,vals,keep,pre){
   </div><p class="hint" style="margin-top:8px">${T('ഈ മാസത്തിന് മുമ്പുള്ള മാസങ്ങൾ കുടിശ്ശികയായി കണക്കാക്കില്ല.','Months before this are not counted as pending.')}</p></fieldset>
   <fieldset><legend>${T('എഗ്രിമെന്റ് / കരാർ','Agreement / contract')}</legend><div class="g2">
    ${sel('f-agr',T('എഗ്രിമെന്റ് ഉണ്ടോ?','Is there an agreement?'),AGR,r.agr?.has||'')}${fld('f-agname',T('ആരുടെ പേരിൽ','In the name of'),r.agr?.name)}
-   ${fld('f-agfrom',T('എന്ന് മുതൽ','From'),r.agr?.from,'date')}${fld('f-agm',T('കാലാവധി (മാസം)','Term (months)'),r.agr?.months??11,'number','min="1" max="120" inputmode="numeric"')}
+   ${fld('f-agfrom',T('തുടങ്ങുന്ന തീയതി (കമൻസ്മെന്റ്)','Commencement date'),r.agr?.from,'date')}${fld('f-agm',T('കാലാവധി (മാസം)','Term (months)'),r.agr?.months??11,'number','min="1" max="120" inputmode="numeric"')}
+   ${fld('f-agtill',T('തീരുന്ന തീയതി (എക്സ്പയറി)','Expiry date'),r.agr?.till||agEnd({from:r.agr?.from,months:r.agr?.months??11}),'date')}${fld('f-agdoc',T('ഡോക്യുമെന്റിന്റെ പേര്','Document name'),r.agr?.doc||'')}
   </div><p class="hint" style="margin-top:8px">${T('സാധാരണ 11 മാസം. തീരുന്നതിന് 30 ദിവസം മുമ്പ് ആപ്പ് ഓർമ്മിപ്പിക്കും.','Usually 11 months. The app warns 30 days before it ends.')}</p>
-   <div class="thumbs" id="agph"></div><label class="file">${T('+ എഗ്രിമെന്റ് കോപ്പി (ഫോട്ടോ / PDF)','+ Agreement copy (photo / PDF)')}<input type="file" accept="image/*,application/pdf" multiple data-agfile="1"></label>
+   <div class="thumbs" id="agph"></div><div class="acts" id="agpdfrow"></div><label class="file">${T('+ എഗ്രിമെന്റ് കോപ്പി (ഫോട്ടോ / PDF)','+ Agreement copy (photo / PDF)')}<input type="file" accept="image/*,application/pdf" multiple data-agfile="1"></label>
    <p class="hint" style="margin:6px 0 0">${T('എഗ്രിമെന്റ് “ഉണ്ട്” എങ്കിൽ അതിന്റെ കോപ്പി ഇവിടെ ചേർക്കുക.','If there is an agreement, attach its copy here.')}</p></fieldset>
   <fieldset><legend>${T('ലോക്കൽ ഉത്തരവാദി','Local guardian / responsible')}</legend><p class="hint">${T('വാടകക്കാരന് വേണ്ടി നാട്ടിൽ ഉത്തരവാദിയായ ആൾ (ഉണ്ടെങ്കിൽ).','A local person responsible for the tenant (if any).')}</p><div class="g2">
    ${fld('f-lname',T('പേര്','Name'),t.localName)}${fld('f-lphone',T('ഫോൺ','Phone'),t.localPhone,'tel','inputmode="tel"')}${fld('f-lrel',T('ബന്ധം','Relation'),t.localRel)}
@@ -1026,7 +1028,29 @@ function openForm(id,vals,keep,pre){
   drawOccs();drawAgp();
   if(vals)fill(vals);
 }
-function drawAgp(){const w=$('#agph');if(!w||!F)return;w.innerHTML=(F.agp||[]).map(pk=>`<span class="pt"><span class="ph" data-ph="${esc(pk)}"></span><button type="button" class="x" data-act="rmagp" data-k="${esc(pk)}" aria-label="${T('ഫോട്ടോ നീക്കുക','Remove photo')}">✕</button></span>`).join('');loadThumbs(w,F.pending)}
+/* combine agreement photos into one PDF, on the phone, with no outside service (owner, 20 Dec 2026) */
+function jpegPdf(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  const obj=(n,body)=>{offs[n]=len;add(n+' 0 obj\n');body();add('\nendobj\n')};const N=pages.length;add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1,()=>add('<< /Type /Catalog /Pages 2 0 R >>'));obj(2,()=>add(`<< /Type /Pages /Count ${N} /Kids [${pages.map((p,i)=>(3+i*3)+' 0 R').join(' ')}] >>`));
+  pages.forEach((p,i)=>{const pg=3+i*3,im=pg+1,ct=pg+2,W=595,H=Math.round(595*p.h/p.w),c=`q ${W} 0 0 ${H} 0 0 cm /I${i} Do Q`;
+    obj(pg,()=>add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /I${i} ${im} 0 R >> >> /Contents ${ct} 0 R >>`));
+    obj(im,()=>{add(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`);add(p.bytes);add('\nendstream')});
+    obj(ct,()=>add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`))});
+  const xref=len,n=3+N*3;add(`xref\n0 ${n}\n0000000000 65535 f \n`+Array.from({length:n-1},(_,k)=>String(offs[k+1]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${n} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  const out=new Uint8Array(len);let o=0;for(const b of parts){out.set(b,o);o+=b.length}return out}
+async function toJpeg(d,max,q){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
+  const u=c.toDataURL('image/jpeg',q),b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let k=0;k<b.length;k++)a[k]=b.charCodeAt(k);res({w:c.width,h:c.height,bytes:a})};i.onerror=rej;i.src=d})}
+async function combineAgPdf(){if(!F)return;const ks=(F.agp||[]),imgs=[];
+  for(const k of ks){const d=F.pending?.[k]||photoCache[k]||await Store.getPhoto(k);if(d&&/^data:image\//.test(d))imgs.push([k,d])}if(imgs.length<2)return;
+  toast(T('PDF ഉണ്ടാക്കുന്നു…','Making the PDF…'));let pdf=null;
+  for(const [max,q] of [[1400,.72],[1200,.6],[1000,.5],[850,.42],[700,.36]]){const pages=[];for(const [,d] of imgs)pages.push(await toJpeg(d,max,q));pdf=jpegPdf(pages);if(pdf.length<=690000)break}
+  if(pdf.length>690000){toast(T('പേജുകൾ കൂടുതലാണ് – രണ്ട് PDF ആയി ചെയ്യുക','Too many pages for one file – make two PDFs'));return}
+  let b='';for(let k=0;k<pdf.length;k+=8192)b+=String.fromCharCode.apply(null,pdf.subarray(k,k+8192));const data='data:application/pdf;base64,'+btoa(b),nk='a'+uid();
+  F.pending[nk]=data;for(const [k] of imgs){if(F.pending[k])delete F.pending[k];else F.removed.push(k)}F.agp=[...ks.filter(k=>!imgs.some(x=>x[0]===k)),nk];
+  const dn=$('#f-agdoc');if(dn&&!dn.value.trim())dn.value=[T('എഗ്രിമെന്റ്','Agreement'),$('#f-no')?.value?T('റൂം ','Room ')+$('#f-no').value:'',$('#f-agname')?.value||$('#f-name')?.value||'',$('#f-agfrom')?.value?fdate($('#f-agfrom').value):''].filter(Boolean).join(' – ');
+  drawAgp();toast(T(`${imgs.length} പേജ് PDF തയ്യാർ (${Math.round(pdf.length/1024)} KB) – സേവ് ചെയ്യുക`,`${imgs.length}-page PDF ready (${Math.round(pdf.length/1024)} KB) – press Save`))}
+function drawAgp(){const w=$('#agph');if(!w||!F)return;w.innerHTML=(F.agp||[]).map(pk=>`<span class="pt"><span class="ph" data-ph="${esc(pk)}"></span><button type="button" class="x" data-act="rmagp" data-k="${esc(pk)}" aria-label="${T('ഫോട്ടോ നീക്കുക','Remove photo')}">✕</button></span>`).join('');loadThumbs(w,F.pending);
+  const row=$('#agpdfrow');if(row){const n=(F.agp||[]).filter(k=>!String(F.pending?.[k]||photoCache[k]||'').startsWith('data:application/pdf')).length;row.innerHTML=n>=2?`<button type="button" data-act="agpdf">📄 ${T(n+' ഫോട്ടോ ഒറ്റ PDF ആക്കുക',`Combine ${n} photos into one PDF`)}</button>`:''}}
 function fill(vals){for(const [k,v] of Object.entries(vals||{})){const e=document.getElementById(k);if(e&&e.type!=='file')e.value=v}}
 function readVals(){const o={};$('#sheet')?.querySelectorAll('input,select,textarea').forEach(e=>{if(e.id&&e.type!=='file')o[e.id]=e.value});return o}
 
@@ -1040,7 +1064,7 @@ async function saveForm(){readOccs();if(F.occs.some(o=>o.name)&&!$('#f-name').va
     collect:g('f-coll'),colAcc:g('f-cacc'),cycle:g('f-cyc'),collect2:g('f-coll2'),trackDate:g('f-tdate'),rent:num(g('f-rent')),dueDay:Math.min(31,Math.max(1,num(g('f-due'))||5)),elec:g('f-elec'),kseb:g('f-kseb'),buildingNo:g('f-bno'),assessNo:g('f-asmt'),surveyNo:g('f-svy'),sqft:num(g('f-sqft'))||'',waterCon:g('f-wcon'),waterBill:g('f-wbill'),waterAmt:num(g('f-wamt')),
     advance:num(g('f-adv')),trackFrom:g('f-track')||ym(new Date()),notes:$('#f-notes').value.trim(),
     tenant:{name:g('f-name'),phone:g('f-phone'),whatsapp:g('f-wa'),phone2:g('f-phone2'),moveIn:g('f-in'),till:g('f-till'),respName:g('f-rname'),respPhone:g('f-rphone'),localName:g('f-lname'),localPhone:g('f-lphone'),localRel:g('f-lrel')},
-    agr:{has:g('f-agr'),name:g('f-agname'),from:g('f-agfrom'),months:num(g('f-agm')),photos:F.agp||[]},
+    agr:{has:g('f-agr'),name:g('f-agname'),from:g('f-agfrom'),months:num(g('f-agm')),till:g('f-agtill'),doc:g('f-agdoc'),photos:F.agp||[]},
     occupants:F.occs.filter(o=>o.name||o.idNo||(o.photos||[]).length),payments:F.room.payments||{},created:F.room.created||Date.now(),updated:Date.now()};
   if(!r.tenant.moveIn&&r.tenant.name)r.tenant.moveIn=iso(new Date());
   try{
@@ -1888,6 +1912,7 @@ document.addEventListener('click',async e=>{
   else if(act==='rsend'){const t=S.tcur,R=S.rdraft||{};if(!num(R.overall)){toast(T('മൊത്തം സ്റ്റാർ തിരഞ്ഞെടുക്കുക','Please choose the overall stars'));return}const stars={};['overall',...RCAT.map(c=>c[0])].forEach(k=>{if(num(R[k]))stars[k]=num(R[k])});
     try{await Store.rate(t,{stars,note:$('#r-note')?.value.trim()||''});S.rdraft=null;toast(T('നന്ദി! റേറ്റിംഗ് അയച്ചു','Thank you! Rating sent'));render()}catch(e){toast(T('അയക്കാനായില്ല','Could not send'))}}
   else if(act==='langs')openLangs();
+  else if(act==='agpdf')combineAgPdf();
   else if(act==='movenum')openMoveNum();
   else if(act==='etastart'){if(S.tcur)etaStart(S.tcur)}
   else if(act==='etastop'){etaStop(false);render()}
@@ -2062,6 +2087,7 @@ let NAVK='',NAVBUSY=false;
 const navState=()=>({h:!!S.hub,m:S.settings.mode||'',c:S.cur||null,s:S.sec||'all',b:S.bsub||''});
 function navStep(){if(NAVBUSY||!S.login)return;const st=navState(),k=JSON.stringify(st);if(k===NAVK)return;
   const url=st.c?'#prop-'+st.c:location.pathname+location.search;try{if(!NAVK)history.replaceState({pm:st},'',url);else history.pushState({pm:st},'',url)}catch(e){}NAVK=k;drawNav()}
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='f-agtill'){e.target.dataset.touched='1';return}if(id==='f-agfrom'||id==='f-agm'){const t=$('#f-agtill');if(t&&!t.dataset.touched){const v=agEnd({from:$('#f-agfrom')?.value,months:$('#f-agm')?.value});if(v)t.value=v}}});
 document.addEventListener('submit',async e=>{if(e.target.id!=="msgf")return;e.preventDefault();const t=S.tcur,ta=$('#m-t');if(!t||!ta||!ta.value.trim())return;
   const m={type:S.mkind==='complaint'?'complaint':S.mkind==='notice'?'notice':'msg',text:ta.value.trim()};if(m.type==='complaint'){m.cat=$('#m-cat')?.value||'other';m.st='new'}
   try{await Store.sendMsg(t,m,S.tside==='owner'?'owner':'tenant');ta.value='';toast(m.type==='complaint'?T('പരാതി അയച്ചു','Complaint sent'):T('അയച്ചു','Sent'))}catch(err){console.log(err);toast(T('അയക്കാനായില്ല','Could not send'))}});
