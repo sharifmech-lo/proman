@@ -585,6 +585,7 @@ const Store={mode:'loading',fb:null,uid:null,
     const o=side==='owner'?'unreadT':'unreadO';await F.setDoc(F.doc(db,'promanTen',t.id),{last:{text:String(m.text||'').slice(0,120),by:side,at:m.at,type:m.type||'msg'},[o]:num(t[o])+1},{merge:true});t[o]=num(t[o])+1;return m},
   async setMsg(t,m){const {F,db}=this.fb;await F.setDoc(F.doc(db,'promanTen',t.id,'msgs',m.id),clean(m))},
   async seen(t,side){const f=side==='owner'?'unreadO':'unreadT',g=side==='owner'?'seenO':'seenT',now=Date.now();if(!num(t[f])&&now-num(t[g])<60000)return;t[f]=0;t[g]=now;const {F,db}=this.fb;try{await F.setDoc(F.doc(db,'promanTen',t.id),{[f]:0,[g]:now},{merge:true})}catch(e){}},
+  async setEta(t,eta){t.eta=eta;const {F,db}=this.fb;try{await F.setDoc(F.doc(db,'promanTen',t.id),{eta},{merge:true})}catch(e){console.log(e)}},
   watchTen(id,cb){const {F,db}=this.fb;return F.onSnapshot(F.doc(db,'promanTen',id),d=>{if(d.exists())cb(d.data())},e=>console.log(e))},
   async rate(t,r){const {F,db}=this.fb;await F.setDoc(F.doc(db,'promanRatings',t.id),clean({id:t.id,pid:t.pid,ownerUid:t.ownerUid,key:this.tenKey(S.login?.phone),name:S.login?.name||t.name||'',...r,at:Date.now()}));await F.setDoc(F.doc(db,'promanTen',t.id),{rated:Date.now()},{merge:true});t.rated=Date.now()},
   async ratings(pid){if(this.mode!=='db')return [];const {F,db}=this.fb;try{const q=await F.getDocs(F.query(F.collection(db,'promanRatings'),F.where('pid','==',pid)));return q.docs.map(d=>d.data())}catch(e){return []}},
@@ -1261,7 +1262,7 @@ function drawEnq(P){const all=booksOf(P.id).filter(isEnq).concat(booksOf(P.id).f
    <div class="acts"><button class="pri" data-act="enew">+ ${T('പുതിയ അന്വേഷണം','New enquiry')}</button></div>
    <div class="chips secs">${ESTG.map(([k,a,e])=>`<button class="chip" data-estg="${k}" aria-pressed="${f===k}">${T(a,e)}<i>${k==='all'?uniq.length:uniq.filter(b=>stageOf(b)===k).length}</i></button>`).join('')}</div>
    ${list.length?list.map(enqCard).join(''):`<p class="none">${T('ഒന്നുമില്ല','None')}</p>`}</section>`}
-function drawToday(P,us,live,td){const wk=Date.now()-7*864e5,enqs=booksOf(P.id).filter(b=>(b.enq||b.status==='enq')&&!dead(b));
+function drawToday(P,us,live,td){if(Date.now()-num(S.ownTensAt)>15000||S.ownTensUid!==Store.uid){S.ownTensUid=Store.uid;setTimeout(refreshOwnTens,0)}const wk=Date.now()-7*864e5,enqs=booksOf(P.id).filter(b=>(b.enq||b.status==='enq')&&!dead(b));
   const wkN=enqs.filter(b=>(b.created||0)>=wk).length,waiting=enqs.filter(b=>stageOf(b)==='new').sort((a,b)=>(a.created||0)-(b.created||0)),fups=enqs.filter(b=>stageOf(b)==='follow'&&b.follow&&b.follow<=td);
   const madeToday=live.filter(b=>blocks(b)&&b.status!=='hold'&&String(iso(new Date(b.created||0)))===td),advToday=madeToday.reduce((a,b)=>a+num(b.adv),0);
   const tonight=live.filter(b=>blocks(b)&&b.status!=='hold'&&b.in<=td&&b.out>td),occU=new Set(tonight.flatMap(b=>b.units||[])),rev=tonight.reduce((a,b)=>a+(nights(b)?num(b.total)/nights(b):0),0);
@@ -1278,6 +1279,8 @@ function drawToday(P,us,live,td){const wk=Date.now()-7*864e5,enqs=booksOf(P.id).
    <button class="tcard" data-stat="rooms"><span>${T('ഇന്ന് താമസമുള്ളവ','Rooms occupied')}</span><b>${occU.size} ${T('/','of')} ${us.length}</b><small class="grn">${money(Math.round(rev))} ${T('ഇന്ന്','today')}</small></button>
    <button class="tcard" data-act="cday" data-d="${td}"><span>${T('ഇന്ന് വരവ് / പോക്ക്','Arrivals / check-outs')}</span><b>${arr.length} / ${dep.length}</b><small>${T('ഇന്ന്','today')}</small></button></div>
    ${roomGrid(P,us,live,td)}
+   ${(()=>{const on=(S.ownTens||[]).filter(t=>t.pid===P.id&&t.kind==='guest'&&(t.eta?.on||(t.eta?.arrived&&Date.now()-num(t.eta.at)<6*36e5))&&Date.now()-num(t.eta?.at)<3*36e5);
+     return on.length?`<section class="box"><h3>🚗 ${T('വഴിയിലുള്ള അതിഥികൾ','Guests on the way')}</h3>${on.map(t=>`<div class="attn"><span><b>${esc(t.name||'')} · ${esc(t.unit||'')}</b><small>${esc(etaLine(t.eta))}</small></span>${t.keys?.[0]?`<a class="dark" href="tel:+${esc(t.keys[0])}">${T('വിളിക്കുക','Call')}</a>`:''}</div>`).join('')}<p class="hint">${T('പ്രോപ്പർട്ടിയിൽ നിന്നുള്ള ദൂരം – നിങ്ങൾ എവിടെ ആണെങ്കിലും. ഓരോ മിനിറ്റിലും പുതുക്കും.','Distance from the property, wherever you are. Refreshes every minute.')}</p></section>`:''})()}
    <section class="box"><h3>${T('ശ്രദ്ധിക്കേണ്ടവ','Needs your attention')}</h3>${att.length?att.map(([a,b,at])=>`<div class="attn"><span><b>${a}</b><small>${b}</small></span><button class="dark" ${at}>${T('തുറക്കുക','Open')}</button></div>`).join(''):`<p class="none">${T('എല്ലാം ശരിയാണ് ✓','All clear ✓')}</p>`}</section>`}
 /* rooms grid (video 0:14): occupied, arriving, cleaning, free – cleaning = guest left today and not marked clean yet; tap to mark clean */
 function roomGrid(P,us,live,td){if(!us.length)return'';
@@ -1611,7 +1614,7 @@ function tenOfRoom(r){const P=propFor(r);if(!P||!P.id||!r.tenant?.name)return nu
 function tenOfBook(b){if(!['ok','in','out'].includes(b.status))return null;const P=propFor({propId:b.propId});const k=Store.tenKey(b.phone);if(!P||!P.id||!k)return null;
   return {id:'b_'+b.id,kind:'guest',pid:P.id,ownerUid:ownerOf(P),prop:P.name||'',place:P.location||'',unit:(b.units||[]).map(u=>S.rooms[u]?.no).filter(Boolean).join(', '),name:b.guest||'',keys:[k],contact:ownerContact(P),
     stay:{in:b.in,out:b.out,status:b.status,guests:num(b.adults)+num(b.kids),total:num(b.total)+xsum(b),paid:num(b.adv)+num(b.paid),bal:bal(b)},
-    rules:P.houseRules||'',pay:[payLine1('upi',P),payLine1('bank',P)].filter(Boolean).join('\n'),mapLink:P.mapLink||'',updated:Date.now()}}
+    rules:P.houseRules||'',pay:[payLine1('upi',P),payLine1('bank',P)].filter(Boolean).join('\n'),mapLink:P.mapLink||'',rlat:num(P.lat)?+(+P.lat).toFixed(4):null,rlng:num(P.lng)?+(+P.lng).toFixed(4):null,updated:Date.now()}}
 const CCAT=[['water','വെള്ളം / പ്ലംബിംഗ്','Water / plumbing'],['power','കറന്റ് / ഇലക്ട്രിക്കൽ','Electricity'],['clean','ക്ലീനിംഗ്','Cleaning'],['repair','റിപ്പയർ','Repair'],['noise','ശബ്ദം / അയൽക്കാർ','Noise / neighbours'],['other','മറ്റുള്ളവ','Other']];
 const CSTAT=[['new','പുതിയത്','New'],['doing','നടക്കുന്നു','In progress'],['done','ശരിയാക്കി','Fixed']];
 const RCAT=[['service','സർവീസ്, സ്റ്റാഫ്','Service and staff'],['clean','വൃത്തി','Cleanliness'],['room','റൂം, ബെഡ്','Room and bed'],['food','ഭക്ഷണം','Food'],['facility','സൗകര്യങ്ങൾ','Facilities and surroundings'],['value','പണത്തിനൊത്ത മൂല്യം','Value for money']];
@@ -1659,8 +1662,8 @@ async function openInbox(pid){const P=allProps()[pid];S.ownTens=await Store.tenO
    ${ts.some(t=>t.kind==='tenant')?`<div class="acts"><button data-act="noticeall" data-id="${esc(pid)}">📢 ${T('എല്ലാ ടെനന്റിനും അറിയിപ്പ്','Notice to all tenants')}</button></div>`:''}
    ${rs.length?`<section class="box"><h3>⭐ ${T('അതിഥികളുടെ റേറ്റിംഗ്','Guest ratings')} · ${avg('overall').toFixed(1)} (${rs.length})</h3>${RCAT.filter(c=>avg(c[0])>0).map(c=>`<div class="rrow"><span>${esc(lab(RCAT,c[0]))}</span><span class="rbar"><i style="width:${avg(c[0])*20}%"></i></span><b>${avg(c[0]).toFixed(1)}</b></div>`).join('')}
      ${rs.filter(r=>r.note).slice(-3).map(r=>`<p class="mut">“${esc(r.note)}” – ${esc(r.name||'')}</p>`).join('')}</section>`:''}`,{kind:'inbox',id:pid})}
-async function refreshOwnTens(){if(Store.mode!=='db'||Store.anon()||HM()==='tenant')return;const before=inboxCount();try{S.ownTens=await Store.tenOwned()}catch(e){return}const after=inboxCount();
-  if(after>before&&S.ownTensSeen)notifyUpd({name:''},{by:'',text:T('ടെനന്റ് / അതിഥിയിൽ നിന്ന് പുതിയ സന്ദേശം','New message from a tenant or guest'),at:Date.now()});S.ownTensSeen=true;if(after!==before&&!S.ui)render()}
+async function refreshOwnTens(){if(Store.mode!=='db'||Store.anon()||HM()==='tenant')return;S.ownTensAt=Date.now();const before=inboxCount(),eb=JSON.stringify((S.ownTens||[]).map(t=>t.eta||0));try{S.ownTens=await Store.tenOwned()}catch(e){return}const after=inboxCount();
+  if(after>before&&S.ownTensSeen)notifyUpd({name:''},{by:'',text:T('ടെനന്റ് / അതിഥിയിൽ നിന്ന് പുതിയ സന്ദേശം','New message from a tenant or guest'),at:Date.now()});S.ownTensSeen=true;if((after!==before||eb!==JSON.stringify((S.ownTens||[]).map(t=>t.eta||0)))&&!S.ui)render()}
 /* the tenant / guest home */
 function drawTenant(m){
   if(S.tens===undefined){S.tens=null;Store.tenMine().then(r=>{S.tens=r;const g=r.find(t=>t.kind==='guest'&&t.stay?.out<=iso(new Date())&&!t.rated);if(g)notifyUpd({name:g.prop},{by:'',text:T('താമസം എങ്ങനെയുണ്ടായിരുന്നു? റേറ്റ് ചെയ്യൂ','How was your stay? Please rate it'),at:Date.now()});render()}).catch(e=>{S.tens=[];render()})}
@@ -1677,11 +1680,29 @@ function drawTenant(m){
      ${t.pay&&B.bal?`<p class="mut" style="white-space:pre-line">${esc(t.pay)}</p>`:''}</section>`:''}
    ${G?`<section class="box"><h3>${T('എന്റെ ബുക്കിംഗ്','My booking')}</h3><div class="krow"><span>${T('ചെക്ക്-ഇൻ','Check-in')}</span><b>${esc(fdate(G.in))}</b></div><div class="krow"><span>${T('ചെക്ക്-ഔട്ട്','Check-out')}</span><b>${esc(fdate(G.out))}</b></div><div class="krow"><span>${T('ആകെ · അടച്ചത്','Total · paid')}</span><b>${money(G.total)} · ${money(G.paid)}</b></div><div class="krow big"><span>${T('ബാക്കി','Balance')}</span><b>${money(G.bal)}</b></div>
      ${t.rules?`<details><summary>${T('ഹൗസ് റൂൾസ്','House rules')}</summary><p style="white-space:pre-line">${esc(t.rules)}</p></details>`:''}${t.mapLink?`<div class="acts"><a class="ghost" href="${esc(t.mapLink)}" target="_blank" rel="noopener">📍 ${T('ലൊക്കേഷൻ','Location')}</a></div>`:''}</section>`:''}
-   ${past&&!t.rated?rateBox(t):''}${past&&t.rated?`<p class="mut">⭐ ${T('റേറ്റ് ചെയ്തതിന് നന്ദി','Thanks for your rating')}</p>`:''}
+   ${t.kind==='guest'&&G&&!past&&G.status!=='out'?etaBox(t):''}${past&&!t.rated?rateBox(t):''}${past&&t.rated?`<p class="mut">⭐ ${T('റേറ്റ് ചെയ്തതിന് നന്ദി','Thanks for your rating')}</p>`:''}
    ${t.receipts?.length?`<section class="box"><h3>🧾 ${T('രസീതുകൾ','Receipts')}</h3>${t.receipts.slice().reverse().map(x=>`<div class="krow"><span>${esc(x.m)}<br><small>${esc(fdate(x.date))} ${esc(x.mode||'')}</small></span><b>${money(x.amt)}</b></div>`).join('')}</section>`:''}
    ${threadBox(t,'tenant')}
    <div class="acts">${t.contact?.phone?`<a class="ghost" href="tel:${esc(t.contact.phone)}">📞 ${T('ഉടമയെ വിളിക്കുക','Call the owner')}</a>`:''}<button class="ghost" data-act="tback">‹ ${T('എല്ലാം','All')}</button><button class="ghost" data-act="hub">${T('റോൾ മാറ്റുക','Switch role')}</button></div></div>`;
   const th=$('#thr');if(th)th.scrollTop=th.scrollHeight}
+/* arrival: the guest shares only how far they are from the property and about how long it takes – never where they are (owner, 20 Dec 2026) */
+const etaMins=km=>Math.max(1,Math.round(km*1.3/35*60));   // road ≈ 1.3 × straight line, about 35 km/h on Kerala roads
+const agoTxt=t=>{const m=Math.round((Date.now()-num(t))/60000);return m<1?T('ഇപ്പോൾ','just now'):m<60?m+T(' മിനിറ്റ് മുമ്പ്',' min ago'):Math.round(m/60)+T(' മണിക്കൂർ മുമ്പ്',' h ago')};
+const etaLine=e=>e?.arrived?T('എത്തി ✓','Arrived ✓'):`${num(e?.km).toFixed(num(e?.km)<10?1:0)} km · ${T('ഏകദേശം ','about ')}${etaMins(num(e?.km))} ${T('മിനിറ്റ്','min')} · ${agoTxt(e?.at)}`;
+function etaBox(t){const on=S.etaWatch&&S.etaFor===t.id;if(!t.rlat)return '';
+  return `<section class="box"><h3>🚗 ${T('ഞാൻ എത്താൻ എത്ര സമയം – റിസോർട്ടുമായി ഷെയർ ചെയ്യുക','Share my arrival with the property')}</h3>
+   <p class="hint">${T('നിങ്ങൾ എവിടെയാണെന്ന് അല്ല, പ്രോപ്പർട്ടിയിൽ നിന്ന് എത്ര ദൂരം, ഏകദേശം എത്ര സമയം എന്ന് മാത്രം അവർക്ക് കാണാം. ആപ്പ് തുറന്നിരിക്കുമ്പോൾ മാത്രം പുതുക്കും. എപ്പോൾ വേണമെങ്കിലും നിർത്താം.','They see only how far you are from the property and about how long it takes – not where you are. It updates while ProMan is open, and you can stop any time.')}</p>
+   ${t.eta?.on||t.eta?.arrived?`<p><b>${esc(etaLine(t.eta))}</b></p>`:''}
+   <div class="acts">${on?`<button class="ghost" data-act="etastop">■ ${T('ഷെയർ നിർത്തുക','Stop sharing')}</button>`:`<button class="pri" data-act="etastart">📍 ${T('ഷെയർ തുടങ്ങുക','Start sharing')}</button>`}</div></section>`}
+function etaStart(t){if(!navigator.geolocation){toast(T('ഈ ഫോണിൽ ലൊക്കേഷൻ ഇല്ല','Location is not available on this phone'));return}
+  etaStop(true);S.etaFor=t.id;let lastSent=0;
+  S.etaWatch=navigator.geolocation.watchPosition(async pos=>{const km=kmBetween({lat:pos.coords.latitude,lng:pos.coords.longitude},{lat:t.rlat,lng:t.rlng});
+    if(Date.now()-lastSent<90000&&km>0.3)return;lastSent=Date.now();
+    if(km<=0.3){await Store.setEta(t,{on:false,arrived:true,km:0,at:Date.now()});etaStop(true);toast(T('എത്തി! സ്വാഗതം 🙏','You have arrived! Welcome 🙏'));render();return}
+    await Store.setEta(t,{on:true,km:+km.toFixed(1),mins:etaMins(km),at:Date.now()});render()},
+   e=>{toast(T('ലൊക്കേഷൻ അനുവദിച്ചില്ല','Location was not allowed'));etaStop(true);render()},{enableHighAccuracy:false,maximumAge:60000,timeout:30000});render()}
+function etaStop(quiet){if(S.etaWatch!=null){try{navigator.geolocation.clearWatch(S.etaWatch)}catch(e){}}const id=S.etaFor;S.etaWatch=null;S.etaFor=null;
+  if(!quiet&&id){const t=(S.tens||[]).find(x=>x.id===id);if(t)Store.setEta(t,{on:false,at:Date.now()})}}
 function rateBox(t){const R=S.rdraft||(S.rdraft={});const stars=k=>`<span class="stars" role="group" aria-label="${esc(k==='overall'?T('മൊത്തം','Overall'):lab(RCAT,k))}">${[1,2,3,4,5].map(n=>`<button type="button" class="st${num(R[k])>=n?' on':''}" data-star="${k}" data-n="${n}" aria-label="${n}">★</button>`).join('')}</span>`;
   return `<section class="box rate"><h3>⭐ ${T('താമസം റേറ്റ് ചെയ്യൂ','Rate your stay')}</h3><div class="krow"><b>${T('മൊത്തം','Overall')}</b>${stars('overall')}</div>${RCAT.map(c=>`<div class="krow"><span>${esc(lab(RCAT,c[0]))}</span>${stars(c[0])}</div>`).join('')}
    <label for="r-note">${T('ഉടമയോട് പറയാനുള്ളത് (ആവശ്യമെങ്കിൽ)','Anything to tell the owner (optional)')}</label><textarea id="r-note" rows="2">${esc(R.note||'')}</textarea><div class="bar"><button class="pri" data-act="rsend">${T('റേറ്റിംഗ് അയക്കുക','Send rating')}</button></div></section>`}
@@ -1820,6 +1841,8 @@ document.addEventListener('click',async e=>{
   else if(act==='rsend'){const t=S.tcur,R=S.rdraft||{};if(!num(R.overall)){toast(T('മൊത്തം സ്റ്റാർ തിരഞ്ഞെടുക്കുക','Please choose the overall stars'));return}const stars={};['overall',...RCAT.map(c=>c[0])].forEach(k=>{if(num(R[k]))stars[k]=num(R[k])});
     try{await Store.rate(t,{stars,note:$('#r-note')?.value.trim()||''});S.rdraft=null;toast(T('നന്ദി! റേറ്റിംഗ് അയച്ചു','Thank you! Rating sent'));render()}catch(e){toast(T('അയക്കാനായില്ല','Could not send'))}}
   else if(act==='langs')openLangs();
+  else if(act==='etastart'){if(S.tcur)etaStart(S.tcur)}
+  else if(act==='etastop'){etaStop(false);render()}
   else if(act==='leadnew')openLead();
   else if(act==='leaddel'){if(await ask(T('ഈ ആവശ്യം പിൻവലിക്കണോ? ഉടമകൾക്ക് ഇനി കാണില്ല.','Withdraw this request? Owners will no longer see it.'),T('പിൻവലിക്കുക','Withdraw'))){await Store.delLead(a.dataset.id);S.myLeads=undefined;S.allLeads=undefined;render()}}
   else if(act==='leadadd'){const l=(S.allLeads||[]).find(x=>x.id===a.dataset.id);if(l){await Store.saveBook({id:'b'+uid(),propId:S.cur,enq:true,status:'enq',source:'proman',leadId:l.id,guest:l.name,phone:l.phone,in:l.in,out:l.out,adults:l.guests,kids:0,units:[],msg:[l.msg,l.budget?T('ബജറ്റ് ','Budget ')+money(l.budget):''].filter(Boolean).join(' · '),created:Date.now(),updated:Date.now()});toast(T('അന്വേഷണത്തിൽ ചേർത്തു','Added to enquiries'));render()}}
