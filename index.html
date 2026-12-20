@@ -121,6 +121,7 @@ body.calonly .stats,body.calonly #mlabel,body.calonly #back,body.calonly #team,b
 .rg-occ{background:#fde2e1;color:#8a1c14}.rg-arr{background:#fff1c9;color:#7a5200}.rg-cln{background:#e1ecfd;color:#173f8a}.rg-free{background:#dcf5e3;color:#145c2c}.rgk{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}
 .leadad{background:linear-gradient(135deg,#fff6dc,#eaf6ee);border:1px solid #e9d9a6;border-radius:16px;padding:14px;margin:12px 0}.leadad p{margin:6px 0;font-size:14px}.mylead{margin-top:8px}
 label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:10px 0}label.chk input{width:auto;margin-top:3px}
+.seen{color:#067647}.msg.me .seen{color:#c7eb8f}.remind{margin-top:8px;align-items:center;flex-wrap:wrap;gap:6px}.remind span{font-size:12.5px;width:100%}.msg.me .remind a{background:#fff;color:#14532d}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#d92d20;color:#fff;font-size:12px;font-weight:700}
 .thread{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px 2px}.msg{max-width:86%;padding:10px 12px;border-radius:14px;font-size:14.5px;line-height:1.45}.msg small{display:block;margin-top:4px;opacity:.7;font-size:11.5px}
 .msg.me{align-self:flex-end;background:#14532d;color:#fff;border-bottom-right-radius:4px}.msg.them{align-self:flex-start;background:var(--card,#fff);border:1px solid var(--line);border-bottom-left-radius:4px}.msg.note{background:#fffaeb;color:#7a2e0e;border:1px solid #fedf89}
@@ -583,7 +584,8 @@ const Store={mode:'loading',fb:null,uid:null,
     await F.setDoc(F.doc(db,'promanTen',t.id,'msgs',m.id),clean(m));
     const o=side==='owner'?'unreadT':'unreadO';await F.setDoc(F.doc(db,'promanTen',t.id),{last:{text:String(m.text||'').slice(0,120),by:side,at:m.at,type:m.type||'msg'},[o]:num(t[o])+1},{merge:true});t[o]=num(t[o])+1;return m},
   async setMsg(t,m){const {F,db}=this.fb;await F.setDoc(F.doc(db,'promanTen',t.id,'msgs',m.id),clean(m))},
-  async seen(t,side){const f=side==='owner'?'unreadO':'unreadT';if(!num(t[f]))return;t[f]=0;const {F,db}=this.fb;try{await F.setDoc(F.doc(db,'promanTen',t.id),{[f]:0},{merge:true})}catch(e){}},
+  async seen(t,side){const f=side==='owner'?'unreadO':'unreadT',g=side==='owner'?'seenO':'seenT',now=Date.now();if(!num(t[f])&&now-num(t[g])<60000)return;t[f]=0;t[g]=now;const {F,db}=this.fb;try{await F.setDoc(F.doc(db,'promanTen',t.id),{[f]:0,[g]:now},{merge:true})}catch(e){}},
+  watchTen(id,cb){const {F,db}=this.fb;return F.onSnapshot(F.doc(db,'promanTen',id),d=>{if(d.exists())cb(d.data())},e=>console.log(e))},
   async rate(t,r){const {F,db}=this.fb;await F.setDoc(F.doc(db,'promanRatings',t.id),clean({id:t.id,pid:t.pid,ownerUid:t.ownerUid,key:this.tenKey(S.login?.phone),name:S.login?.name||t.name||'',...r,at:Date.now()}));await F.setDoc(F.doc(db,'promanTen',t.id),{rated:Date.now()},{merge:true});t.rated=Date.now()},
   async ratings(pid){if(this.mode!=='db')return [];const {F,db}=this.fb;try{const q=await F.getDocs(F.query(F.collection(db,'promanRatings'),F.where('pid','==',pid)));return q.docs.map(d=>d.data())}catch(e){return []}},
   /* guests looking for a stay (owner, 20 Dec 2026): a searcher who says yes leaves a request; owners near that place see it */
@@ -1613,18 +1615,33 @@ function tenOfBook(b){if(!['ok','in','out'].includes(b.status))return null;const
 const CCAT=[['water','വെള്ളം / പ്ലംബിംഗ്','Water / plumbing'],['power','കറന്റ് / ഇലക്ട്രിക്കൽ','Electricity'],['clean','ക്ലീനിംഗ്','Cleaning'],['repair','റിപ്പയർ','Repair'],['noise','ശബ്ദം / അയൽക്കാർ','Noise / neighbours'],['other','മറ്റുള്ളവ','Other']];
 const CSTAT=[['new','പുതിയത്','New'],['doing','നടക്കുന്നു','In progress'],['done','ശരിയാക്കി','Fixed']];
 const RCAT=[['service','സർവീസ്, സ്റ്റാഫ്','Service and staff'],['clean','വൃത്തി','Cleanliness'],['room','റൂം, ബെഡ്','Room and bed'],['food','ഭക്ഷണം','Food'],['facility','സൗകര്യങ്ങൾ','Facilities and surroundings'],['value','പണത്തിനൊത്ത മൂല്യം','Value for money']];
-function msgHtml(m,me){const mine=m.by===me,cx=m.type==='complaint';
+/* was it seen? the other side's last open of the thread is after the message */
+const seenBy=(t,m)=>num(m.by==='owner'?t.seenT:t.seenO)>=num(m.at);
+function remindText(t,m,me){const link=location.origin+location.pathname,who=me==='owner'?(t.prop||'ProMan'):(t.name||T('ടെനന്റ്','Your tenant'))+' · '+(t.unit||'');
+  return T(`നമസ്കാരം,
+ProMan-ൽ ${who}-ൽ നിന്ന് ഒരു സന്ദേശം ഉണ്ട്, ഇതുവരെ കണ്ടിട്ടില്ല:
+"${String(m.text||'').slice(0,300)}"
+കാണാനും മറുപടി കൊടുക്കാനും ProMan തുറക്കുക: ${link}`,`Hello,
+There is a message for you on ProMan from ${who} that you have not seen yet:
+"${String(m.text||'').slice(0,300)}"
+Open ProMan to read it and reply: ${link}`)}
+function remindActs(t,m,me){const ph=me==='owner'?String((t.keys||[])[0]||'').slice(2):t.contact?.phone;if(!waNum(ph))return'';
+  return `<div class="acts remind"><span>${T('ഇതുവരെ കണ്ടിട്ടില്ല – ഓർമ്മിപ്പിക്കാം:','Not seen yet – remind them:')}</span><a class="wa" target="_blank" rel="noopener" href="${esc(waL(ph,remindText(t,m,me)))}">WhatsApp</a><a class="ghost" href="tel:+91${esc(String(ph).replace(/\D/g,'').slice(-10))}">📞 ${T('വിളിക്കുക','Call')}</a></div>`}
+function msgHtml(m,me,t,lastMine){const mine=m.by===me,cx=m.type==='complaint';
   return `<div class="msg ${mine?'me':'them'}${m.type==='notice'?' note':''}">${cx?`<div class="mtags"><span class="etag" style="background:#b42318">${T('പരാതി','Complaint')} · ${esc(lab(CCAT,m.cat))}</span><span class="etag" style="background:${m.st==='done'?'#067647':m.st==='doing'?'#b54708':'#475467'}">${esc(lab(CSTAT,m.st||'new'))}</span></div>`:''}${m.type==='notice'?`<b>📢 ${T('അറിയിപ്പ്','Notice')}</b><br>`:''}${esc(m.text||'').replace(/\n/g,'<br>')}
-   <small>${esc(m.name||'')} · ${esc(new Date(m.at).toLocaleString(LANG==='en'?'en-IN':'ml-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small>
+   <small>${esc(m.name||'')} · ${esc(new Date(m.at).toLocaleString(LANG==='en'?'en-IN':'ml-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}${mine&&t?(seenBy(t,m)?` · <b class="seen">✓✓ ${T('കണ്ടു','Seen')}</b>`:` · ✓ ${T('അയച്ചു, കണ്ടിട്ടില്ല','Sent, not seen')}`):''}</small>
+   ${mine&&t&&lastMine&&!seenBy(t,m)?remindActs(t,m,me):''}
    ${cx&&me==='owner'?`<div class="acts">${CSTAT.filter(x=>x[0]!==(m.st||'new')).map(x=>`<button class="ghost" data-act="cst" data-m="${esc(m.id)}" data-s="${x[0]}">${esc(lab(CSTAT,x[0]))}</button>`).join('')}</div>`:''}</div>`}
 function threadBox(t,side){const ms=S.msgs?.[t.id]||[];
-  return `<section class="box"><h3>💬 ${side==='owner'?T('സന്ദേശങ്ങൾ','Messages'):T('ഉടമയുമായി സന്ദേശം','Messages with the owner')}</h3><div class="thread" id="thr">${ms.length?ms.map(m=>msgHtml(m,side)).join(''):`<p class="none">${T('ഇതുവരെ സന്ദേശമില്ല','No messages yet')}</p>`}</div>
+  return `<section class="box"><h3>💬 ${side==='owner'?T('സന്ദേശങ്ങൾ','Messages'):T('ഉടമയുമായി സന്ദേശം','Messages with the owner')}</h3><div class="thread" id="thr">${ms.length?ms.map((m,i)=>msgHtml(m,side,t,m.by===side&&!ms.slice(i+1).some(x=>x.by===side))).join(''):`<p class="none">${T('ഇതുവരെ സന്ദേശമില്ല','No messages yet')}</p>`}</div>
    <form id="msgf" class="mform">${side!=='owner'?`<div class="chips secs"><button type="button" class="chip" data-mkind="msg" aria-pressed="${S.mkind!=='complaint'}">${T('സന്ദേശം','Message')}</button><button type="button" class="chip" data-mkind="complaint" aria-pressed="${S.mkind==='complaint'}">⚠ ${T('പരാതി','Complaint')}</button></div>
      ${S.mkind==='complaint'?sel('m-cat',T('എന്തിനെക്കുറിച്ച്','About'),CCAT,'water'):''}`:`<div class="chips secs"><button type="button" class="chip" data-mkind="msg" aria-pressed="${S.mkind!=='notice'}">${T('മറുപടി','Reply')}</button>${t.kind==='tenant'?`<button type="button" class="chip" data-mkind="notice" aria-pressed="${S.mkind==='notice'}">📢 ${T('അറിയിപ്പ്','Notice')}</button>`:''}</div>`}
      <label for="m-t" class="sr">${T('സന്ദേശം','Message')}</label><textarea id="m-t" rows="2" placeholder="${T('ഇവിടെ എഴുതുക…','Write here…')}" required></textarea>
      <div class="bar"><button class="pri">${T('അയക്കുക','Send')}</button></div></form></section>`}
 function openThread(t,side){S.tcur=t;S.tside=side;S.mkind='msg';if(S.unsubMsg)S.unsubMsg();S.msgs=S.msgs||{};
-  S.unsubMsg=Store.watchMsgs(t.id,ms=>{const was=(S.msgs[t.id]||[]).length;S.msgs[t.id]=ms;const nw=ms.slice(was).filter(m=>m.by!==side);if(was&&nw.length)notifyUpd({name:t.prop},{by:nw[0].name,text:nw[0].text,at:nw[0].at});drawThreadNow()});
+  const u1=Store.watchMsgs(t.id,ms=>{const was=(S.msgs[t.id]||[]).length;S.msgs[t.id]=ms;const nw=ms.slice(was).filter(m=>m.by!==side);if(was&&nw.length){notifyUpd({name:t.prop},{by:nw[0].name,text:nw[0].text,at:nw[0].at});if(document.visibilityState==='visible')Store.seen(t,side)}drawThreadNow()});
+  const u2=Store.watchTen(t.id,d=>{const ch=d.seenO!==t.seenO||d.seenT!==t.seenT;Object.assign(t,{seenO:d.seenO,seenT:d.seenT,unreadO:d.unreadO,unreadT:d.unreadT});if(ch)drawThreadNow()});
+  S.unsubMsg=()=>{u1&&u1();u2&&u2()};
   Store.seen(t,side);drawThreadNow()}
 function drawThreadNow(){const t=S.tcur;if(!t)return;if(S.tside==='owner'){if(S.ui?.kind==='thread'||S.ui?.kind===undefined)ownerThreadSheet(t);return}render()}
 function ownerThreadSheet(t){const keep=$('#m-t')?.value||'';
@@ -1638,7 +1655,7 @@ async function openInbox(pid){const P=allProps()[pid];S.ownTens=await Store.tenO
   const avg=k=>{const v=rs.map(r=>num(r.stars?.[k])).filter(x=>x>0);return v.length?v.reduce((a,x)=>a+x,0)/v.length:0};
   openSheet(`<div class="sh"><div><h2>💬 ${T('സന്ദേശങ്ങൾ, പരാതികൾ, റേറ്റിംഗ്','Messages, complaints and ratings')}</h2><small>${esc(P?.name||'')}</small></div>${X()}</div>
    <p class="hint">${T('റൂമിലോ ബുക്കിംഗിലോ ഫോൺ നമ്പർ ഉള്ള ടെനന്റിനും അതിഥിക്കും ആ നമ്പർ വെച്ച് ProMan-ൽ ലോഗിൻ ചെയ്യാം – അവരുടെ ബിൽ, രസീത് കാണാം, നിങ്ങൾക്ക് സന്ദേശവും പരാതിയും അയക്കാം.','Tenants and guests whose number is on a room or booking can sign in to ProMan with that number – they see their bill and receipts, and can message you or raise a complaint.')}</p>
-   ${ts.length?`<div class="ulist">${ts.map(t=>`<button class="grow" data-act="othread" data-id="${esc(t.id)}" style="all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);width:100%"><span><b>${esc(t.unit||'')} · ${esc(t.name||'')}</b>${num(t.unreadO)?` <span class="badge">${num(t.unreadO)}</span>`:''}<br><small>${t.last?esc((t.last.type==='complaint'?'⚠ ':'')+t.last.text):T('സന്ദേശമില്ല','No messages')}</small></span><span>›</span></button>`).join('')}</div>`:`<p class="none">${T('ഇതുവരെ ഇല്ല. ടെനന്റിന്റെ / അതിഥിയുടെ ഫോൺ നമ്പർ സേവ് ചെയ്താൽ ഇവിടെ വരും.','None yet. Save the tenant’s or guest’s phone number and they appear here.')}</p>`}
+   ${ts.length?`<div class="ulist">${ts.map(t=>`<button class="grow" data-act="othread" data-id="${esc(t.id)}" style="all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);width:100%"><span><b>${esc(t.unit||'')} · ${esc(t.name||'')}</b>${num(t.unreadO)?` <span class="badge">${num(t.unreadO)}</span>`:''}<br><small>${t.last?esc((t.last.type==='complaint'?'⚠ ':'')+t.last.text):T('സന്ദേശമില്ല','No messages')}</small>${t.last?.by==='owner'&&num(t.seenT)<num(t.last.at)?`<br><span class="etag" style="background:#b54708">${T('ടെനന്റ് കണ്ടിട്ടില്ല','Not seen by them')}</span>`:t.last?.by==='owner'?`<br><small class="seen">✓✓ ${T('കണ്ടു','Seen')}</small>`:''}</span><span>›</span></button>`).join('')}</div>`:`<p class="none">${T('ഇതുവരെ ഇല്ല. ടെനന്റിന്റെ / അതിഥിയുടെ ഫോൺ നമ്പർ സേവ് ചെയ്താൽ ഇവിടെ വരും.','None yet. Save the tenant’s or guest’s phone number and they appear here.')}</p>`}
    ${ts.some(t=>t.kind==='tenant')?`<div class="acts"><button data-act="noticeall" data-id="${esc(pid)}">📢 ${T('എല്ലാ ടെനന്റിനും അറിയിപ്പ്','Notice to all tenants')}</button></div>`:''}
    ${rs.length?`<section class="box"><h3>⭐ ${T('അതിഥികളുടെ റേറ്റിംഗ്','Guest ratings')} · ${avg('overall').toFixed(1)} (${rs.length})</h3>${RCAT.filter(c=>avg(c[0])>0).map(c=>`<div class="rrow"><span>${esc(lab(RCAT,c[0]))}</span><span class="rbar"><i style="width:${avg(c[0])*20}%"></i></span><b>${avg(c[0]).toFixed(1)}</b></div>`).join('')}
      ${rs.filter(r=>r.note).slice(-3).map(r=>`<p class="mut">“${esc(r.note)}” – ${esc(r.name||'')}</p>`).join('')}</section>`:''}`,{kind:'inbox',id:pid})}
@@ -1978,6 +1995,18 @@ document.addEventListener('submit',async e=>{if(e.target.id!=="msgf")return;e.pr
   const m={type:S.mkind==='complaint'?'complaint':S.mkind==='notice'?'notice':'msg',text:ta.value.trim()};if(m.type==='complaint'){m.cat=$('#m-cat')?.value||'other';m.st='new'}
   try{await Store.sendMsg(t,m,S.tside==='owner'?'owner':'tenant');ta.value='';toast(m.type==='complaint'?T('പരാതി അയച്ചു','Complaint sent'):T('അയച്ചു','Sent'))}catch(err){console.log(err);toast(T('അയക്കാനായില്ല','Could not send'))}});
 setInterval(()=>{if(document.visibilityState==='visible')refreshOwnTens()},60000);setTimeout(refreshOwnTens,4000);
+/* usage numbers for the ListOut admin (owner, 20 Dec 2026): counts only – no names of tenants or guests, no IDs, no money per person */
+async function pushStats(){if(Store.mode!=='db'||!Store.uid||!S.ready)return;const {F,db}=Store.fb;
+  const ps=Object.values(allProps()).filter(p=>!p.virtual&&mine(p)),ids=new Set(ps.map(p=>p.id)),rs=Object.values(S.rooms).filter(r=>ids.has(r.propId||'main'));
+  const rooms=rs.filter(r=>r.kind!=='unit'),units=rs.filter(r=>r.kind==='unit'),mo=ym(new Date()),bk=Object.values(S.bookings).filter(b=>ids.has(b.propId)&&!dead(b));
+  const byType={};ps.forEach(p=>{const k=p.ptype||'res';byType[k]=(byType[k]||0)+1});
+  const d={uid:Store.uid,phone:S.login?.phone||'',name:S.login?.name||'',mode:S.settings.mode||'',lang:LANG,props:ps.length,byType,places:[...new Set(ps.map(p=>String(p.location||'').split(',').pop().trim()).filter(Boolean))].slice(0,10),
+    shared:ps.filter(p=>p.space).length,listed:ps.filter(p=>p.listed).length,rooms:rooms.length,occupied:rooms.filter(r=>r.tenant?.name).length,people:rooms.reduce((a,r)=>a+(r.occupants||[]).length,0),
+    idMissing:rooms.reduce((a,r)=>a+(r.occupants||[]).filter(o=>!o.idNo).length,0),units:units.length,bookMonth:bk.filter(b=>String(b.in||'').startsWith(mo)&&!isEnq(b)).length,
+    guestsMonth:bk.filter(b=>String(b.in||'').startsWith(mo)&&!isEnq(b)).reduce((a,b)=>a+num(b.adults)+num(b.kids),0),enqMonth:bk.filter(b=>isEnq(b)&&num(b.created)>=new Date(mo+'-01').getTime()).length,
+    tenCards:(S.ownTens||[]).length,tenUser:(S.tens||[]).length,last:Date.now(),v:3};
+  if(!S.statsFirst)S.statsFirst=1;try{await F.setDoc(F.doc(db,'promanStats',Store.uid),clean(d),{merge:true})}catch(e){console.log('stats',e)}}
+setTimeout(pushStats,6000);setInterval(()=>{if(document.visibilityState==='visible')pushStats()},10*60000);
 addEventListener('popstate',e=>{const st=e.state&&e.state.pm;if(!st)return;NAVBUSY=true;S.hub=st.h;if(st.m)S.settings.mode=st.m;S.cur=st.c;S.sec=st.s;S.bsub=st.b;S.find=null;
   try{closeSheet()}catch(er){}NAVK=JSON.stringify(st);try{render()}finally{NAVBUSY=false}drawNav();try{scrollTo(0,0)}catch(er){}});
 function drawNav(){let n=document.getElementById('navb');if(!S.login||CALONLY){if(n)n.style.display='none';return}
