@@ -124,6 +124,7 @@ label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:10
 .seen{color:#067647}.msg.me .seen{color:#c7eb8f}.remind{margin-top:8px;align-items:center;flex-wrap:wrap;gap:6px}.remind span{font-size:12.5px;width:100%}.msg.me .remind a{background:#fff;color:#14532d}
 .helprow{align-items:end;border-top:1px solid var(--line);padding-top:6px}.helprow .hl{grid-column:1/-1}
 .bedc{font-size:10px;opacity:.75}.bedin{display:inline-flex;align-items:center;gap:4px;margin-left:6px}.bedin input{width:56px;padding:4px 6px}
+.recbox .thumbs{display:flex;gap:6px;margin-top:4px}.recbox .thumbs img{width:56px;height:56px;object-fit:cover;border-radius:8px}
 .agban{border-color:#f79009;background:light-dark(#fffaeb,#2a2212)}.agrow{padding:8px 0;border-top:1px solid var(--line)}.agrow small{display:block}.agrow .acts{margin-top:6px;flex-wrap:wrap}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#d92d20;color:#fff;font-size:12px;font-weight:700}
 .thread{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px 2px}.msg{max-width:86%;padding:10px 12px;border-radius:14px;font-size:14.5px;line-height:1.45}.msg small{display:block;margin-top:4px;opacity:.7;font-size:11.5px}
@@ -806,7 +807,7 @@ function draw(){
       m.innerHTML=nopw+`<div class="home">${allp.length?`<button class="ghost cback" data-sec="all">← ${T('എന്റെ പ്രോപ്പർട്ടികൾ','My properties')}</button>`:''}${picker()}${allp.length?'':tools}</div>`;return}
     const used=CATS.filter(c=>allp.some(p=>catOf(p)===c.k)),f=used.some(c=>c.k===S.sec)?S.sec:'all';
     const shown=sortP(allp.filter(p=>f==='all'||catOf(p)===f));
-    m.innerHTML=nopw+agBanner(null)+`<div class="home">${used.length>1?`<div class="chips secs"><button class="chip" data-sec="all" aria-pressed="${f==='all'}">${T('എല്ലാം','All')}<i>${allp.length}</i></button>${used.map(c=>`<button class="chip" data-sec="${c.k}" aria-pressed="${f===c.k}">${T(c.ml,c.en)}<i>${allp.filter(p=>catOf(p)===c.k).length}</i></button>`).join('')}</div>`:''}
+    m.innerHTML=nopw+agBanner(null)+dueBanner(null)+`<div class="home">${used.length>1?`<div class="chips secs"><button class="chip" data-sec="all" aria-pressed="${f==='all'}">${T('എല്ലാം','All')}<i>${allp.length}</i></button>${used.map(c=>`<button class="chip" data-sec="${c.k}" aria-pressed="${f===c.k}">${T(c.ml,c.en)}<i>${allp.filter(p=>catOf(p)===c.k).length}</i></button>`).join('')}</div>`:''}
       <div class="pgrid">${shown.map(p=>`<div class="pwrap">${card(p)}${(!p.space||Store.can(p.id,'prop'))?`<button class="pedit" data-act="prop" data-id="${esc(p.id)}" aria-label="${T('എഡിറ്റ് ചെയ്യുക: ','Edit: ')}${esc(p.name||'')}">✏️ ${T('എഡിറ്റ്','Edit')}</button>`:''}</div>`).join('')}</div>
       <button class="addp" data-sec="pick">${T('+ പുതിയ പ്രോപ്പർട്ടി ചേർക്കുക','+ Add a new property')}</button>${tools}</div>`;
     loadCovers(m);return}
@@ -830,10 +831,10 @@ function draw(){
   if(!list.length){m.innerHTML=`<div class="none">${T('ഒന്നും കണ്ടില്ല','Nothing found')}</div>`;return}
   const groups={};list.forEach(r=>{const k=String(r.floor||'').trim();(groups[k]=groups[k]||[]).push(r)});
   const fl=Object.keys(groups).sort((a,b)=>floorKey(b)-floorKey(a));
-  m.innerHTML=inboxBtn(P)+agBanner(P.id)+occBox(P)+typesBox(P)+'<div class="roof"></div><div class="bld">'+fl.map(f=>`<section class="floor"><h3>${esc(floorName(f))} <span class="mut">· ${groups[f].length} ${T('റൂം','rooms')}</span><button class="ghost fadd" data-act="addfl" data-fl="${esc(f)}">${T('+ ഈ നിലയിൽ റൂം','+ Room on this floor')}</button></h3><div class="tiles">${
+  m.innerHTML=inboxBtn(P)+agBanner(P.id)+dueBanner(P.id)+occBox(P)+typesBox(P)+'<div class="roof"></div><div class="bld">'+fl.map(f=>`<section class="floor"><h3>${esc(floorName(f))} <span class="mut">· ${groups[f].length} ${T('റൂം','rooms')}</span><button class="ghost fadd" data-act="addfl" data-fl="${esc(f)}">${T('+ ഈ നിലയിൽ റൂം','+ Room on this floor')}</button></h3><div class="tiles">${
     groups[f].sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(r=>{const s=status(r,now);
       return `<button class="tile s-${s.k}" data-room="${esc(r.id)}"><span class="no">${esc(r.no)}</span><span class="nm">${esc(r.tenant?.name||(r.occupants||[]).find(o=>o.name)?.name||'—')}</span><small>${esc([r.layout&&lab(LAYOUT,r.layout),r.tenant?.name&&money(mdue(r))+per(r)].filter(Boolean).join(' · '))}</small><span class="st">${esc(s.t)}</span>${agWarn(r)&&r.tenant?.name?`<span class="agf">${esc(agInfo(r).t)}</span>`:''}</button>`}).join('')
-  }</div></section>`).join('')+'</div>'+`<div class="acts" style="max-width:1000px;margin:12px auto 0"><button data-act="floor">${T('+ ഒരു നില മുഴുവൻ ചേർക്കുക','+ Add a whole floor')}</button></div>`;
+  }</div></section>`).join('')+'</div>'+`<div class="acts" style="max-width:1000px;margin:12px auto 0"><button data-act="floor">${T('+ ഒരു നില മുഴുവൻ ചേർക്കുക','+ Add a whole floor')}</button></div>`+`<div class="rwrap">${recBox(P)}</div>`;
 }
 
 /* ---------- sheet helpers ---------- */
@@ -1281,8 +1282,8 @@ function drawResort(P,m,now){
   const tab=S.rtab||'today',TABS=[['today','📊',T('ഇന്ന്','Today')],['enq','✉️',T('അന്വേഷണം','Enquiries')],['cal','📅',T('കലണ്ടർ','Calendar')],['book','🛏️',T('ബുക്കിംഗ്','Bookings')],['units','🏡',T('യൂണിറ്റുകൾ','Units')]];
   const nwait=booksOf(P.id).filter(b=>(b.enq||b.status==='enq')&&stageOf(b)==='new').length;
   const NAV=`<nav class="rtabs" aria-label="${T('റിസോർട്ട്','Resort')}">${TABS.map(([k,ic,l])=>`<button data-tab="${k}" aria-current="${tab===k?'page':'false'}"><span>${ic}</span>${l}${k==='enq'&&nwait?`<i>${nwait}</i>`:''}</button>`).join('')}</nav>`;
-  if(tab!=='units'){m.innerHTML=`<div class="rwrap rtabbed">${tab==='today'?drawToday(P,us,live,td):tab==='enq'?drawEnq(P):tab==='cal'?CALSEC:BOOKSEC+drawGuests(P)}</div>${NAV}`;return}
-  m.innerHTML=`<div class="rwrap rtabbed">${typesBox(P)}
+  if(tab!=='units'){m.innerHTML=`<div class="rwrap rtabbed">${tab==='today'?dueBanner(P.id)+drawToday(P,us,live,td):tab==='enq'?drawEnq(P):tab==='cal'?CALSEC:BOOKSEC+drawGuests(P)}</div>${NAV}`;return}
+  m.innerHTML=`<div class="rwrap rtabbed">${typesBox(P)}${recBox(P)}
   <section class="box avb"><h3>${T('ലഭ്യത നോക്കുക','Check availability')}</h3><div class="g2 avin">${fld('av-in',T('ചെക്ക്-ഇൻ','Check-in'),ai,'date',`min="${td}"`)}${fld('av-out',T('ചെക്ക്-ഔട്ട്','Check-out'),ao,'date',`min="${addDays(ai,1)}"`)}</div>
    <p class="avs"><b>${free.length}</b> / ${us.length} ${T('യൂണിറ്റ് ഒഴിവുണ്ട്','units free')} · ${nn} ${T('രാത്രി','nights')}</p>
    <div class="avl">${av.map(x=>`<div class="avu ${x.hard.length?'no':'yes'}"><span><b>${esc(x.u.no)}</b> <small>${esc(lab(UTYPE,x.u.utype))}${x.bf!==null?' · '+x.bf+'/'+num(x.u.beds)+T(' ബെഡ് ഒഴിവ്',' beds free'):x.u.cap?' · '+num(x.u.cap)+T(' പേർ',' guests'):''}${x.u.rate?' · '+money(x.u.rate)+(isDorm(x.u)?T('/ബെഡ്/രാത്രി','/bed/night'):T('/രാത്രി','/night')):''}</small>
@@ -1803,6 +1804,65 @@ ${contactLine(P)}`,
 The rent agreement for room ${r.no}, ${P.name||''} ${past?'ended':'ends'} on ${fdate(end)}.
 Please let us know whether you will renew it or leave.
 ${contactLine(P)}`)}
+
+/* documents and licences, and the maintenance schedule (owner, 20 Dec 2026): kept on the property (P.docs, P.mjobs).
+   A document warns from 30 days before its expiry / renewal date; a job from 7 days before it is due; both until renewed or done. */
+const DOCK=[['panchayat','പഞ്ചായത്ത് / മുനിസിപ്പൽ ലൈസൻസ്','Panchayat / municipal licence'],['trade','ട്രേഡ് ലൈസൻസ് (D&O)','Trade licence (D&O)'],['tax','കെട്ടിട നികുതി രസീത്','Building tax receipt'],['landtax','ഭൂനികുതി രസീത്','Land tax receipt'],['insurance','ഇൻഷുറൻസ്','Insurance'],['fire','ഫയർ NOC','Fire NOC'],['pcb','പൊല്യൂഷൻ കൺട്രോൾ ബോർഡ് അനുമതി','Pollution Control Board consent'],['fssai','FSSAI ഫുഡ് ലൈസൻസ്','FSSAI food licence'],['tourism','ടൂറിസം രജിസ്ട്രേഷൻ / ക്ലാസിഫിക്കേഷൻ','Tourism registration / classification'],['lift','ലിഫ്റ്റ് ലൈസൻസ്','Lift licence'],['permit','ബിൽഡിംഗ് പെർമിറ്റ്','Building permit'],['oc','ഒക്യുപൻസി സർട്ടിഫിക്കറ്റ്','Occupancy certificate'],['deed','ആധാരം / പട്ടയം','Title deed'],['gst','GST സർട്ടിഫിക്കറ്റ്','GST certificate'],['conn','കറന്റ് / വെള്ളം കണക്ഷൻ','Electricity / water connection'],['other','മറ്റുള്ളവ','Other']];
+const MJOB=[['tank','വാട്ടർ ടാങ്ക് ക്ലീനിംഗ്','Water tank cleaning',6],['fire','ഫയർ എക്സ്റ്റിങ്ഗ്വിഷർ റീഫിൽ / ചെക്ക്','Fire extinguisher refill / check',12],['lift','ലിഫ്റ്റ് സർവീസ്','Lift service',3],['pump','മോട്ടോർ / പമ്പ് സർവീസ്','Motor / pump service',6],['septic','സെപ്റ്റിക് ടാങ്ക് ക്ലീനിംഗ്','Septic tank cleaning',24],['paint','പെയിന്റിംഗ്','Painting',36],['gen','ജനറേറ്റർ / ഇൻവെർട്ടർ സർവീസ്','Generator / inverter service',6],['pest','പെസ്റ്റ് കൺട്രോൾ','Pest control',6],['ac','AC സർവീസ്','AC service',6],['roof','റൂഫ്, ഗട്ടർ ക്ലീനിംഗ് (മഴയ്ക്ക് മുമ്പ്)','Roof and gutter cleaning (before the monsoon)',12],['other','മറ്റുള്ളവ','Other',12]];
+const addMon=(d,m)=>{if(!d)return '';const x=new Date(d+'T00:00:00');x.setMonth(x.getMonth()+num(m));return iso(x)};
+const dLeft=d=>d?Math.round((new Date(d+'T00:00:00')-new Date(iso(new Date())+'T00:00:00'))/864e5):null;
+const docName=d=>d.kind==='other'&&d.name?d.name:(d.name||lab(DOCK,d.kind));
+const jobName=j=>j.kind==='other'&&j.name?j.name:(j.name||lab(MJOB,j.kind));
+const jobNext=j=>j.next||(j.last&&num(j.every)?addMon(j.last,j.every):'');
+const leftTxt=n=>n<0?T(`${-n} ദിവസം കഴിഞ്ഞു`,`${-n} day${n===-1?'':'s'} overdue`):n===0?T('ഇന്ന്','today'):T(`${n} ദിവസം ബാക്കി`,`in ${n} day${n===1?'':'s'}`);
+function dueRecs(pid){const out=[];for(const P of Object.values(allProps()).filter(p=>!pid||p.id===pid)){if(!mine(P))continue;
+  for(const d of P.docs||[]){const n=dLeft(d.exp);if(n!==null&&n<=30)out.push({P,t:'doc',x:d,n,name:docName(d)})}
+  for(const j of P.mjobs||[]){const n=dLeft(jobNext(j));if(n!==null&&n<=7)out.push({P,t:'job',x:j,n,name:jobName(j)})}}
+  return out.sort((a,b)=>a.n-b.n)}
+function dueBanner(pid){const due=dueRecs(pid);if(!due.length)return '';
+  const k='pm_recn_'+iso(new Date());if(!lsGet(k)){lsSet(k,'1');setTimeout(()=>notifyUpd({name:''},{by:'',text:T(`${due.length} ലൈസൻസ് / ഡോക്യുമെന്റ് / മെയിന്റനൻസ് ശ്രദ്ധിക്കണം`,`${due.length} licence / document / maintenance item${due.length>1?'s':''} need attention`),at:Date.now()}),900)}
+  return `<section class="box agban"><h3>📁 ${T('പുതുക്കാനും ചെയ്യാനുമുള്ളവ','To renew or do')} (${due.length})</h3><p class="hint">${T('പുതിയ തീയതി ചേർക്കുകയോ "ചെയ്തു" അമർത്തുകയോ ചെയ്യുന്നതു വരെ ഇത് ഉണ്ടാകും.','This stays until you add the new date or press Done.')}</p>
+   ${due.map(x=>`<div class="agrow"><span><b>${x.t==='doc'?'📄':'🛠'} ${esc(x.name)}${pid?'':' · '+esc(x.P.name||'')}</b><small class="${x.n<0?'red':''}">${x.t==='doc'?T('കാലാവധി ','Expires ')+esc(fdate(x.x.exp)):T('ചെയ്യേണ്ടത് ','Due ')+esc(fdate(jobNext(x.x)))} · ${esc(leftTxt(x.n))}${x.x.who?' · '+esc(x.x.who):''}</small></span>
+    <div class="acts">${x.t==='doc'?`<button class="ghost" data-act="docedit" data-p="${esc(x.P.id)}" data-id="${esc(x.x.id)}">${T('പുതുക്കി – പുതിയ തീയതി','Renewed – new date')}</button>`:`<button data-act="jobdone" data-p="${esc(x.P.id)}" data-id="${esc(x.x.id)}">✓ ${T('ചെയ്തു','Done')}</button>${x.x.phone?`<a class="ghost" href="tel:${esc(x.x.phone)}">📞 ${esc(x.x.who||'')}</a>`:''}`}</div></div>`).join('')}</section>`}
+function recBox(P){if(!P||P.virtual&&!P.id)return '';const ds=(P.docs||[]).slice().sort((a,b)=>String(a.exp||'9').localeCompare(String(b.exp||'9'))),js=(P.mjobs||[]).slice().sort((a,b)=>String(jobNext(a)||'9').localeCompare(String(jobNext(b)||'9')));
+  const tag=n=>n===null?'':`<span class="tag ${n<0?'no':n<=30?'t-hold':'t-ok'}">${esc(leftTxt(n))}</span>`;
+  setTimeout(()=>{const w=$('.recbox');if(w)loadThumbs(w)},0);
+  return `<section class="box recbox"><h3>📁 ${T('ഡോക്യുമെന്റുകൾ, ലൈസൻസുകൾ','Documents and licences')} (${ds.length})</h3>
+   ${ds.map(d=>`<div class="agrow"><span><b>${esc(docName(d))}</b> ${tag(dLeft(d.exp))}<small>${[d.no&&T('നം. ','No. ')+d.no,d.issued&&T('തീയതി ','Issued ')+fdate(d.issued),d.exp&&T('കാലാവധി ','Valid till ')+fdate(d.exp),num(d.amt)&&money(d.amt),d.note].filter(Boolean).map(esc).join(' · ')}</small>
+     <span class="thumbs">${(d.files||[]).map(k=>`<span class="ph" data-ph="${esc(k)}"></span>`).join('')}</span></span><div class="acts"><button class="ghost" data-act="docedit" data-p="${esc(P.id)}" data-id="${esc(d.id)}">✏️ ${T('എഡിറ്റ്','Edit')}</button></div></div>`).join('')||`<p class="hint">${T('പഞ്ചായത്ത് ലൈസൻസ്, കെട്ടിട നികുതി, ഇൻഷുറൻസ്, ഫയർ NOC… ഫോട്ടോ / PDF സഹിതം ഇവിടെ സൂക്ഷിക്കാം. കാലാവധി തീരും മുമ്പ് ഓർമ്മിപ്പിക്കും.','Panchayat licence, building tax, insurance, fire NOC… keep them here with photos or PDF. ProMan reminds you before they expire.')}</p>`}
+   <div class="acts"><button data-act="docnew" data-p="${esc(P.id)}">+ ${T('ഡോക്യുമെന്റ് ചേർക്കുക','Add a document')}</button></div></section>
+  <section class="box"><h3>🛠 ${T('മെയിന്റനൻസ് ഷെഡ്യൂൾ','Maintenance schedule')} (${js.length})</h3>
+   ${js.map(j=>`<div class="agrow"><span><b>${esc(jobName(j))}</b> ${tag(dLeft(jobNext(j)))}<small>${[num(j.every)&&T(`ഓരോ ${j.every} മാസത്തിലും`,`every ${j.every} month${num(j.every)>1?'s':''}`),j.last&&T('അവസാനം ','last ')+fdate(j.last),jobNext(j)&&T('അടുത്തത് ','next ')+fdate(jobNext(j)),j.who&&(j.who+(j.phone?' '+j.phone:'')),num(j.cost)&&money(j.cost)].filter(Boolean).map(esc).join(' · ')}</small></span>
+     <div class="acts"><button data-act="jobdone" data-p="${esc(P.id)}" data-id="${esc(j.id)}">✓ ${T('ഇന്ന് ചെയ്തു','Done today')}</button><button class="ghost" data-act="jobedit" data-p="${esc(P.id)}" data-id="${esc(j.id)}">✏️</button></div></div>`).join('')||`<p class="hint">${T('വാട്ടർ ടാങ്ക് ക്ലീനിംഗ്, ഫയർ എക്സ്റ്റിങ്ഗ്വിഷർ, ലിഫ്റ്റ്, പമ്പ്, പെയിന്റിംഗ്… സമയമാകുമ്പോൾ ഓർമ്മിപ്പിക്കും.','Water tank cleaning, fire extinguishers, lift, pump, painting… ProMan reminds you when each is due.')}</p>`}
+   <div class="acts"><button data-act="jobnew" data-p="${esc(P.id)}">+ ${T('ജോലി ചേർക്കുക','Add a job')}</button></div></section>`}
+let VF=null;
+function openDoc(pid,id){const P=allProps()[pid];if(!P)return;const d=(P.docs||[]).find(x=>x.id===id)||{kind:'panchayat'};VF={pid,id,files:[...(d.files||[])],pending:{},removed:[]};
+  openSheet(`<form id="docf"><div class="sh"><div><h2>${id?esc(docName(d)):T('പുതിയ ഡോക്യുമെന്റ്','New document')}</h2><small>${esc(P.name||'')}</small></div>${X()}</div>
+  <fieldset><div class="g2">${sel('d-k',T('തരം','Type'),DOCK,d.kind)}${fld('d-n',T('പേര് (ആവശ്യമെങ്കിൽ)','Name (if needed)'),d.name||'')}${fld('d-no',T('നമ്പർ','Number'),d.no||'')}${fld('d-amt',T('അടച്ച തുക ₹','Amount paid ₹'),d.amt||'','number','inputmode="numeric"')}
+   ${fld('d-is',T('ലഭിച്ച / അടച്ച തീയതി','Issued / paid on'),d.issued||'','date')}${fld('d-ex',T('കാലാവധി / പുതുക്കേണ്ട തീയതി','Valid till / renew by'),d.exp||'','date')}</div>
+   ${fld('d-note',T('കുറിപ്പ് (ഓഫീസ്, ആരെ ബന്ധപ്പെടണം…)','Note (office, whom to contact…)'),d.note||'')}<p class="hint">${T('കാലാവധിക്ക് 30 ദിവസം മുമ്പ് മുതൽ, പുതുക്കി പുതിയ തീയതി ചേർക്കുന്നതു വരെ ഓർമ്മിപ്പിക്കും.','You are reminded from 30 days before it expires until you renew it and add the new date.')}</p></fieldset>
+  <fieldset><legend>${T('കോപ്പി (ഫോട്ടോ / PDF)','Copy (photos / PDF)')}</legend><p class="hint">${T('പല പേജുകളുടെ ഫോട്ടോ ചേർത്താൽ സേവ് ചെയ്യുമ്പോൾ ഒറ്റ PDF ആകും.','Photos of several pages become one PDF when you save.')}</p><div class="thumbs" id="dph"></div><label class="file">+ ${T('ഫോട്ടോ / PDF','Photo / PDF')}<input type="file" accept="image/*,application/pdf" multiple data-vfile="1"></label></fieldset>
+  <div class="bar">${id?`<button type="button" class="danger" data-act="docdel">${T('ഡിലീറ്റ്','Delete')}</button>`:''}<button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri">${T('സേവ്','Save')}</button></div></form>`,{kind:'doc'});drawDph()}
+function drawDph(){const w=$('#dph');if(!w||!VF)return;w.innerHTML=VF.files.map(k=>`<span class="pt"><span class="ph" data-ph="${esc(k)}"></span><button type="button" class="x" data-act="rmdph" data-k="${esc(k)}" aria-label="${T('നീക്കുക','Remove')}">✕</button></span>`).join('');loadThumbs(w,VF.pending)}
+async function imgsPdf(datas){let pdf=null;for(const [max,q] of [[1400,.72],[1200,.6],[1000,.5],[850,.42],[700,.36]]){const pages=[];for(const d of datas)pages.push(await toJpeg(d,max,q));pdf=jpegPdf(pages);if(pdf.length<=690000)break}
+  if(pdf.length>690000)return null;let b='';for(let k=0;k<pdf.length;k+=8192)b+=String.fromCharCode.apply(null,pdf.subarray(k,k+8192));return 'data:application/pdf;base64,'+btoa(b)}
+async function saveDoc(){const g=i=>$('#'+i).value.trim(),P=allProps()[VF.pid];if(!P)return;
+  const imgs=VF.files.filter(k=>/^data:image\//.test(VF.pending[k]||''));
+  if(imgs.length>=2){toast(T('PDF ഉണ്ടാക്കുന്നു…','Making the PDF…'));const pdf=await imgsPdf(imgs.map(k=>VF.pending[k]));if(pdf){const nk='v'+uid();VF.pending[nk]=pdf;imgs.forEach(k=>delete VF.pending[k]);VF.files=[...VF.files.filter(k=>!imgs.includes(k)),nk]}}
+  const old=(P.docs||[]).find(x=>x.id===VF.id)||{},d={...old,id:VF.id||'d'+uid(),kind:g('d-k'),name:g('d-n'),no:g('d-no'),amt:num(g('d-amt')),issued:g('d-is'),exp:g('d-ex'),note:g('d-note'),files:VF.files,updated:Date.now()};
+  for(const [k,img] of Object.entries(VF.pending))if(VF.files.includes(k))await Store.putPhoto(k,img,P.id);for(const k of VF.removed)await Store.delPhoto(k,P.id);
+  await Store.saveProp({...P,docs:[...(P.docs||[]).filter(x=>x.id!==d.id),d]});closeSheet();toast(T('സേവ് ചെയ്തു','Saved'));render()}
+function openJob(pid,id){const P=allProps()[pid];if(!P)return;const j=(P.mjobs||[]).find(x=>x.id===id)||{kind:'tank',every:6};
+  openSheet(`<form id="jobf" data-p="${esc(pid)}" data-id="${esc(id||'')}"><div class="sh"><div><h2>${id?esc(jobName(j)):T('പുതിയ മെയിന്റനൻസ് ജോലി','New maintenance job')}</h2><small>${esc(P.name||'')}</small></div>${X()}</div>
+  <fieldset><div class="g2">${sel('j-k',T('ജോലി','Job'),MJOB,j.kind)}${fld('j-n',T('പേര് (ആവശ്യമെങ്കിൽ)','Name (if needed)'),j.name||'')}
+   ${fld('j-ev',T('എത്ര മാസം കൂടുമ്പോൾ','Every how many months'),j.every||'','number','min="1" inputmode="numeric"')}${fld('j-last',T('അവസാനം ചെയ്തത്','Last done'),j.last||'','date')}
+   ${fld('j-next',T('അടുത്തത് (മാറ്റാം)','Next due (can change)'),j.next||'','date')}${fld('j-cost',T('ഏകദേശ ചെലവ് ₹','Usual cost ₹'),j.cost||'','number','inputmode="numeric"')}
+   ${fld('j-who',T('ആര് ചെയ്യും (പേര്)','Who does it (name)'),j.who||'')}${fld('j-ph',T('ഫോൺ','Phone'),j.phone||'','tel','inputmode="tel"')}</div>
+   <p class="hint">${T('"അടുത്തത്" ഒഴിച്ചിട്ടാൽ അവസാനം ചെയ്ത തീയതിയിൽ നിന്ന് കണക്കാക്കും. 7 ദിവസം മുമ്പ് മുതൽ ഓർമ്മിപ്പിക്കും.','Leave "Next due" empty to count from the last date. You are reminded from 7 days before.')}</p></fieldset>
+  <div class="bar">${id?`<button type="button" class="danger" data-act="jobdel">${T('ഡിലീറ്റ്','Delete')}</button>`:''}<button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri">${T('സേവ്','Save')}</button></div></form>`,{kind:'job'})}
+async function saveJob(f){const g=i=>$('#'+i).value.trim(),P=allProps()[f.dataset.p];if(!P)return;const id=f.dataset.id,old=(P.mjobs||[]).find(x=>x.id===id)||{};
+  const j={...old,id:id||'j'+uid(),kind:g('j-k'),name:g('j-n'),every:num(g('j-ev')),last:g('j-last'),next:g('j-next'),cost:num(g('j-cost')),who:g('j-who'),phone:g('j-ph')};
+  await Store.saveProp({...P,mjobs:[...(P.mjobs||[]).filter(x=>x.id!==j.id),j]});closeSheet();toast(T('സേവ് ചെയ്തു','Saved'));render()}
 function agBanner(pid){const due=agDue(pid);if(!due.length)return '';
   const k='pm_agn_'+iso(new Date());if(!lsGet(k)){lsSet(k,'1');setTimeout(()=>notifyUpd({name:''},{by:'',text:T(`${due.length} എഗ്രിമെന്റ് തീരാറായി / കഴിഞ്ഞു`,`${due.length} agreement${due.length>1?'s':''} ending or ended`),at:Date.now()}),500)}
   return `<section class="box agban"><h3>📄 ${T('എഗ്രിമെന്റ് തീരാറായവ','Agreements ending')} (${due.length})</h3><p class="hint">${T('പുതിയ തീയതി ചേർക്കുകയോ സ്റ്റാറ്റസ് മാറ്റുകയോ ചെയ്യുന്നതു വരെ ഈ ഓർമ്മപ്പെടുത്തൽ ഉണ്ടാകും. ടെനന്റിനും ProMan-ൽ കാണും.','This stays until you add the new dates or set a status. The tenant sees it in ProMan too.')}</p>
@@ -1997,6 +2057,14 @@ document.addEventListener('click',async e=>{
   else if(act==='agrs'){const r=S.rooms[a.dataset.id];if(r){await Store.saveRoom({...r,agr:{...(r.agr||{}),rs:a.dataset.s,rsAt:Date.now()}});toast(lab(AGRS,a.dataset.s)+' ✓')}}
   else if(act==='tagmsg'){const t=S.tcur;if(t){await Store.sendMsg(t,{type:'msg',text:a.dataset.s==='renew'?T(`എഗ്രിമെന്റ് (${fdate(t.till)} വരെ) പുതുക്കാൻ എനിക്ക് താൽപര്യമുണ്ട്.`,`I would like to renew the agreement (ends ${fdate(t.till)}).`):T(`എഗ്രിമെന്റ് ${fdate(t.till)}-ന് തീരുമ്പോൾ ഞാൻ ഒഴിയും.`,`I will leave when the agreement ends on ${fdate(t.till)}.`)},'tenant');toast(T('ഉടമയെ അറിയിച്ചു','The owner has been told'))}}
   else if(act==='agpdf')combineAgPdf();
+  else if(act==='docnew')openDoc(a.dataset.p);
+  else if(act==='docedit')openDoc(a.dataset.p,a.dataset.id);
+  else if(act==='rmdph'){VF.files=VF.files.filter(k=>k!==a.dataset.k);if(VF.pending[a.dataset.k])delete VF.pending[a.dataset.k];else VF.removed.push(a.dataset.k);drawDph()}
+  else if(act==='docdel'){const P=allProps()[VF.pid];if(P&&await ask(T('ഈ ഡോക്യുമെന്റ് ഡിലീറ്റ് ചെയ്യണോ?','Delete this document?'),T('ഡിലീറ്റ്','Delete'))){for(const k of VF.files)if(!VF.pending[k])await Store.delPhoto(k,P.id);await Store.saveProp({...P,docs:(P.docs||[]).filter(x=>x.id!==VF.id)});closeSheet();render()}}
+  else if(act==='jobnew')openJob(a.dataset.p);
+  else if(act==='jobedit')openJob(a.dataset.p,a.dataset.id);
+  else if(act==='jobdel'){const f=$('#jobf'),P=allProps()[f.dataset.p];if(P&&await ask(T('ഈ ജോലി ഡിലീറ്റ് ചെയ്യണോ?','Delete this job?'),T('ഡിലീറ്റ്','Delete'))){await Store.saveProp({...P,mjobs:(P.mjobs||[]).filter(x=>x.id!==f.dataset.id)});closeSheet();render()}}
+  else if(act==='jobdone'){const P=allProps()[a.dataset.p],j=(P?.mjobs||[]).find(x=>x.id===a.dataset.id);if(j){const td=iso(new Date());await Store.saveProp({...P,mjobs:P.mjobs.map(x=>x.id===j.id?{...x,last:td,next:num(x.every)?addMon(td,x.every):'',hist:[...(x.hist||[]).slice(-11),td]}:x)});toast(jobName(j)+' ✓');render()}}
   else if(act==='movenum')openMoveNum();
   else if(act==='etastart'){if(S.tcur)etaStart(S.tcur)}
   else if(act==='etastop'){etaStop(false);render()}
@@ -2107,13 +2175,16 @@ document.addEventListener('change',async e=>{if(e.target.id==='frad'){S.find.rad
   if(e.target.dataset?.bkfile){for(const f of e.target.files){try{const img=await shrink(f),k='g'+uid();BF.pending[k]=img;BF.ph=[...BF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawBph();return}
   if(e.target.id==='av-in'||e.target.id==='av-out'){S.av={in:$('#av-in').value,out:$('#av-out').value};if(S.av.out<=S.av.in){S.av.out=addDays(S.av.in,1)}render();return}
   if(['b-in','b-out','b-rate','b-mem'].includes(e.target.id)||e.target.name==='b-u'||e.target.dataset?.bedn){if(e.target.dataset?.bedn){const c=e.target.closest('.uc')?.querySelector('input[name=b-u]');if(c)c.checked=true}bookCalc(e.target.id==='b-rate');return}
+  if(e.target.id==='j-k'){const m=MJOB.find(x=>x[0]===e.target.value);const ev=$('#j-ev');if(m&&ev&&!ev.value)ev.value=m[3];return}
   if(e.target.id==='u-t'){const f=$('#u-dorm');if(f)f.hidden=e.target.value!=='dorm';return}
+  if(e.target.dataset?.vfile&&VF){for(const f of e.target.files){try{const img=f.type==='application/pdf'?await pdfData(f):await shrink(f),k='v'+uid();VF.pending[k]=img;VF.files.push(k)}catch(err){}}e.target.value='';drawDph();return}
   if(e.target.dataset?.agfile){for(const f of e.target.files){try{const img=f.type==='application/pdf'?await pdfData(f):await shrink(f),k='a'+uid();F.pending[k]=img;F.agp=[...(F.agp||[]),k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawAgp();return}
   if(e.target.dataset?.ofile&&OF){for(const f of e.target.files){try{const img=await shrink(f),k='o'+uid();OF.pending[k]=img;OF.o.photos=[...OF.o.photos,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}e.target.value='';drawOph();return}
   const i=e.target.dataset?.file;if(i==null)return;readOccs();
   for(const f of e.target.files){try{const img=await shrink(f),k='p'+uid();F.pending[k]=img;F.occs[+i].photos=[...(F.occs[+i].photos||[]),k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}
   drawOccs()});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  if(f.id==='docf'){saveDoc();return}if(f.id==='jobf'){saveJob(f);return}
   if(f.id==='lf'){const mode=f.dataset.mode,ph=phone10($('#l-phone').value),name=$('#l-name')?.value.trim()||'';
     if(ph.length!==10){toast(T('10 അക്ക മൊബൈൽ നമ്പർ നൽകുക','Enter a 10-digit mobile number'));return}
     if(mode==='local'){if(!name){toast(T('പേര് വേണം','Name is needed'));return}S.login={name,phone:ph};lsSet('proman_login',JSON.stringify(S.login));goProp(null);return}
