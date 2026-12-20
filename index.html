@@ -122,6 +122,7 @@ body.calonly .stats,body.calonly #mlabel,body.calonly #back,body.calonly #team,b
 .leadad{background:linear-gradient(135deg,#fff6dc,#eaf6ee);border:1px solid #e9d9a6;border-radius:16px;padding:14px;margin:12px 0}.leadad p{margin:6px 0;font-size:14px}.mylead{margin-top:8px}
 label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:10px 0}label.chk input{width:auto;margin-top:3px}
 .seen{color:#067647}.msg.me .seen{color:#c7eb8f}.remind{margin-top:8px;align-items:center;flex-wrap:wrap;gap:6px}.remind span{font-size:12.5px;width:100%}.msg.me .remind a{background:#fff;color:#14532d}
+.agban{border-color:#f79009;background:light-dark(#fffaeb,#2a2212)}.agrow{padding:8px 0;border-top:1px solid var(--line)}.agrow small{display:block}.agrow .acts{margin-top:6px;flex-wrap:wrap}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#d92d20;color:#fff;font-size:12px;font-weight:700}
 .thread{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px 2px}.msg{max-width:86%;padding:10px 12px;border-radius:14px;font-size:14.5px;line-height:1.45}.msg small{display:block;margin-top:4px;opacity:.7;font-size:11.5px}
 .msg.me{align-self:flex-end;background:#14532d;color:#fff;border-bottom-right-radius:4px}.msg.them{align-self:flex-start;background:var(--card,#fff);border:1px solid var(--line);border-bottom-left-radius:4px}.msg.note{background:#fffaeb;color:#7a2e0e;border:1px solid #fedf89}
@@ -790,7 +791,7 @@ function draw(){
       m.innerHTML=nopw+`<div class="home">${allp.length?`<button class="ghost cback" data-sec="all">← ${T('എന്റെ പ്രോപ്പർട്ടികൾ','My properties')}</button>`:''}${picker()}${allp.length?'':tools}</div>`;return}
     const used=CATS.filter(c=>allp.some(p=>catOf(p)===c.k)),f=used.some(c=>c.k===S.sec)?S.sec:'all';
     const shown=sortP(allp.filter(p=>f==='all'||catOf(p)===f));
-    m.innerHTML=nopw+`<div class="home">${used.length>1?`<div class="chips secs"><button class="chip" data-sec="all" aria-pressed="${f==='all'}">${T('എല്ലാം','All')}<i>${allp.length}</i></button>${used.map(c=>`<button class="chip" data-sec="${c.k}" aria-pressed="${f===c.k}">${T(c.ml,c.en)}<i>${allp.filter(p=>catOf(p)===c.k).length}</i></button>`).join('')}</div>`:''}
+    m.innerHTML=nopw+agBanner(null)+`<div class="home">${used.length>1?`<div class="chips secs"><button class="chip" data-sec="all" aria-pressed="${f==='all'}">${T('എല്ലാം','All')}<i>${allp.length}</i></button>${used.map(c=>`<button class="chip" data-sec="${c.k}" aria-pressed="${f===c.k}">${T(c.ml,c.en)}<i>${allp.filter(p=>catOf(p)===c.k).length}</i></button>`).join('')}</div>`:''}
       <div class="pgrid">${shown.map(p=>`<div class="pwrap">${card(p)}${(!p.space||Store.can(p.id,'prop'))?`<button class="pedit" data-act="prop" data-id="${esc(p.id)}" aria-label="${T('എഡിറ്റ് ചെയ്യുക: ','Edit: ')}${esc(p.name||'')}">✏️ ${T('എഡിറ്റ്','Edit')}</button>`:''}</div>`).join('')}</div>
       <button class="addp" data-sec="pick">${T('+ പുതിയ പ്രോപ്പർട്ടി ചേർക്കുക','+ Add a new property')}</button>${tools}</div>`;
     loadCovers(m);return}
@@ -814,7 +815,7 @@ function draw(){
   if(!list.length){m.innerHTML=`<div class="none">${T('ഒന്നും കണ്ടില്ല','Nothing found')}</div>`;return}
   const groups={};list.forEach(r=>{const k=String(r.floor||'').trim();(groups[k]=groups[k]||[]).push(r)});
   const fl=Object.keys(groups).sort((a,b)=>floorKey(b)-floorKey(a));
-  m.innerHTML=inboxBtn(P)+occBox(P)+typesBox(P)+'<div class="roof"></div><div class="bld">'+fl.map(f=>`<section class="floor"><h3>${esc(floorName(f))} <span class="mut">· ${groups[f].length} ${T('റൂം','rooms')}</span><button class="ghost fadd" data-act="addfl" data-fl="${esc(f)}">${T('+ ഈ നിലയിൽ റൂം','+ Room on this floor')}</button></h3><div class="tiles">${
+  m.innerHTML=inboxBtn(P)+agBanner(P.id)+occBox(P)+typesBox(P)+'<div class="roof"></div><div class="bld">'+fl.map(f=>`<section class="floor"><h3>${esc(floorName(f))} <span class="mut">· ${groups[f].length} ${T('റൂം','rooms')}</span><button class="ghost fadd" data-act="addfl" data-fl="${esc(f)}">${T('+ ഈ നിലയിൽ റൂം','+ Room on this floor')}</button></h3><div class="tiles">${
     groups[f].sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(r=>{const s=status(r,now);
       return `<button class="tile s-${s.k}" data-room="${esc(r.id)}"><span class="no">${esc(r.no)}</span><span class="nm">${esc(r.tenant?.name||(r.occupants||[]).find(o=>o.name)?.name||'—')}</span><small>${esc([r.layout&&lab(LAYOUT,r.layout),r.tenant?.name&&money(mdue(r))+per(r)].filter(Boolean).join(' · '))}</small><span class="st">${esc(s.t)}</span>${agWarn(r)&&r.tenant?.name?`<span class="agf">${esc(agInfo(r).t)}</span>`:''}</button>`}).join('')
   }</div></section>`).join('')+'</div>'+`<div class="acts" style="max-width:1000px;margin:12px auto 0"><button data-act="floor">${T('+ ഒരു നില മുഴുവൻ ചേർക്കുക','+ Add a whole floor')}</button></div>`;
@@ -984,7 +985,7 @@ function readOccs(){if(!F)return;F.occs=F.occs.map((o,i)=>{const g=n=>$('#o'+i+'
 function drawOccs(){const w=$('#occs');if(!w)return;w.innerHTML=F.occs.map(occHTML).join('')||`<p class="hint">${T('ഇതുവരെ ആരെയും ചേർത്തിട്ടില്ല.','No one added yet.')}</p>`;loadThumbs(w,F.pending)}
 function openForm(id,vals,keep,pre){
   const r=id?structuredClone(S.rooms[id]):{...(pre||{}),propId:S.cur||'main',dueDay:5,usage:curP()?.ptype==='com'?'com':'res',elec:'own',waterBill:'incl'},t=r.tenant||{};
-  F=keep||{id,room:r,occs:structuredClone(r.occupants||[]),agp:[...(r.agr?.photos||[])],pending:{},removed:[]};
+  F=keep||{id,room:r,occs:structuredClone(r.occupants||[]),agp:[...(r.agr?.photos||[])],agTill0:r.agr?agEnd(r.agr)||'':'',agRs0:r.agr?.rs||'',agRsAt0:r.agr?.rsAt||0,agRem0:r.agr?.remAt||0,pending:{},removed:[]};
   if(vals&&!keep){const n=Math.max(-1,...Object.keys(vals).map(k=>+(k.match(/^o(\d+)-/)||[])[1]).filter(x=>!isNaN(x)))+1;while(F.occs.length<n)F.occs.push({photos:[]})}
   openSheet(`<form id="rf"><div class="sh"><div><h2>${id?T('റൂം ','Edit room ')+esc(r.no)+T(' എഡിറ്റ്',''):T('പുതിയ റൂം','New room')}</h2></div>${X()}</div>
   <fieldset><legend>${T('റൂം','Room')}</legend><div class="g2">
@@ -1064,7 +1065,7 @@ async function saveForm(){readOccs();if(F.occs.some(o=>o.name)&&!$('#f-name').va
     collect:g('f-coll'),colAcc:g('f-cacc'),cycle:g('f-cyc'),collect2:g('f-coll2'),trackDate:g('f-tdate'),rent:num(g('f-rent')),dueDay:Math.min(31,Math.max(1,num(g('f-due'))||5)),elec:g('f-elec'),kseb:g('f-kseb'),buildingNo:g('f-bno'),assessNo:g('f-asmt'),surveyNo:g('f-svy'),sqft:num(g('f-sqft'))||'',waterCon:g('f-wcon'),waterBill:g('f-wbill'),waterAmt:num(g('f-wamt')),
     advance:num(g('f-adv')),trackFrom:g('f-track')||ym(new Date()),notes:$('#f-notes').value.trim(),
     tenant:{name:g('f-name'),phone:g('f-phone'),whatsapp:g('f-wa'),phone2:g('f-phone2'),moveIn:g('f-in'),till:g('f-till'),respName:g('f-rname'),respPhone:g('f-rphone'),localName:g('f-lname'),localPhone:g('f-lphone'),localRel:g('f-lrel')},
-    agr:{has:g('f-agr'),name:g('f-agname'),from:g('f-agfrom'),months:num(g('f-agm')),till:g('f-agtill'),doc:g('f-agdoc'),photos:F.agp||[]},
+    agr:{has:g('f-agr'),name:g('f-agname'),from:g('f-agfrom'),months:num(g('f-agm')),till:g('f-agtill'),doc:g('f-agdoc'),photos:F.agp||[],...(F.agTill0&&g('f-agtill')===F.agTill0?{rs:F.agRs0||'',rsAt:F.agRsAt0||0,remAt:F.agRem0||0}:{})},
     occupants:F.occs.filter(o=>o.name||o.idNo||(o.photos||[]).length),payments:F.room.payments||{},created:F.room.created||Date.now(),updated:Date.now()};
   if(!r.tenant.moveIn&&r.tenant.name)r.tenant.moveIn=iso(new Date());
   try{
@@ -1639,7 +1640,7 @@ function tenOfRoom(r){const P=propFor(r);if(!P||!P.id||!r.tenant?.name)return nu
   return {id:'r_'+r.id,kind:'tenant',pid:P.id,ownerUid:ownerOf(P),prop:P.name||'',place:P.location||'',unit:r.no||'',name:t.name||py.name||'',tkeys:keys,contact:ownerContact(P),
     bill:{label:plabel(k),due:mdue(r),paid:num(r.payments?.[k]?.amt),bal:ds.reduce((a,x)=>a+x.bal,0),months:ds.slice(-6).map(x=>[plabel(x.m),x.bal])},
     receipts:Object.entries(r.payments||{}).filter(([m,x])=>num(x?.amt)>0).sort((a,b)=>a[0]<b[0]?-1:1).slice(-12).map(([m,x])=>({m:plabel(m),amt:num(x.amt),date:x.date||'',mode:x.mode||''})),
-    pay:[payLine1('upi',P),payLine1('bank',P)].filter(Boolean).join('\n'),since:t.from||t.since||'',till:r.agr?.till||'',people:(r.occupants||[]).length,updated:Date.now()}}
+    pay:[payLine1('upi',P),payLine1('bank',P)].filter(Boolean).join('\n'),since:t.from||t.since||'',till:r.agr?.has==='yes'?agEnd(r.agr):'',agFrom:r.agr?.from||'',agRs:r.agr?.rs||'',agDoc:r.agr?.doc||'',people:(r.occupants||[]).length,updated:Date.now()}}
 function tenOfBook(b){if(!['ok','in','out'].includes(b.status))return null;const P=propFor({propId:b.propId});const k=Store.tenKey(b.phone);if(!P||!P.id||!k)return null;
   return {id:'b_'+b.id,kind:'guest',pid:P.id,ownerUid:ownerOf(P),prop:P.name||'',place:P.location||'',unit:(b.units||[]).map(u=>S.rooms[u]?.no).filter(Boolean).join(', '),name:b.guest||'',tkeys:[k],contact:ownerContact(P),
     stay:{in:b.in,out:b.out,status:b.status,guests:num(b.adults)+num(b.kids),total:num(b.total)+xsum(b),paid:num(b.adv)+num(b.paid),bal:bal(b)},
@@ -1707,6 +1708,7 @@ function drawTenant(m){
    ${B?`<section class="box"><h3>${esc(B.label)} ${T('ബിൽ','bill')}</h3><div class="krow"><span>${T('ഈ കാലയളവിൽ','This period')}</span><b>${money(B.due)}</b></div><div class="krow"><span>${T('അടച്ചത്','Paid')}</span><b>${money(B.paid)}</b></div>
      ${B.months?.length>1?B.months.map(x=>`<div class="krow"><small>${esc(x[0])}</small><small>${money(x[1])}</small></div>`).join(''):''}<div class="krow big"><span>${T('ബാക്കി','Balance')}</span><b style="color:${B.bal?'#b42318':'#067647'}">${money(B.bal)}</b></div>
      ${t.pay&&B.bal?`<p class="mut" style="white-space:pre-line">${esc(t.pay)}</p>`:''}</section>`:''}
+   ${t.kind==='tenant'?tenAgBox(t):''}
    ${G?`<section class="box"><h3>${T('എന്റെ ബുക്കിംഗ്','My booking')}</h3><div class="krow"><span>${T('ചെക്ക്-ഇൻ','Check-in')}</span><b>${esc(fdate(G.in))}</b></div><div class="krow"><span>${T('ചെക്ക്-ഔട്ട്','Check-out')}</span><b>${esc(fdate(G.out))}</b></div><div class="krow"><span>${T('ആകെ · അടച്ചത്','Total · paid')}</span><b>${money(G.total)} · ${money(G.paid)}</b></div><div class="krow big"><span>${T('ബാക്കി','Balance')}</span><b>${money(G.bal)}</b></div>
      ${t.rules?`<details><summary>${T('ഹൗസ് റൂൾസ്','House rules')}</summary><p style="white-space:pre-line">${esc(t.rules)}</p></details>`:''}${t.mapLink?`<div class="acts"><a class="ghost" href="${esc(t.mapLink)}" target="_blank" rel="noopener">📍 ${T('ലൊക്കേഷൻ','Location')}</a></div>`:''}</section>`:''}
    ${t.kind==='guest'&&G&&!past&&G.status!=='out'?etaBox(t):''}${past&&!t.rated?rateBox(t):''}${past&&t.rated?`<p class="mut">⭐ ${T('റേറ്റ് ചെയ്തതിന് നന്ദി','Thanks for your rating')}</p>`:''}
@@ -1732,6 +1734,30 @@ function etaStart(t){if(!navigator.geolocation){toast(T('ഈ ഫോണിൽ ല
    e=>{toast(T('ലൊക്കേഷൻ അനുവദിച്ചില്ല','Location was not allowed'));etaStop(true);render()},{enableHighAccuracy:false,maximumAge:60000,timeout:30000});render()}
 function etaStop(quiet){if(S.etaWatch!=null){try{navigator.geolocation.clearWatch(S.etaWatch)}catch(e){}}const id=S.etaFor;S.etaWatch=null;S.etaFor=null;
   if(!quiet&&id){const t=(S.tens||[]).find(x=>x.id===id);if(t)Store.setEta(t,{on:false,at:Date.now()})}}
+/* agreement ending (owner, 20 Dec 2026): from 30 days before the expiry date both the owner and the tenant are reminded,
+   again and again, until the agreement is renewed (new expiry date) or its status is set (renewing / tenant leaving) */
+const AGRS=[['renew','പുതുക്കുന്നു','Renewing'],['leave','ടെനന്റ് ഒഴിയുന്നു','Tenant leaving']];
+function agDue(pid){const now=Date.now();return Object.values(S.rooms).filter(r=>r.kind!=='unit'&&(!pid||(r.propId||'main')===pid)&&mine(propFor(r))&&r.tenant?.name&&r.agr?.has==='yes').map(r=>({r,a:agInfo(r)}))
+  .filter(x=>(x.a.k==='exp'||x.a.k==='soon')&&!(x.r.agr.rs==='leave')&&!(x.r.agr.rs==='renew'&&now-num(x.r.agr.rsAt)<7*864e5))}
+function agText(r){const P=propFor(r),end=agEnd(r.agr),past=end<iso(new Date());
+  return T(`നമസ്കാരം ${payer(r).name||r.tenant?.name||''},
+${P.name||''} – റൂം ${r.no}-ന്റെ വാടക എഗ്രിമെന്റ് ${fdate(end)}-ന് ${past?'കഴിഞ്ഞു':'തീരും'}.
+പുതുക്കണോ ഒഴിയണോ എന്ന് ദയവായി അറിയിക്കുക.
+${contactLine(P)}`,
+    `Hello ${payer(r).name||r.tenant?.name||''},
+The rent agreement for room ${r.no}, ${P.name||''} ${past?'ended':'ends'} on ${fdate(end)}.
+Please let us know whether you will renew it or leave.
+${contactLine(P)}`)}
+function agBanner(pid){const due=agDue(pid);if(!due.length)return '';
+  const k='pm_agn_'+iso(new Date());if(!lsGet(k)){lsSet(k,'1');setTimeout(()=>notifyUpd({name:''},{by:'',text:T(`${due.length} എഗ്രിമെന്റ് തീരാറായി / കഴിഞ്ഞു`,`${due.length} agreement${due.length>1?'s':''} ending or ended`),at:Date.now()}),500)}
+  return `<section class="box agban"><h3>📄 ${T('എഗ്രിമെന്റ് തീരാറായവ','Agreements ending')} (${due.length})</h3><p class="hint">${T('പുതിയ തീയതി ചേർക്കുകയോ സ്റ്റാറ്റസ് മാറ്റുകയോ ചെയ്യുന്നതു വരെ ഈ ഓർമ്മപ്പെടുത്തൽ ഉണ്ടാകും. ടെനന്റിനും ProMan-ൽ കാണും.','This stays until you add the new dates or set a status. The tenant sees it in ProMan too.')}</p>
+   ${due.map(({r,a})=>`<div class="agrow"><span><b>${esc(propFor(r).name||'')} · ${esc(r.no)} · ${esc(r.tenant?.name||'')}</b><small class="${a.k==='exp'?'red':''}">${esc(a.t)}${r.agr.remAt?' · '+T('ഓർമ്മിപ്പിച്ചത് ','reminded ')+esc(fdate(iso(new Date(r.agr.remAt)))):''}</small></span>
+     <div class="acts">${waNum(payer(r).wa)?`<a class="wa" target="_blank" rel="noopener" data-act="agrem" data-id="${esc(r.id)}" href="${esc(waL(payer(r).wa,agText(r)))}">${T('ടെനന്റിനെ ഓർമ്മിപ്പിക്കുക','Remind tenant')}</a>`:''}<button class="ghost" data-act="edit" data-id="${esc(r.id)}">${T('പുതിയ തീയതി','New dates')}</button>${AGRS.map(x=>`<button class="ghost" data-act="agrs" data-id="${esc(r.id)}" data-s="${x[0]}">${esc(lab(AGRS,x[0]))}</button>`).join('')}</div></div>`).join('')}</section>`}
+function tenAgBox(t){if(!t.till)return '';const td=iso(new Date()),left=Math.round((new Date(t.till+'T00:00:00')-new Date(td+'T00:00:00'))/864e5);
+  if(left>30||t.agRs==='leave')return `<div class="krow"><span>${T('എഗ്രിമെന്റ്','Agreement')}</span><b>${esc(fdate(t.agFrom))} → ${esc(fdate(t.till))}</b></div>`;
+  const k='pm_tagn_'+t.id+'_'+td;if(!lsGet(k)){lsSet(k,'1');setTimeout(()=>notifyUpd({name:t.prop},{by:'',text:T('നിങ്ങളുടെ വാടക എഗ്രിമെന്റ് ','Your rent agreement ')+(left<0?T('കഴിഞ്ഞു: ','ended on '):T('തീരുന്നത്: ','ends on '))+fdate(t.till),at:Date.now()}),500)}
+  return `<section class="box agban"><h3>📄 ${left<0?T('എഗ്രിമെന്റ് കഴിഞ്ഞു','Your agreement has ended'):T(`എഗ്രിമെന്റ് ${left} ദിവസത്തിൽ തീരും`,`Your agreement ends in ${left} days`)}</h3><p>${esc(fdate(t.agFrom))} → <b>${esc(fdate(t.till))}</b>${t.agRs==='renew'?' · '+T('പുതുക്കുന്നു','Renewal in progress'):''}</p>
+   <p class="hint">${T('പുതുക്കണോ ഒഴിയണോ എന്ന് ഉടമയെ അറിയിക്കുക.','Tell the owner whether you will renew or leave.')}</p><div class="acts"><button data-act="tagmsg" data-s="renew">${T('പുതുക്കാൻ താൽപര്യമുണ്ട്','I want to renew')}</button><button class="ghost" data-act="tagmsg" data-s="leave">${T('ഞാൻ ഒഴിയും','I will leave')}</button></div></section>`}
 function rateBox(t){const R=S.rdraft||(S.rdraft={});const stars=k=>`<span class="stars" role="group" aria-label="${esc(k==='overall'?T('മൊത്തം','Overall'):lab(RCAT,k))}">${[1,2,3,4,5].map(n=>`<button type="button" class="st${num(R[k])>=n?' on':''}" data-star="${k}" data-n="${n}" aria-label="${n}">★</button>`).join('')}</span>`;
   return `<section class="box rate"><h3>⭐ ${T('താമസം റേറ്റ് ചെയ്യൂ','Rate your stay')}</h3><div class="krow"><b>${T('മൊത്തം','Overall')}</b>${stars('overall')}</div>${RCAT.map(c=>`<div class="krow"><span>${esc(lab(RCAT,c[0]))}</span>${stars(c[0])}</div>`).join('')}
    <label for="r-note">${T('ഉടമയോട് പറയാനുള്ളത് (ആവശ്യമെങ്കിൽ)','Anything to tell the owner (optional)')}</label><textarea id="r-note" rows="2">${esc(R.note||'')}</textarea><div class="bar"><button class="pri" data-act="rsend">${T('റേറ്റിംഗ് അയക്കുക','Send rating')}</button></div></section>`}
@@ -1874,6 +1900,7 @@ document.addEventListener('click',async e=>{
   const stb=e.target.closest('[data-star]');if(stb){const R=S.rdraft||(S.rdraft={});R[stb.dataset.star]=+stb.dataset.n;const nt=$('#r-note');if(nt)R.note=nt.value;render();return}
   const mk=e.target.closest('[data-mkind]');if(mk){S.mkind=mk.dataset.mkind;const keep=$('#m-t')?.value||'';if(S.tside==='owner')ownerThreadSheet(S.tcur);else render();const ta=$('#m-t');if(ta)ta.value=keep;return}
   const sl2=e.target.closest('[data-setlang2]');if(sl2){const l=LANGS.find(x=>x[0]===sl2.dataset.setlang2);if(l&&l[2]){closeSheet();setLang(l[0])}else toast((l?.[1]||'')+' – '+T('ഉടൻ വരുന്നു. ഇപ്പോൾ ഇംഗ്ലീഷ്.','coming soon. Showing English for now.'));return}
+  const agr=e.target.closest('[data-act=agrem]');if(agr){const r=S.rooms[agr.dataset.id];if(r)setTimeout(()=>Store.saveRoom({...r,agr:{...(r.agr||{}),remAt:Date.now()}}),300);return}
   const gf=e.target.closest('[data-gfil]');if(gf){S.gfil=gf.dataset.gfil;render();return}
   const eg=e.target.closest('[data-estg]');if(eg){S.estg=eg.dataset.estg;render();return}
   const st=e.target.closest('[data-stat]');if(st&&S.login&&S.ready){openStat(st.dataset.stat);return}
@@ -1912,6 +1939,8 @@ document.addEventListener('click',async e=>{
   else if(act==='rsend'){const t=S.tcur,R=S.rdraft||{};if(!num(R.overall)){toast(T('മൊത്തം സ്റ്റാർ തിരഞ്ഞെടുക്കുക','Please choose the overall stars'));return}const stars={};['overall',...RCAT.map(c=>c[0])].forEach(k=>{if(num(R[k]))stars[k]=num(R[k])});
     try{await Store.rate(t,{stars,note:$('#r-note')?.value.trim()||''});S.rdraft=null;toast(T('നന്ദി! റേറ്റിംഗ് അയച്ചു','Thank you! Rating sent'));render()}catch(e){toast(T('അയക്കാനായില്ല','Could not send'))}}
   else if(act==='langs')openLangs();
+  else if(act==='agrs'){const r=S.rooms[a.dataset.id];if(r){await Store.saveRoom({...r,agr:{...(r.agr||{}),rs:a.dataset.s,rsAt:Date.now()}});toast(lab(AGRS,a.dataset.s)+' ✓')}}
+  else if(act==='tagmsg'){const t=S.tcur;if(t){await Store.sendMsg(t,{type:'msg',text:a.dataset.s==='renew'?T(`എഗ്രിമെന്റ് (${fdate(t.till)} വരെ) പുതുക്കാൻ എനിക്ക് താൽപര്യമുണ്ട്.`,`I would like to renew the agreement (ends ${fdate(t.till)}).`):T(`എഗ്രിമെന്റ് ${fdate(t.till)}-ന് തീരുമ്പോൾ ഞാൻ ഒഴിയും.`,`I will leave when the agreement ends on ${fdate(t.till)}.`)},'tenant');toast(T('ഉടമയെ അറിയിച്ചു','The owner has been told'))}}
   else if(act==='agpdf')combineAgPdf();
   else if(act==='movenum')openMoveNum();
   else if(act==='etastart'){if(S.tcur)etaStart(S.tcur)}
