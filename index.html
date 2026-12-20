@@ -123,6 +123,7 @@ body.calonly .stats,body.calonly #mlabel,body.calonly #back,body.calonly #team,b
 label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:10px 0}label.chk input{width:auto;margin-top:3px}
 .seen{color:#067647}.msg.me .seen{color:#c7eb8f}.remind{margin-top:8px;align-items:center;flex-wrap:wrap;gap:6px}.remind span{font-size:12.5px;width:100%}.msg.me .remind a{background:#fff;color:#14532d}
 .helprow{align-items:end;border-top:1px solid var(--line);padding-top:6px}.helprow .hl{grid-column:1/-1}
+.bedc{font-size:10px;opacity:.75}.bedin{display:inline-flex;align-items:center;gap:4px;margin-left:6px}.bedin input{width:56px;padding:4px 6px}
 .agban{border-color:#f79009;background:light-dark(#fffaeb,#2a2212)}.agrow{padding:8px 0;border-top:1px solid var(--line)}.agrow small{display:block}.agrow .acts{margin-top:6px;flex-wrap:wrap}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#d92d20;color:#fff;font-size:12px;font-weight:700}
 .thread{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px 2px}.msg{max-width:86%;padding:10px 12px;border-radius:14px;font-size:14.5px;line-height:1.45}.msg small{display:block;margin-top:4px;opacity:.7;font-size:11.5px}
@@ -375,6 +376,9 @@ const COLLECT=[['bank','ബാങ്ക് വഴി','By bank'],['bankcol','ബ
 const CFREQ=[['day','ദിവസവും','Every day'],['week','ആഴ്ചയിൽ','Every week']];
 const COLLECT_R=[['','പ്രോപ്പർട്ടിയുടേത് പോലെ','Same as the property'],...COLLECT];
 const AGR=[['','—','—'],['yes','ഉണ്ട്','Yes'],['no','ഇല്ല','No']];
+const DGEN=[['mixed','മിക്സഡ്','Mixed'],['male','പുരുഷന്മാർ മാത്രം','Men only'],['female','സ്ത്രീകൾ മാത്രം','Women only']];
+const DFAC=[['locker','ലോക്കർ','Locker'],['charge','ചാർജിംഗ് പോയിന്റ്','Charging point'],['light','റീഡിംഗ് ലൈറ്റ്','Reading light'],['curtain','കർട്ടൻ','Privacy curtain'],['linen','ബെഡ്ഷീറ്റ്, ടവൽ','Bed linen and towel'],['wifi','വൈഫൈ','Wi-Fi'],['hot','ചൂടുവെള്ളം','Hot water'],['kitchen','കോമൺ കിച്ചൺ','Shared kitchen']];
+const dormTxt=u=>isDorm(u)?[num(u.beds)+T(' ബെഡ്',' beds'),lab(DGEN,u.gen||'mixed'),u.bunk==='yes'?T('ബങ്ക് ബെഡ്','bunk beds'):'',num(u.baths)?num(u.baths)+T(' ബാത്ത്റൂം',' bathrooms'):'',...(u.fac||[]).map(k=>lab(DFAC,k))].filter(Boolean).join(' · '):'';
 const UTYPE=[['room','റൂം','Room'],['std','സ്റ്റാൻഡേർഡ് റൂം','Standard room'],['dlx','ഡീലക്സ് റൂം','Deluxe room'],['fam','ഫാമിലി റൂം','Family room'],['cottage','കോട്ടേജ്','Cottage'],['villa','വില്ല','Villa'],['suite','സ്യൂട്ട്','Suite'],['tent','ടെന്റ്','Tent'],['dorm','ഡോർമിറ്ററി','Dormitory'],['hut','ഹട്ട് / കുടിൽ','Hut'],['tree','ട്രീ ഹൗസ്','Tree house'],['pool','പൂൾ വില്ല','Pool villa'],['boat','ഹൗസ്ബോട്ട്','Houseboat'],['house','വീട് / ബംഗ്ലാവ്','House / bungalow']];
 const BSTAT=[['enq','അന്വേഷണം','Enquiry'],['hold','റൂം ഹോൾഡ്','Room on hold'],['ok','കൺഫേം','Confirmed'],['in','ചെക്ക്-ഇൻ ആയി','Checked in'],['out','ചെക്ക്-ഔട്ട് ആയി','Checked out'],['cancel','ക്യാൻസൽ','Cancelled'],['lost','നഷ്ടപ്പെട്ടു','Lost']];
 const BSRC=[['proman','ProMan തിരച്ചിൽ','ProMan search'],['whatsapp','WhatsApp','WhatsApp'],['call','ഫോൺ കോൾ','Call'],['instagram','Instagram','Instagram'],['facebook','Facebook','Facebook'],['google','Google','Google'],['website','വെബ്സൈറ്റ്','Website'],['walkin','നേരിട്ട് വന്നു','Walk-in'],['direct','നേരിട്ട്','Direct'],['phone','ഫോൺ / WhatsApp','Phone / WhatsApp'],['agent','ഏജന്റ്','Agent'],['booking','Booking.com','Booking.com'],['airbnb','Airbnb','Airbnb'],['mmt','MakeMyTrip / Goibibo','MakeMyTrip / Goibibo'],['other','മറ്റുള്ളവ','Other']];
@@ -459,7 +463,7 @@ function peopleNow(p){const td=iso(new Date());
 function typesOf(p){const m={};
   if(isStay(p)){const td=iso(new Date());for(const u of Object.values(S.rooms).filter(u=>u.kind==='unit'&&u.propId===p.id)){const t=u.utype||'room',tn=String(u.tname||'').trim(),k=t+'|'+tn.toLowerCase(),x=m[k]||(m[k]={key:k,t,label:tn||lab(UTYPE,t),base:tn?lab(UTYPE,t):'',photos:[],units:[],n:0,cap:0,free:0,rate:0,rmax:0,off:0,per:'night'});x.n++;x.cap+=num(u.cap);x.units.push(u);x.photos.push(...(u.photos||[]));
       if(num(u.rate)&&(!x.rate||num(u.rate)<x.rate))x.rate=num(u.rate);if(num(u.rate)>x.rmax)x.rmax=num(u.rate);if(num(u.off)&&(!x.off||num(u.off)<x.off))x.off=num(u.off);
-      if(!Object.values(S.bookings).some(b=>b.propId===p.id&&STAYLIVE(b)&&(b.units||[]).includes(u.id)&&b.in<=td&&b.out>td))x.free++}}
+      if(isDorm(u)?bedsUsed(p.id,u.id,td)<num(u.beds):!Object.values(S.bookings).some(b=>b.propId===p.id&&STAYLIVE(b)&&(b.units||[]).includes(u.id)&&b.in<=td&&b.out>td))x.free++}}
   else for(const r of Object.values(S.rooms).filter(r=>r.kind!=='unit'&&(r.propId||'main')===p.id)){const k=r.layout||'single',x=m[k]||(m[k]={key:k,t:k,label:lab(LAYOUT,k),base:'',photos:[],units:[],n:0,cap:0,free:0,rate:0,rmax:0,off:0,per:'month'});x.n++;if(!(r.tenant?.name||r.name))x.free++;
       if(num(r.rent)&&(!x.rate||num(r.rent)<x.rate))x.rate=num(r.rent);if(num(r.rent)>x.rmax)x.rmax=num(r.rent)}
   return Object.values(m).sort((a,b)=>b.n-a.n)}
@@ -475,7 +479,7 @@ function openTypeGal(key){const P=curP();if(!P)return;const x=typesOf(P).find(t=
   loadThumbs($('#sheet'))}
 const occLine=p=>{const c=capOf(p),n=peopleNow(p);return c||n?T(`ഇന്ന് താമസം: ${n}${c?' / '+c:''} പേർ`,`Staying today: ${n}${c?' / '+c:''} people`):''};
 const rateTxt=r=>`${r.label?r.label+': ':''}${money(r.rate)} ${T(lab(PER,r.per),lab(PER,r.per))}${num(r.off)?T(' · ഓഫ് സീസൺ ',' · off-season ')+money(r.off):''}`;
-function bookLog(b,was){const u=(b.units||[]).map(x=>S.rooms[x]?.no||'').filter(Boolean).join(', ');
+function bookLog(b,was){const u=(b.units||[]).map(x=>unitLab(b,x)).filter(Boolean).join(', ');
   return (was?T('ബുക്കിംഗ് മാറ്റി: ','Booking updated: '):T('പുതിയ ബുക്കിംഗ്: ','New booking: '))+`${b.guest||''} · ${fdate(b.in)}–${fdate(b.out)}${u?' · '+u:''} · ${lab(BSTAT,b.status)}`}
 function thumb(d,w){return new Promise(res=>{const i=new Image();i.onload=()=>{const s=Math.min(1,w/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};i.onerror=()=>res('');i.src=d})}
 const APPURL='https://sharifmech-lo.github.io/proman/';
@@ -945,7 +949,7 @@ const idMissing=o=>!o.idNo&&!(o.photos||[]).length?T('നമ്പറും ഫ�
 function openStat(k){const now=new Date(),mo=ym(now),P=S.cur?curP():null,td=iso(now);
   const head=(t,how,total)=>`<div class="sh"><div><h2>${t}</h2><small>${esc(P?P.name||'':T('എല്ലാ പ്രോപ്പർട്ടികളും','All properties'))}</small></div>${X()}</div>${total!=null?`<p class="stot">${total}</p>`:''}<p class="hint">${how}</p>`;
   const row=(attrs,a,b,c)=>`<button class="srow" ${attrs}><span class="s1">${a}</span><span class="s2">${b}</span><span class="s3">${c}</span></button>`;
-  if(P&&isStay(P)){const us=unitsOf(P.id),live=booksOf(P.id).filter(b=>!dead(b)),bk=b=>`data-bk="${esc(b.id)}"`,un=b=>esc((b.units||[]).map(u=>S.rooms[u]?.no).filter(Boolean).join(', '));
+  if(P&&isStay(P)){const us=unitsOf(P.id),live=booksOf(P.id).filter(b=>!dead(b)),bk=b=>`data-bk="${esc(b.id)}"`,un=b=>esc((b.units||[]).map(u=>unitLab(b,u)).filter(Boolean).join(', '));
     if(k==='rooms'){const L=us.map(u=>[u,live.find(b=>blocks(b)&&(b.units||[]).includes(u.id)&&b.in<=td&&b.out>td)]);
       return openSheet(head(T('യൂണിറ്റുകൾ – ഇന്ന്','Units – today'),T('ഇന്ന് താമസമുള്ള (കൺഫേം / ചെക്ക്-ഇൻ) ബുക്കിംഗുകൾ ഉള്ള യൂണിറ്റുകൾ.','Units with a confirmed or checked-in booking for tonight.'),`${L.filter(x=>x[1]).length} / ${us.length}`)+L.map(([u,b])=>b?row(bk(b),esc(u.no),esc(b.guest||'–')+`<br><small>${esc(fdate(b.in))} → ${esc(fdate(b.out))}</small>`,`${num(b.adults)+num(b.kids)} ${T('പേർ','ppl')}`):row(`data-act="unit" data-id="${esc(u.id)}"`,esc(u.no),`<span class="grn">${T('ഒഴിവ്','Free')}</span>`,'')).join(''),{kind:'stat'})}
     if(k==='got'){const L=live.filter(b=>String(b.in).slice(0,7)===mo&&(num(b.adv)+num(b.paid)));
@@ -1200,7 +1204,14 @@ const dead=b=>['cancel','lost'].includes(b.status);
 // a room on hold blocks the calendar until its "hold till" day (owner, 20 Dec 2026)
 const blocks=b=>['ok','in','out'].includes(b.status)||(b.status==='hold'&&(!b.holdTill||b.holdTill>=iso(new Date())));
 const overlap=(b,i,o)=>b.in<o&&b.out>i;
-const bookOn=(pid,uid_,d)=>booksOf(pid).filter(b=>!dead(b)&&(b.units||[]).includes(uid_)&&b.in<=d&&b.out>d).sort((a,b)=>blocks(b)-blocks(a))[0];
+/* dormitories (owner, 20 Dec 2026): a dorm unit has beds; bookings take beds (b.beds[unit]); it is full only when every bed is taken */
+const isDorm=u=>!!u&&u.utype==='dorm'&&num(u.beds)>1;
+const bedsB=(b,id)=>isDorm(S.rooms[id])?Math.max(1,num(b.beds?.[id])||1):1;
+const unitLab=(b,id)=>{const u=S.rooms[id];return u?u.no+(isDorm(u)?' ('+bedsB(b,id)+T(' ബെഡ്',' bed'+(bedsB(b,id)>1?'s':''))+')':''):''};
+function bedsUsed(pid,id,d,ex){return booksOf(pid).filter(b=>b.id!==ex&&blocks(b)&&(b.units||[]).includes(id)&&b.in<=d&&b.out>d).reduce((a,b)=>a+bedsB(b,id),0)}
+function bedsFree(pid,u,i,o,ex){let m=num(u.beds);for(let d=i;d<o;d=addDays(d,1))m=Math.min(m,num(u.beds)-bedsUsed(pid,u.id,d,ex));return Math.max(0,m)}
+function unitClash(pid,u,i,o,ex,need){if(!u)return [];const c=booksOf(pid).filter(b=>b.id!==ex&&blocks(b)&&(b.units||[]).includes(u.id)&&overlap(b,i,o));return isDorm(u)&&bedsFree(pid,u,i,o,ex)>=(need||1)?[]:c}
+const bookOn=(pid,uid_,d)=>{const l=booksOf(pid).filter(b=>!dead(b)&&(b.units||[]).includes(uid_)&&b.in<=d&&b.out>d).sort((a,b)=>blocks(b)-blocks(a)),u=S.rooms[uid_];return isDorm(u)&&bedsUsed(pid,uid_,d)<num(u.beds)?undefined:l[0]};
 const xsum=b=>(b.extras||[]).reduce((a,x)=>a+num(x.amt),0);
 const bal=b=>Math.max(0,num(b.total)+xsum(b)-num(b.adv)-num(b.paid));
 const XCAT=[['spa','സ്പാ / മസാജ്','Spa / massage'],['food','ഭക്ഷണം / കിച്ചൺ','Food / kitchen'],['activity','ആക്ടിവിറ്റി / ട്രിപ്പ്','Activity / trip'],['laundry','ലോൺഡ്രി','Laundry'],['extra','അധിക ബെഡ് / മറ്റുള്ളവ','Extra bed / other']];
@@ -1228,16 +1239,16 @@ function drawResort(P,m,now){
   // availability
   S.av=S.av&&S.av.in>=td?S.av:{in:td,out:addDays(td,1)};
   const ai=S.av.in,ao=S.av.out,nn=nights({in:ai,out:ao});
-  const av=us.map(u=>{const c=live.filter(b=>(b.units||[]).includes(u.id)&&overlap(b,ai,ao));return {u,hard:c.filter(blocks),soft:c.filter(b=>b.status==='enq')}});
+  const av=us.map(u=>{const c=live.filter(b=>(b.units||[]).includes(u.id)&&overlap(b,ai,ao));return {u,hard:isDorm(u)?unitClash(P.id,u,ai,ao):c.filter(blocks),soft:c.filter(b=>b.status==='enq'),bf:isDorm(u)?bedsFree(P.id,u,ai,ao):null}});
   const free=av.filter(x=>!x.hard.length);
   // calendar: 14 days or a month (owner, 19 Dec 2026: calendar per property, pick several units, share, pin)
   const c0=S.cal&&S.cal>=addDays(td,-60)?S.cal:td,days=[...Array(14)].map((_,i)=>addDays(c0,i)),D7=T('ഞാ,തി,ചൊ,ബു,വ്യാ,വെ,ശ','Su,Mo,Tu,We,Th,Fr,Sa').split(',');
   if(S.csel?.pid!==P.id)S.csel={pid:P.id,cells:[]};
   const isSel=(u,d)=>S.csel.cells.includes(u+'|'+d);
-  const cell=(u,d)=>{const b=bookOn(P.id,u.id,d);if(!b)return `<td class="cf${isSel(u.id,d)?' csel':''}" data-act="csel" data-u="${esc(u.id)}" data-d="${d}" title="${T('തിരഞ്ഞെടുക്കുക','Select')}">${isSel(u.id,d)?'✓':''}</td>`;
+  const cell=(u,d)=>{const b=bookOn(P.id,u.id,d);if(!b)return `<td class="cf${isSel(u.id,d)?' csel':''}" data-act="csel" data-u="${esc(u.id)}" data-d="${d}" title="${T('തിരഞ്ഞെടുക്കുക','Select')}">${isSel(u.id,d)?'✓':isDorm(u)&&bedsUsed(P.id,u.id,d)?`<small class="bedc">${bedsUsed(P.id,u.id,d)}/${num(u.beds)}</small>`:''}</td>`;
     const st=b.in===d||d===c0;return `<td class="cb b-${b.status}" data-bk="${esc(b.id)}" title="${esc(b.guest||'')}">${st?esc(gshort(b.guest).slice(0,8)):''}</td>`};
   const upc=live.filter(b=>b.out>=td).sort((a,b)=>a.in.localeCompare(b.in)),past=bs.filter(b=>b.status!=='enq'&&(b.out<td||dead(b))).sort((a,b)=>b.in.localeCompare(a.in)).slice(0,30);
-  const brow=b=>`<button class="brow" data-bk="${esc(b.id)}"><span class="bd1"><b>${esc(b.guest||'–')}</b> <span class="tag t-${b.status}">${esc(lab(BSTAT,b.status))}</span><br><small>${esc(fdate(b.in))} → ${esc(fdate(b.out))} · ${nights(b)} ${T('രാത്രി','nights')} · ${esc((b.units||[]).map(x=>S.rooms[x]?.no||'?').join(', '))}</small></span><span class="bd2">${money(b.total)}${bal(b)?`<br><small class="red">${T('ബാക്കി ','due ')}${money(bal(b))}</small>`:''}</span></button>`;
+  const brow=b=>`<button class="brow" data-bk="${esc(b.id)}"><span class="bd1"><b>${esc(b.guest||'–')}</b> <span class="tag t-${b.status}">${esc(lab(BSTAT,b.status))}</span><br><small>${esc(fdate(b.in))} → ${esc(fdate(b.out))} · ${nights(b)} ${T('രാത്രി','nights')} · ${esc((b.units||[]).map(x=>unitLab(b,x)).join(', '))}</small></span><span class="bd2">${money(b.total)}${bal(b)?`<br><small class="red">${T('ബാക്കി ','due ')}${money(bal(b))}</small>`:''}</span></button>`;
   const CALSEC=`  <section class="box"><h3 class="calh">${T('കലണ്ടർ','Calendar')}<span><button class="ghost${S.calv!=='month'?' on':''}" data-act="calv" data-v="14">${T('14 ദിവസം','14 days')}</button><button class="ghost${S.calv==='month'?' on':''}" data-act="calv" data-v="month">${T('മാസം','Month')}</button><button class="ghost" data-act="calp" aria-label="${T('മുമ്പ്','Earlier')}">‹</button><button class="ghost" data-act="caln" aria-label="${T('ശേഷം','Later')}">›</button></span></h3>
    ${S.calv==='month'?monthCal(P,us,live,td):`<div class="scroll"><table class="cal"><thead><tr><th></th>${days.map(d=>{const x=new Date(d+'T00:00:00');return `<th class="${d===td?'tdy':''}">${D7[x.getDay()]}<br>${x.getDate()}</th>`}).join('')}</tr></thead>
    <tbody>${us.map(u=>`<tr><th><button class="ghost un" data-act="unit" data-id="${esc(u.id)}">${esc(u.no)}</button></th>${days.map(d=>cell(u,d)).join('')}</tr>`).join('')}</tbody></table></div>`}
@@ -1258,10 +1269,10 @@ function drawResort(P,m,now){
   m.innerHTML=`<div class="rwrap rtabbed">${typesBox(P)}
   <section class="box avb"><h3>${T('ലഭ്യത നോക്കുക','Check availability')}</h3><div class="g2 avin">${fld('av-in',T('ചെക്ക്-ഇൻ','Check-in'),ai,'date',`min="${td}"`)}${fld('av-out',T('ചെക്ക്-ഔട്ട്','Check-out'),ao,'date',`min="${addDays(ai,1)}"`)}</div>
    <p class="avs"><b>${free.length}</b> / ${us.length} ${T('യൂണിറ്റ് ഒഴിവുണ്ട്','units free')} · ${nn} ${T('രാത്രി','nights')}</p>
-   <div class="avl">${av.map(x=>`<div class="avu ${x.hard.length?'no':'yes'}"><span><b>${esc(x.u.no)}</b> <small>${esc(lab(UTYPE,x.u.utype))}${x.u.cap?' · '+num(x.u.cap)+T(' പേർ',' guests'):''}${x.u.rate?' · '+money(x.u.rate)+T('/രാത്രി','/night'):''}</small>
+   <div class="avl">${av.map(x=>`<div class="avu ${x.hard.length?'no':'yes'}"><span><b>${esc(x.u.no)}</b> <small>${esc(lab(UTYPE,x.u.utype))}${x.bf!==null?' · '+x.bf+'/'+num(x.u.beds)+T(' ബെഡ് ഒഴിവ്',' beds free'):x.u.cap?' · '+num(x.u.cap)+T(' പേർ',' guests'):''}${x.u.rate?' · '+money(x.u.rate)+(isDorm(x.u)?T('/ബെഡ്/രാത്രി','/bed/night'):T('/രാത്രി','/night')):''}</small>
      ${x.hard.length?`<br><small>${x.hard.map(b=>esc(b.guest||'')+' '+esc(fdate(b.in))+'–'+esc(fdate(b.out))).join('; ')}</small>`:x.soft.length?`<br><small>${T('അന്വേഷണം: ','Enquiry: ')}${x.soft.map(b=>esc(b.guest||'')).join(', ')}</small>`:''}</span>
      ${x.hard.length?`<span class="tag no">${T('ബുക്ക്ഡ്','Booked')}</span>`:`<button class="pri" data-act="book" data-u="${esc(x.u.id)}">${T('ബുക്ക് ചെയ്യുക','Book')}</button>`}</div>`).join('')}</div></section>
-  <section class="box"><h3>${T('യൂണിറ്റുകൾ','Units')} (${us.length})</h3>${us.map(u=>`<button class="brow" data-act="unit" data-id="${esc(u.id)}"><span class="bd1"><b>${esc(u.no)}</b> · ${esc((u.tname||lab(UTYPE,u.utype)))}<br><small>${[u.cap&&num(u.cap)+T(' പേർ',' guests'),u.ac==='yes'&&'AC',u.notes].filter(Boolean).map(esc).join(' · ')}</small></span><span class="bd2">${u.rate?money(u.rate)+'<br><small>'+T('ഒരു രാത്രി','per night')+'</small>':''}</span></button>`).join('')}
+  <section class="box"><h3>${T('യൂണിറ്റുകൾ','Units')} (${us.length})</h3>${us.map(u=>`<button class="brow" data-act="unit" data-id="${esc(u.id)}"><span class="bd1"><b>${esc(u.no)}</b> · ${esc((u.tname||lab(UTYPE,u.utype)))}<br><small>${[isDorm(u)?dormTxt(u):u.cap&&num(u.cap)+T(' പേർ',' guests'),u.ac==='yes'&&'AC',u.notes].filter(Boolean).map(esc).join(' · ')}</small></span><span class="bd2">${u.rate?money(u.rate)+'<br><small>'+(isDorm(u)?T('ഒരു ബെഡ്, ഒരു രാത്രി','per bed, per night'):T('ഒരു രാത്രി','per night'))+'</small>':''}</span></button>`).join('')}
    <div class="acts"><button data-act="unit">${T('+ യൂണിറ്റ് ചേർക്കുക','+ Add unit')}</button><button class="ghost" data-act="prop" data-id="${esc(P.id)}">✏️ ${T('എഡിറ്റ്','Edit')}</button></div></section></div>${NAV}`;
 }
 /* ---------- enquiries inbox + today (owner, 20 Dec 2026, like the resort CRM video) ----------
@@ -1271,13 +1282,13 @@ const stageOf=b=>dead(b)?'lost':b.status==='hold'?'hold':['ok','in','out'].inclu
 const isEnq=b=>b.enq||b.status==='enq'||b.status==='hold'||b.status==='lost';
 const agoM=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<60?m+T(' മിനിറ്റ്',' min'):m<1440?Math.round(m/60)+T(' മണിക്കൂർ',' h'):Math.round(m/1440)+T(' ദിവസം',' d')};
 const SRCCLR={proman:'#1f6f50',whatsapp:'#1f9d55',instagram:'#c13584',facebook:'#1877f2',google:'#ea4335',call:'#6b4e31',website:'#2f80c4',walkin:'#8e44ad'};
-function enqCard(b){const st=stageOf(b),src=b.source||'other',un=(b.units||[]).map(u=>S.rooms[u]?.no).filter(Boolean).join(', ');
+function enqCard(b){const st=stageOf(b),src=b.source||'other',un=(b.units||[]).map(u=>unitLab(b,u)).filter(Boolean).join(', ');
   return `<div class="ecard"><div class="etop"><span class="etag" style="background:${SRCCLR[src]||'#777'}1a;color:${SRCCLR[src]||'#555'}">${esc(lab(BSRC,src))}</span><span class="etag e-${st}">${esc(lab(ESTG,st))}</span><span class="eago">${b.created?agoM(b.created):''}</span></div>
    <button class="ebody" data-bk="${esc(b.id)}"><b>${esc(b.guest||'–')}</b>${b.phone?` <small>${esc(b.phone)}</small>`:''}${b.msg?`<p>${esc(b.msg)}</p>`:''}
    <div class="emeta">${[b.want||T('റൂം','Room'),b.in?fdate(b.in)+(b.out?' → '+fdate(b.out):''):T('തീയതി ആയിട്ടില്ല','no dates yet'),(num(b.adults)+num(b.kids))+T(' പേർ',' guests'),un||'',b.assign?T('നോക്കുന്നത്: ','with ')+b.assign:T('ആരെയും നൽകിയിട്ടില്ല','not assigned')].filter(Boolean).map(esc).join(' · ')}${b.follow&&st!=='booked'&&st!=='lost'?' · 🔔 '+esc(fdate(b.follow))+(b.followAt?' '+esc(b.followAt):''):''}</div></button>
    ${st==='booked'||st==='lost'?'':`<div class="acts"><button class="wa" data-act="ereply" data-id="${esc(b.id)}">${T('മറുപടി','Reply')}</button>${st!=='hold'?`<button class="ghost" data-act="ehold" data-id="${esc(b.id)}">${T('റൂം ഹോൾഡ്','Hold room')}</button>`:''}<button class="pri" data-act="ebook" data-id="${esc(b.id)}">${T('ബുക്ക്','Book')}</button><button class="ghost" data-act="elost" data-id="${esc(b.id)}">${T('നഷ്ടം','Lost')}</button></div>`}</div>`}
 function enqReplyText(b,P){const us=unitsOf(P.id),i=b.in,o=b.out;let free='';
-  if(i&&o){const fr=us.filter(u=>!booksOf(P.id).some(x=>x.id!==b.id&&blocks(x)&&(x.units||[]).includes(u.id)&&overlap(x,i,o)));const g={};fr.forEach(u=>{const k=u.tname||lab(UTYPE,u.utype);(g[k]=g[k]||[]).push(u)});
+  if(i&&o){const fr=us.filter(u=>!unitClash(P.id,u,i,o,b.id).length);const g={};fr.forEach(u=>{const k=u.tname||lab(UTYPE,u.utype);(g[k]=g[k]||[]).push(u)});
     free=Object.entries(g).map(([k,a])=>`• ${k}: ${a.length} ${T('ഒഴിവ്','free')}${num(a[0].rate)?' – '+money(Math.min(...a.map(u=>num(u.rate)||1e9)))+T(' / രാത്രി',' / night'):''}`).join('\n')}
   return T(`നമസ്കാരം ${b.guest||''},\n${P.name}-ൽ അന്വേഷിച്ചതിന് നന്ദി 🙏${i&&o?`\n${fdate(i)} → ${fdate(o)} (${nights(b)} രാത്രി) ലഭ്യത:\n${free||'ക്ഷമിക്കണം, ആ ദിവസങ്ങളിൽ ഒഴിവില്ല.'}`:'\nഏത് തീയതിയിലാണ്, എത്ര പേർ എന്ന് അറിയിക്കാമോ?'}\nബുക്ക് ചെയ്യാൻ അഡ്വാൻസ് അയച്ചാൽ റൂം ഉറപ്പാക്കാം.${P.mapLink?'\nലൊക്കേഷൻ: '+P.mapLink:''}`,
     `Hello ${b.guest||''},\nThank you for your enquiry at ${P.name} 🙏${i&&o?`\nAvailability for ${fdate(i)} → ${fdate(o)} (${nights(b)} nights):\n${free||'Sorry, nothing is free on those dates.'}`:'\nWhich dates, and how many guests?'}\nSend the advance to confirm the room.${P.mapLink?'\nLocation: '+P.mapLink:''}`)}
@@ -1307,7 +1318,7 @@ function drawToday(P,us,live,td){if(Date.now()-num(S.ownTensAt)>15000||S.ownTens
   const tonight=live.filter(b=>blocks(b)&&b.status!=='hold'&&b.in<=td&&b.out>td),occU=new Set(tonight.flatMap(b=>b.units||[])),rev=tonight.reduce((a,b)=>a+(nights(b)?num(b.total)/nights(b):0),0);
   const arr=live.filter(b=>b.in===td&&['ok','hold'].includes(b.status)),dep=live.filter(b=>b.out===td&&['in','ok'].includes(b.status)),due=dep.reduce((a,b)=>a+bal(b),0);
   const holdsEnd=booksOf(P.id).filter(b=>b.status==='hold'&&b.holdTill&&b.holdTill<=td);
-  const un=b=>esc((b.units||[]).map(u=>S.rooms[u]?.no).filter(Boolean).join(', '));
+  const un=b=>esc((b.units||[]).map(u=>unitLab(b,u)).filter(Boolean).join(', '));
   const att=[waiting.length&&[`${waiting.length} ${T('അന്വേഷണം മറുപടി കാത്തിരിക്കുന്നു',waiting.length===1?'enquiry waiting for a reply':'enquiries waiting for a reply')}`,T('ഏറ്റവും പഴയത് ','Oldest is waiting ')+agoM(waiting[0].created||Date.now()),'data-estg="new" data-tab="enq"'],
     fups.length&&[`${fups.length} ${T('ഫോളോ-അപ്പ് ഇന്ന്','guest follow-ups due today')}`,esc(fups[0].guest||'')+(fups[0].msg?' – '+esc(fups[0].msg.slice(0,60)):''),'data-estg="follow" data-tab="enq"'],
     (arr.length||dep.length)&&[`${arr.length} ${T('വരവ്','arrival')}${arr.length===1?'':'s'}, ${dep.length} ${T('ചെക്ക്-ഔട്ട്','check-out')}${dep.length===1?'':'s'} ${T('ഇന്ന്','today')}`,[...arr.map(b=>un(b)+' '+T('വരുന്നു','arriving')+' ('+esc(b.guest||'')+')'),...dep.map(b=>un(b)+' '+T('ഒഴിയുന്നു','leaving'))].join(', ')+(due?` · ${T('ബാക്കി വാങ്ങാൻ ','balance to collect ')}${money(due)}`:''),`data-act="cday" data-d="${td}"`],
@@ -1351,7 +1362,7 @@ function openOffer(k){const P=curP();if(!P)return;const gs=guestsOf(P),to=k==='_
   const draw=()=>{const t=$('#of-t').value;S.offerTxt=t;$('#of-l').innerHTML=to.map(g=>`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(g.phone)}?text=${encodeURIComponent(t.replaceAll('{name}',String(g.name||'').replace(/^(ഉദാഹരണം|Sample):\s*/,'')))}">${esc(g.name||g.phone)}</a>`).join('')};
   $('#of-t').addEventListener('input',draw);draw()}
 function openExtra(bid){const b=S.bookings[bid];if(!b)return;const xs=b.extras||[];
-  openSheet(`<form id="xf"><div class="sh"><div><h2>${T('റൂം ബില്ലിൽ ചേർക്കുക','Add to room bill')}</h2><small>${esc(b.guest||'')} · ${esc((b.units||[]).map(u=>S.rooms[u]?.no).filter(Boolean).join(', '))}</small></div>${X()}</div>
+  openSheet(`<form id="xf"><div class="sh"><div><h2>${T('റൂം ബില്ലിൽ ചേർക്കുക','Add to room bill')}</h2><small>${esc(b.guest||'')} · ${esc((b.units||[]).map(u=>unitLab(b,u)).filter(Boolean).join(', '))}</small></div>${X()}</div>
    ${xs.length?`<div class="ulist">${xs.map((x,i)=>`<div class="grow"><span><b>${esc(x.what||lab(XCAT,x.cat))}</b><br><small>${esc(lab(XCAT,x.cat))} · ${esc(new Date(x.at||0).toLocaleString(LANG==='en'?'en-IN':'ml-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}${x.by?' · '+esc(x.by):''}</small></span><b>${money(x.amt)}</b><button type="button" class="ghost" data-act="xdel" data-id="${esc(bid)}" data-i="${i}" aria-label="${T('മാറ്റുക','Remove')}">✕</button></div>`).join('')}</div><p class="mut">${T('ആകെ അധികം: ','Extras total: ')}<b>${money(xsum(b))}</b></p>`:''}
    <div class="g2">${sel('x-cat',T('എന്ത്','What kind'),XCAT,'spa')}${fld('x-what',T('വിവരം (ഉദാ: അഭ്യംഗ മസാജ് 60 മിനിറ്റ്, ലഞ്ച് 4 പേർ)','Details (e.g. Abhyanga massage 60 min, lunch for 4)'),'')}${fld('x-amt',T('തുക ₹','Amount ₹'),'','number','inputmode="numeric" required')}${fld('x-time',T('സമയം (ആവശ്യമെങ്കിൽ)','Time (if any)'),'','time')}</div>
    <div class="bar"><button class="pri">${T('റൂം ബില്ലിൽ ചേർക്കുക','Add to room bill')}</button></div></form>`,{kind:'extra'});
@@ -1400,11 +1411,15 @@ function openUnit(id){const u=id?S.rooms[id]:{utype:curP()?.ptype==='resort'?'co
    ${fld('u-tn',T('നിങ്ങൾ വിളിക്കുന്ന പേര് (ഉദാ: A ഹട്ട്, B ഹട്ട്, ബാംബൂ ഹട്ട്)','Your name for this type (e.g. A hut, B hut, Bamboo hut)'),u.tname,'text','list="tn-list" autocomplete="off"')}<datalist id="tn-list">${[...new Set(unitsOf(u.propId||S.cur).map(x=>x.tname).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
    ${fld('u-cap',T('എത്ര പേർക്ക്','Guests'),u.cap,'number','min="1" inputmode="numeric"')}${fld('u-rate',T('വാടക – ഒരു രാത്രി ₹','Rent per night ₹'),u.rate,'number','inputmode="numeric"')}${fld('u-off',T('ഓഫ് സീസൺ – ഒരു രാത്രി ₹','Off-season per night ₹'),u.off,'number','inputmode="numeric"')}
    ${sel('u-ac','AC',[['','—','—'],['yes','ഉണ്ട്','Yes'],['no','ഇല്ല','No']],u.ac||'')}${fld('u-notes',T('കുറിപ്പ് (ബെഡ്, വ്യൂ…)','Note (beds, view…)'),u.notes)}</div></fieldset>
+  <fieldset id="u-dorm" ${u.utype==='dorm'?'':'hidden'}><legend>🛏 ${T('ഡോർമിറ്ററി','Dormitory')}</legend><p class="hint">${T('ബെഡ് തിരിച്ച് ബുക്ക് ചെയ്യാം. മുകളിലെ വാടക ഒരു ബെഡിന് ഒരു രാത്രിക്ക് ആണ്.','Booked bed by bed. The rent above is per bed per night.')}</p><div class="g2">
+   ${fld('u-beds',T('ബെഡുകളുടെ എണ്ണം *','Number of beds *'),u.beds||'','number','min="2" inputmode="numeric"')}${sel('u-gen',T('ആർക്ക്','For'),DGEN,u.gen||'mixed')}
+   ${sel('u-bunk',T('ബങ്ക് ബെഡ്','Bunk beds'),[['','—','—'],['yes','ഉണ്ട് (മുകളിലും താഴെയും)','Yes (upper and lower)'],['no','ഇല്ല','No']],u.bunk||'')}${fld('u-bath',T('ബാത്ത്റൂമുകൾ (എണ്ണം)','Bathrooms (number)'),u.baths||'','number','min="0" inputmode="numeric"')}</div>
+   <div class="chips">${DFAC.map(([k,ml,en])=>`<label class="chk"><input type="checkbox" name="u-fac" value="${k}" ${(u.fac||[]).includes(k)?'checked':''}> ${T(ml,en)}</label>`).join('')}</div></fieldset>
   <fieldset><legend>${T('ഈ യൂണിറ്റിന്റെ ഫോട്ടോകൾ (എത്ര വേണമെങ്കിലും)','Photos of this unit (as many as you like)')}</legend><p class="hint">${T('അകം, പുറം, ബാത്ത്റൂം, വ്യൂ… ഒരേ പേരുള്ള യൂണിറ്റുകളുടെ ഫോട്ടോകൾ ആ തരത്തിന്റെ ഗാലറിയിൽ ഒരുമിച്ച് കാണിക്കും.','Inside, outside, bathroom, view… Photos of units with the same name show together in that type’s gallery.')}</p>
    <div class="thumbs" id="uph"></div><label class="file">${T('+ ഫോട്ടോ','+ Photo')}<input type="file" accept="image/*" multiple data-ufile="1"></label></fieldset>
   <div class="bar">${id?`<button type="button" class="danger" data-act="delunit" data-id="${esc(id)}">${T('ഡിലീറ്റ്','Delete')}</button>`:''}<button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri">${T('സേവ്','Save')}</button></div></form>`,{kind:'unit',id});drawUph()}
 async function saveUnit(){const g=i=>$('#'+i).value.trim(),id=$('#uf').dataset.id,no=g('u-no');if(!no){toast(T('പേര് വേണം','Name is needed'));return}
-  const old=id?S.rooms[id]:{};await Store.saveRoom({...old,id:id||'u'+uid(),kind:'unit',propId:old.propId||S.cur,no,utype:g('u-t'),tname:g('u-tn'),cap:num(g('u-cap')),rate:num(g('u-rate')),off:num(g('u-off')),ac:g('u-ac'),notes:g('u-notes'),photos:UF.ph,created:old.created||Date.now()});
+  const old=id?S.rooms[id]:{};await Store.saveRoom({...old,id:id||'u'+uid(),kind:'unit',propId:old.propId||S.cur,no,utype:g('u-t'),tname:g('u-tn'),cap:g('u-t')==='dorm'&&num(g('u-beds'))?num(g('u-beds')):num(g('u-cap')),...(g('u-t')==='dorm'?{beds:num(g('u-beds')),gen:g('u-gen'),bunk:g('u-bunk'),baths:num(g('u-bath')),fac:[...document.querySelectorAll('input[name=u-fac]:checked')].map(x=>x.value)}:{beds:0}),rate:num(g('u-rate')),off:num(g('u-off')),ac:g('u-ac'),notes:g('u-notes'),photos:UF.ph,created:old.created||Date.now()});
   for(const [k,img] of Object.entries(UF.pending))if(UF.ph.includes(k))await Store.putPhoto(k,img);for(const k of UF.removed)await Store.delPhoto(k);closeSheet();toast(T('സേവ് ചെയ്തു','Saved'))}
 let BF=null;
 function openBook(id,pre){const P=curP(),td=iso(new Date()),b=id?{...S.bookings[id],...(pre?.units?{units:pre.units}:{})}:{status:'ok',source:'direct',in:pre?.in||S.av?.in||td,out:pre?.out||S.av?.out||addDays(td,1),units:pre?.units||[],adults:2,kids:0};
@@ -1412,7 +1427,7 @@ function openBook(id,pre){const P=curP(),td=iso(new Date()),b=id?{...S.bookings[
   const us=unitsOf(P.id);
   openSheet(`<form id="bf"><div class="sh"><div><h2>${id?esc(b.guest||T('ബുക്കിംഗ്','Booking')):T('പുതിയ ബുക്കിംഗ്','New booking')}</h2><small>${esc(P.name||'')}</small></div>${X()}</div>
   <fieldset><legend>${T('തീയതി, യൂണിറ്റ്','Dates and units')}</legend><div class="g2">${fld('b-in',T('ചെക്ക്-ഇൻ *','Check-in *'),b.in,'date','required')}${fld('b-out',T('ചെക്ക്-ഔട്ട് *','Check-out *'),b.out,'date','required')}</div>
-   <div class="ulist" id="b-units">${us.map(u=>`<label class="uc"><input type="checkbox" name="b-u" value="${esc(u.id)}" ${(b.units||[]).includes(u.id)?'checked':''}> <span><b>${esc(u.no)}</b> <small>${esc((u.tname||lab(UTYPE,u.utype)))}${u.rate?' · '+money(u.rate):''}</small><em class="ux" data-ux="${esc(u.id)}"></em></span></label>`).join('')}</div>
+   <div class="ulist" id="b-units">${us.map(u=>`<label class="uc"><input type="checkbox" name="b-u" value="${esc(u.id)}" ${(b.units||[]).includes(u.id)?'checked':''}> <span><b>${esc(u.no)}</b> <small>${esc((u.tname||lab(UTYPE,u.utype)))}${u.rate?' · '+money(u.rate):''}</small><em class="ux" data-ux="${esc(u.id)}"></em>${isDorm(u)?`<span class="bedin"><input type="number" data-bedn="${esc(u.id)}" min="1" max="${num(u.beds)}" value="${(b.units||[]).includes(u.id)?bedsB(b,u.id):1}" inputmode="numeric" aria-label="${T('ബെഡ് എണ്ണം','Beds')}"> ${T('ബെഡ്','beds')}</span>`:''}</span></label>`).join('')}</div>
    <p class="hint" id="b-nights" style="margin:6px 0 0"></p></fieldset>
   <fieldset><legend>${T('അതിഥി','Guest')}</legend><div class="g2">${fld('b-g',T('പേര് *','Name *'),b.guest,'text','required')}${fld('b-ph',T('ഫോൺ / WhatsApp','Phone / WhatsApp'),b.phone,'tel','inputmode="tel"')}
    ${fld('b-ad',T('മുതിർന്നവർ','Adults'),b.adults,'number','min="0" inputmode="numeric"')}${fld('b-kd',T('കുട്ടികൾ','Children'),b.kids,'number','min="0" inputmode="numeric"')}
@@ -1430,18 +1445,21 @@ function openBook(id,pre){const P=curP(),td=iso(new Date()),b=id?{...S.bookings[
 function drawBph(){const w=$('#bph');if(!w||!BF)return;w.innerHTML=BF.ph.map(pk=>`<span class="pt"><span class="ph" data-ph="${esc(pk)}"></span><button type="button" class="x" data-act="rmbph" data-k="${esc(pk)}" aria-label="${T('ഫോട്ടോ നീക്കുക','Remove photo')}">✕</button></span>`).join('');loadThumbs(w,BF.pending)}
 function bookCalc(rateTyped){if(!BF)return;const i=$('#b-in').value,o=$('#b-out').value,sel=[...document.querySelectorAll('input[name=b-u]:checked')].map(x=>x.value);
   const ok=i&&o&&o>i,n=ok?nights({in:i,out:o}):0;
-  document.querySelectorAll('[data-ux]').forEach(el=>{const c=ok?booksOf(S.cur).filter(b=>b.id!==BF.id&&blocks(b)&&(b.units||[]).includes(el.dataset.ux)&&overlap(b,i,o)):[];el.textContent=c.length?' · '+T('ബുക്ക്ഡ്: ','booked: ')+c.map(b=>b.guest).join(', '):'';el.closest('.uc').classList.toggle('busy',!!c.length)});
+  const bedN=x=>Math.max(1,num($(`[data-bedn="${x}"]`)?.value)||1);
+  document.querySelectorAll('[data-ux]').forEach(el=>{const u=S.rooms[el.dataset.ux];if(isDorm(u)){const f=ok?bedsFree(S.cur,u,i,o,BF.id):num(u.beds),need=bedN(u.id);el.textContent=' · '+f+'/'+num(u.beds)+T(' ബെഡ് ഒഴിവ്',' beds free');el.closest('.uc').classList.toggle('busy',ok&&f<need);return}
+   const c=ok?booksOf(S.cur).filter(b=>b.id!==BF.id&&blocks(b)&&(b.units||[]).includes(el.dataset.ux)&&overlap(b,i,o)):[];el.textContent=c.length?' · '+T('ബുക്ക്ഡ്: ','booked: ')+c.map(b=>b.guest).join(', '):'';el.closest('.uc').classList.toggle('busy',!!c.length)});
   $('#b-nights').textContent=ok?n+' '+T('രാത്രി','nights'):T('ചെക്ക്-ഔട്ട് ചെക്ക്-ഇന്നിന് ശേഷമാകണം','Check-out must be after check-in');
-  if(BF.auto&&!rateTyped){const r=sel.reduce((a,x)=>a+num(S.rooms[x]?.rate),0);if(r)$('#b-rate').value=r}
+  if(BF.auto&&!rateTyped){const r=sel.reduce((a,x)=>a+num(S.rooms[x]?.rate)*(isDorm(S.rooms[x])?bedN(x):1),0);if(r)$('#b-rate').value=r}
   if(BF.auto||rateTyped){const r=num($('#b-rate').value);if(r&&n)$('#b-tot').value=r*n}
   const tot=num($('#b-tot').value),bl=Math.max(0,tot-num($('#b-adv').value)-num($('#b-paid').value));$('#b-bal').textContent=tot?T('ബാക്കി: ','Balance: ')+money(bl):''}
 async function saveBook(){const g=i=>$('#'+i).value.trim(),i=g('b-in'),o=g('b-out'),units=[...document.querySelectorAll('input[name=b-u]:checked')].map(x=>x.value);
   if(!g('b-g')){toast(T('അതിഥിയുടെ പേര് വേണം','Guest name is needed'));return}if(!(i&&o&&o>i)){toast(T('തീയതി ശരിയാക്കുക','Fix the dates'));return}if(!units.length&&g('b-st')!=='enq'&&g('b-st')!=='lost'){toast(T('ഒരു യൂണിറ്റെങ്കിലും തിരഞ്ഞെടുക്കുക','Choose at least one unit'));return}
   if(Store.isSp(S.cur)&&Store.role(S.cur)==='agent'&&!['enq','cancel'].includes(g('b-st'))){$('#b-st').value='enq';toast(T('ഏജന്റിന്റെ ബുക്കിംഗ് "അന്വേഷണം" ആയി പോകും – ഉടമ കൺഫേം ചെയ്യും','An agent’s booking goes in as an enquiry – the owner confirms it'))}
-  const st=g('b-st'),clash=blocks({status:st})?booksOf(S.cur).filter(b=>b.id!==BF.id&&blocks(b)&&b.units.some(u=>units.includes(u))&&overlap(b,i,o)):[];
+  const beds={};units.forEach(u=>{if(isDorm(S.rooms[u]))beds[u]=Math.min(num(S.rooms[u].beds),Math.max(1,num($(`[data-bedn="${u}"]`)?.value)||1))});
+  const st=g('b-st'),clash=blocks({status:st})?[...new Set(units.flatMap(u=>unitClash(S.cur,S.rooms[u],i,o,BF.id,beds[u]||1)))]:[];
   if(clash.length&&!(await ask(T('ഈ തീയതിയിൽ ഇതിനകം ബുക്കിംഗ് ഉണ്ട്: ','Already booked on these dates: ')+clash.map(b=>b.guest+' ('+fdate(b.in)+'–'+fdate(b.out)+')').join(', ')+T('. എന്നിട്ടും സേവ് ചെയ്യണോ?','. Save anyway?'),T('സേവ്','Save'))))return;
   const old=BF.id?S.bookings[BF.id]:{};
-  const b={...old,id:BF.id||'b'+uid(),propId:old.propId||S.cur,in:i,out:o,units,guest:g('b-g'),phone:g('b-ph'),adults:num(g('b-ad')),kids:num(g('b-kd')),idType:g('b-idt'),idNo:g('b-idn'),idPhotos:BF.ph,
+  const b={...old,id:BF.id||'b'+uid(),propId:old.propId||S.cur,in:i,out:o,units,beds,guest:g('b-g'),phone:g('b-ph'),adults:num(g('b-ad')),kids:num(g('b-kd')),idType:g('b-idt'),idNo:g('b-idn'),idPhotos:BF.ph,
     rate:num(g('b-rate')),total:num(g('b-tot')),adv:num(g('b-adv')),paid:num(g('b-paid')),status:st,holdTill:st==='hold'?g('b-hold'):(old.holdTill||''),source:g('b-src'),note:g('b-note'),created:old.created||Date.now(),updated:Date.now()};
   for(const [k,img] of Object.entries(BF.pending))if(BF.ph.includes(k))await Store.putPhoto(k,img);
   await Store.saveBook(b);for(const k of BF.removed)await Store.delPhoto(k);
@@ -1550,7 +1568,7 @@ const r2=x=>Math.round(x*100)/100;
 function invOf(b){const P=propFor({propId:b.propId}),n=nights(b)||1,us=(b.units||[]).length||1,incl=P.gstIncl==='yes',gst=!!P.gstin;
   const perUnit=num(b.total)/n/us,roomRate=incl?perUnit/1.05:perUnit,rRate=(incl?perUnit/1.05:perUnit)>7500||(incl&&perUnit/1.18>7500)?18:5;
   const XR={spa:5,food:P.gstSpec==='yes'?18:5,activity:18,laundry:18,extra:rRate};
-  const rows=[{d:T('താമസം','Accommodation')+' – '+(b.units||[]).map(u=>S.rooms[u]?.no||'').join(', ')+` (${n} ${T('രാത്രി','night')}${n>1?'s':''}, ${fdate(b.in)} → ${fdate(b.out)})`,sac:'996311',gross:num(b.total),rate:rRate},
+  const rows=[{d:T('താമസം','Accommodation')+' – '+(b.units||[]).map(u=>unitLab(b,u)).join(', ')+` (${n} ${T('രാത്രി','night')}${n>1?'s':''}, ${fdate(b.in)} → ${fdate(b.out)})`,sac:'996311',gross:num(b.total),rate:rRate},
     ...(b.extras||[]).map(x=>({d:(x.what||lab(XCAT,x.cat)),sac:x.cat==='food'?'996331':x.cat==='spa'?'999722':'9963',gross:num(x.amt),rate:XR[x.cat]??18}))];
   for(const r of rows){const g=gst?r.rate:0;r.taxable=incl&&g?r2(r.gross/(1+g/100)):r.gross;r.tax=g?r2(r.taxable*g/100):0;r.amt=r2(r.taxable+r.tax)}
   const tot=rows.reduce((a,r)=>({taxable:a.taxable+r.taxable,tax:a.tax+r.tax,amt:a.amt+r.amt}),{taxable:0,tax:0,amt:0});
@@ -1584,14 +1602,14 @@ ${v.P.name||''} – ${v.gst?'tax invoice':'bill'} ${b.invNo||''}
 function advAsk(b){const t=num(b.total)+xsum(b),got=num(b.adv)+num(b.paid);return Math.max(0,(num(b.advAsk)||Math.round(t*0.3/100)*100)-got)}
 function advText(b){const P=propFor({propId:b.propId}),pay=[payLine1('upi',P),payLine1('bank',P)].filter(Boolean).join('\n');
   return T(`നമസ്കാരം ${b.guest},
-${P.name||''} – ${fdate(b.in)} മുതൽ ${fdate(b.out)} വരെ (${nights(b)} രാത്രി) ${(b.units||[]).map(u=>S.rooms[u]?.no||'').join(', ')} നിങ്ങൾക്കായി മാറ്റി വെച്ചിട്ടുണ്ട്.
+${P.name||''} – ${fdate(b.in)} മുതൽ ${fdate(b.out)} വരെ (${nights(b)} രാത്രി) ${(b.units||[]).map(u=>unitLab(b,u)).join(', ')} നിങ്ങൾക്കായി മാറ്റി വെച്ചിട്ടുണ്ട്.
 ആകെ: ${money(num(b.total)+xsum(b))}
 ബുക്കിംഗ് ഉറപ്പാക്കാൻ അഡ്വാൻസ് ${money(advAsk(b))} അയക്കുക${b.holdTill?' ('+fdate(b.holdTill)+'-നു മുമ്പ്)':''}.
 ${pay}
 അയച്ച ശേഷം സ്ക്രീൻഷോട്ട് ഇവിടെ അയക്കുക. നന്ദി 🙏
 ${contactLine(P)}`,
     `Hello ${b.guest},
-At ${P.name||''} we are holding ${(b.units||[]).map(u=>S.rooms[u]?.no||'').join(', ')} for you, ${fdate(b.in)} to ${fdate(b.out)} (${nights(b)} nights).
+At ${P.name||''} we are holding ${(b.units||[]).map(u=>unitLab(b,u)).join(', ')} for you, ${fdate(b.in)} to ${fdate(b.out)} (${nights(b)} nights).
 Total: ${money(num(b.total)+xsum(b))}
 To confirm the booking, please send an advance of ${money(advAsk(b))}${b.holdTill?' before '+fdate(b.holdTill):''}.
 ${pay}
@@ -1651,7 +1669,7 @@ function tenOfRoom(r){const P=propFor(r);if(!P||!P.id||!r.tenant?.name)return nu
     receipts:Object.entries(r.payments||{}).filter(([m,x])=>num(x?.amt)>0).sort((a,b)=>a[0]<b[0]?-1:1).slice(-12).map(([m,x])=>({m:plabel(m),amt:num(x.amt),date:x.date||'',mode:x.mode||''})),
     pay:[payLine1('upi',P),payLine1('bank',P)].filter(Boolean).join('\n'),since:t.from||t.since||'',till:r.agr?.has==='yes'?agEnd(r.agr):'',agFrom:r.agr?.from||'',agRs:r.agr?.rs||'',agDoc:r.agr?.doc||'',people:(r.occupants||[]).length,updated:Date.now()}}
 function tenOfBook(b){if(!['ok','in','out'].includes(b.status))return null;const P=propFor({propId:b.propId});const k=Store.tenKey(b.phone);if(!P||!P.id||!k)return null;
-  return {id:'b_'+b.id,kind:'guest',pid:P.id,ownerUid:ownerOf(P),prop:P.name||'',place:P.location||'',unit:(b.units||[]).map(u=>S.rooms[u]?.no).filter(Boolean).join(', '),name:b.guest||'',tkeys:[k],contact:ownerContact(P),helps:helpList(P).map(h=>({l:h.lab,n:h.n||'',p:h.p||''})),
+  return {id:'b_'+b.id,kind:'guest',pid:P.id,ownerUid:ownerOf(P),prop:P.name||'',place:P.location||'',unit:(b.units||[]).map(u=>unitLab(b,u)).filter(Boolean).join(', '),name:b.guest||'',tkeys:[k],contact:ownerContact(P),helps:helpList(P).map(h=>({l:h.lab,n:h.n||'',p:h.p||''})),
     stay:{in:b.in,out:b.out,status:b.status,guests:num(b.adults)+num(b.kids),total:num(b.total)+xsum(b),paid:num(b.adv)+num(b.paid),bal:bal(b)},
     rules:P.houseRules||'',pay:[payLine1('upi',P),payLine1('bank',P)].filter(Boolean).join('\n'),mapLink:P.mapLink||'',rlat:num(P.lat)?+(+P.lat).toFixed(4):null,rlng:num(P.lng)?+(+P.lng).toFixed(4):null,updated:Date.now()}}
 const CCAT=[['water','വെള്ളം / പ്ലംബിംഗ്','Water / plumbing'],['power','കറന്റ് / ഇലക്ട്രിക്കൽ','Electricity'],['clean','ക്ലീനിംഗ്','Cleaning'],['repair','റിപ്പയർ','Repair'],['noise','ശബ്ദം / അയൽക്കാർ','Noise / neighbours'],['other','മറ്റുള്ളവ','Other']];
@@ -1819,14 +1837,14 @@ function openLangs(){openSheet(`<div class="sh"><div><h2>🌐 ${T('ഭാഷ','L
 function notifyUpd(P,e){toast('🔔 '+(e.by||'')+': '+e.text);try{if('Notification' in window&&Notification.permission==='granted'){const o={body:(e.by?e.by+': ':'')+e.text,icon:'icon-192.png',tag:'pm-'+e.at};
   navigator.serviceWorker?.getRegistration().then(r=>r?r.showNotification('ProMan – '+(P?.name||''),o):new Notification('ProMan – '+(P?.name||''),o)).catch(()=>{})}}catch(err){}}
 function bookWa(b){const P=propFor({propId:b.propId}),d=waNum(b.phone);if(!d)return '';const map=propMapLink(P);
-  const t=T(`നമസ്കാരം ${b.guest},\n${P.name||''} – ബുക്കിംഗ് ${lab(BSTAT,b.status)}\nചെക്ക്-ഇൻ: ${fdate(b.in)}\nചെക്ക്-ഔട്ട്: ${fdate(b.out)} (${nights(b)} രാത്രി)\nയൂണിറ്റ്: ${(b.units||[]).map(x=>S.rooms[x]?.no||'').join(', ')}\nആകെ: ${money(b.total)} · അഡ്വാൻസ്: ${money(num(b.adv)+num(b.paid))} · ബാക്കി: ${money(bal(b))}${map?'\nലൊക്കേഷൻ: '+map:''}\nനന്ദി.\n${contactLine(P)}`,
-    `Hello ${b.guest},\n${P.name||''} – booking ${lab(BSTAT,b.status)}\nCheck-in: ${fdate(b.in)}\nCheck-out: ${fdate(b.out)} (${nights(b)} nights)\nUnits: ${(b.units||[]).map(x=>S.rooms[x]?.no||'').join(', ')}\nTotal: ${money(b.total)} · Paid: ${money(num(b.adv)+num(b.paid))} · Balance: ${money(bal(b))}${map?'\nLocation: '+map:''}\nThank you.\n${contactLine(P)}`);
+  const t=T(`നമസ്കാരം ${b.guest},\n${P.name||''} – ബുക്കിംഗ് ${lab(BSTAT,b.status)}\nചെക്ക്-ഇൻ: ${fdate(b.in)}\nചെക്ക്-ഔട്ട്: ${fdate(b.out)} (${nights(b)} രാത്രി)\nയൂണിറ്റ്: ${(b.units||[]).map(x=>unitLab(b,x)).join(', ')}\nആകെ: ${money(b.total)} · അഡ്വാൻസ്: ${money(num(b.adv)+num(b.paid))} · ബാക്കി: ${money(bal(b))}${map?'\nലൊക്കേഷൻ: '+map:''}\nനന്ദി.\n${contactLine(P)}`,
+    `Hello ${b.guest},\n${P.name||''} – booking ${lab(BSTAT,b.status)}\nCheck-in: ${fdate(b.in)}\nCheck-out: ${fdate(b.out)} (${nights(b)} nights)\nUnits: ${(b.units||[]).map(x=>unitLab(b,x)).join(', ')}\nTotal: ${money(b.total)} · Paid: ${money(num(b.adv)+num(b.paid))} · Balance: ${money(bal(b))}${map?'\nLocation: '+map:''}\nThank you.\n${contactLine(P)}`);
   const rules=P.houseRules?'\n\n'+T('ഹൗസ് റൂൾസ് / നിബന്ധനകൾ:','House rules and conditions:')+'\n'+P.houseRules:'';const app='\n'+T('ProMan-ൽ ഈ നമ്പർ വെച്ച് ലോഗിൻ ചെയ്താൽ ബുക്കിംഗ്, ബിൽ കാണാം, സന്ദേശം അയക്കാം: ','Sign in to ProMan with this number to see your booking and bill, and to message us: ')+location.origin+location.pathname;
   return 'https://wa.me/'+d+'?text='+encodeURIComponent((t.trim()+rules+app).trim())}
 async function resortSample(type='resort'){const td=iso(new Date()),pid='p'+uid(),ex=T('ഉദാഹരണം: ','Sample: ');
   const nm={resort:[T('ഹിൽവ്യൂ റിസോർട്ട്','Hillview Resort'),T('വൈത്തിരി, വയനാട്','Vythiri, Wayanad')],hotel:[T('ഹോട്ടൽ സീ പേൾ','Hotel Sea Pearl'),T('ബീച്ച് റോഡ്, കോഴിക്കോട്','Beach Road, Kozhikode')],homestay:[T('തറവാട് ഹോംസ്റ്റേ','Tharavad Homestay'),T('കുമരകം, കോട്ടയം','Kumarakom, Kottayam')]}[type];
   await Store.saveProp({id:pid,by:S.login?.phone||'',byName:S.login?.name||'',name:ex+nm[0],location:nm[1],ptype:type,inName:T('ഉദാഹരണം: ജോസ്','Sample: Jose'),inPhone:'9800000010',contact:'incharge',created:Date.now()});
-  const U=({resort:[['C1','cottage',2,3500],['C2','cottage',2,3500],['V1','villa',4,7000],['H1','hut',2,1800,T('ബാംബൂ ഹട്ട്','Bamboo hut'),1500],['H2','hut',2,2200,T('ട്രീ ടോപ്പ് ഹട്ട്','Tree-top hut'),1800],['D1','dorm',12,600,'',450]],hotel:[['101','std',2,1800],['102','std',2,1800],['201','dlx',2,2800],['202','fam',4,3800]],homestay:[['Room 1','room',2,2200],['Room 2','room',3,2600],['Room 3','fam',4,3200]]}[type]).map(([no,t,c,r,tn,off])=>({id:'u'+uid(),kind:'unit',propId:pid,no,utype:t,tname:tn||'',cap:c,rate:r,off:off||0,ac:'yes',created:Date.now()}));
+  const U=({resort:[['C1','cottage',2,3500],['C2','cottage',2,3500],['V1','villa',4,7000],['H1','hut',2,1800,T('ബാംബൂ ഹട്ട്','Bamboo hut'),1500],['H2','hut',2,2200,T('ട്രീ ടോപ്പ് ഹട്ട്','Tree-top hut'),1800],['D1','dorm',12,600,'',450]],hotel:[['101','std',2,1800],['102','std',2,1800],['201','dlx',2,2800],['202','fam',4,3800]],homestay:[['Room 1','room',2,2200],['Room 2','room',3,2600],['Room 3','fam',4,3200]]}[type]).map(([no,t,c,r,tn,off])=>({id:'u'+uid(),kind:'unit',propId:pid,no,utype:t,tname:tn||'',cap:c,rate:r,off:off||0,ac:t==='dorm'?'no':'yes',...(t==='dorm'?{beds:c,gen:'mixed',bunk:'yes',baths:3,fac:['locker','charge','light']}:{}),created:Date.now()}));
   for(const u of U)await Store.saveRoom(u);
   const B=[{units:[U[0].id],guest:ex+'Arun',in:td,out:addDays(td,2),status:'in',total:7000,adv:2000},{units:[U[2].id],guest:ex+'Meera family',in:addDays(td,1),out:addDays(td,3),status:'ok',total:14000,adv:5000},{units:[U[1].id],guest:ex+'Rahul',in:addDays(td,4),out:addDays(td,5),status:'enq',total:3500,adv:0}];
   for(const b of B)await Store.saveBook({...b,id:'b'+uid(),propId:pid,phone:'9800000011',adults:2,kids:0,rate:b.total/nights(b),paid:0,source:'direct',created:Date.now()});
@@ -2061,7 +2079,8 @@ document.addEventListener('change',async e=>{if(e.target.id==='frad'){S.find.rad
   if(e.target.dataset?.ufile){for(const f of e.target.files){if(!isPro()&&UF.ph.length+unitPhN(S.cur,UF.id)+propPhN(S.cur)>=FREE_PH){toast(phLimitMsg());break}try{const img=await shrink(f),k='h'+uid();UF.pending[k]=img;UF.ph=[...UF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}e.target.value='';drawUph();return}
   if(e.target.dataset?.bkfile){for(const f of e.target.files){try{const img=await shrink(f),k='g'+uid();BF.pending[k]=img;BF.ph=[...BF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawBph();return}
   if(e.target.id==='av-in'||e.target.id==='av-out'){S.av={in:$('#av-in').value,out:$('#av-out').value};if(S.av.out<=S.av.in){S.av.out=addDays(S.av.in,1)}render();return}
-  if(['b-in','b-out','b-rate'].includes(e.target.id)||e.target.name==='b-u'){bookCalc(e.target.id==='b-rate');return}
+  if(['b-in','b-out','b-rate'].includes(e.target.id)||e.target.name==='b-u'||e.target.dataset?.bedn){if(e.target.dataset?.bedn){const c=e.target.closest('.uc')?.querySelector('input[name=b-u]');if(c)c.checked=true}bookCalc(e.target.id==='b-rate');return}
+  if(e.target.id==='u-t'){const f=$('#u-dorm');if(f)f.hidden=e.target.value!=='dorm';return}
   if(e.target.dataset?.agfile){for(const f of e.target.files){try{const img=f.type==='application/pdf'?await pdfData(f):await shrink(f),k='a'+uid();F.pending[k]=img;F.agp=[...(F.agp||[]),k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawAgp();return}
   if(e.target.dataset?.ofile&&OF){for(const f of e.target.files){try{const img=await shrink(f),k='o'+uid();OF.pending[k]=img;OF.o.photos=[...OF.o.photos,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}e.target.value='';drawOph();return}
   const i=e.target.dataset?.file;if(i==null)return;readOccs();
@@ -2097,7 +2116,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   else if(f.id==='bf')saveBook();
 });
 $('#q').addEventListener('input',e=>{S.q=e.target.value;render()});
-document.addEventListener('input',e=>{if(e.target.id==='fq'){S.find.q=e.target.value;drawFindRes()}});
+document.addEventListener('input',e=>{if(e.target.id==='fq'){S.find.q=e.target.value;drawFindRes()}if(e.target.dataset?.bedn){const c=e.target.closest('.uc')?.querySelector('input[name=b-u]');if(c)c.checked=true;bookCalc(false)}});
 $('#add-room').addEventListener('click',()=>openForm(null));
 $('#rem').addEventListener('click',openReminders);
 $('#open-set').addEventListener('click',async()=>{if(S.cur)return openProp(S.cur);
