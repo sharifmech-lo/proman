@@ -1248,7 +1248,7 @@ function drawResort(P,m,now){
   const cell=(u,d)=>{const b=bookOn(P.id,u.id,d);if(!b)return `<td class="cf${isSel(u.id,d)?' csel':''}" data-act="csel" data-u="${esc(u.id)}" data-d="${d}" title="${T('തിരഞ്ഞെടുക്കുക','Select')}">${isSel(u.id,d)?'✓':isDorm(u)&&bedsUsed(P.id,u.id,d)?`<small class="bedc">${bedsUsed(P.id,u.id,d)}/${num(u.beds)}</small>`:''}</td>`;
     const st=b.in===d||d===c0;return `<td class="cb b-${b.status}" data-bk="${esc(b.id)}" title="${esc(b.guest||'')}">${st?esc(gshort(b.guest).slice(0,8)):''}</td>`};
   const upc=live.filter(b=>b.out>=td).sort((a,b)=>a.in.localeCompare(b.in)),past=bs.filter(b=>b.status!=='enq'&&(b.out<td||dead(b))).sort((a,b)=>b.in.localeCompare(a.in)).slice(0,30);
-  const brow=b=>`<button class="brow" data-bk="${esc(b.id)}"><span class="bd1"><b>${esc(b.guest||'–')}</b> <span class="tag t-${b.status}">${esc(lab(BSTAT,b.status))}</span><br><small>${esc(fdate(b.in))} → ${esc(fdate(b.out))} · ${nights(b)} ${T('രാത്രി','nights')} · ${esc((b.units||[]).map(x=>unitLab(b,x)).join(', '))}</small></span><span class="bd2">${money(b.total)}${bal(b)?`<br><small class="red">${T('ബാക്കി ','due ')}${money(bal(b))}</small>`:''}</span></button>`;
+  const brow=b=>`<button class="brow" data-bk="${esc(b.id)}"><span class="bd1"><b>${esc(b.guest||'–')}</b>${b.gname?' · 👥 '+esc(b.gname)+((b.members||[]).length?' ('+b.members.length+')':''):''} <span class="tag t-${b.status}">${esc(lab(BSTAT,b.status))}</span><br><small>${esc(fdate(b.in))} → ${esc(fdate(b.out))} · ${nights(b)} ${T('രാത്രി','nights')} · ${esc((b.units||[]).map(x=>unitLab(b,x)).join(', '))}</small></span><span class="bd2">${money(b.total)}${bal(b)?`<br><small class="red">${T('ബാക്കി ','due ')}${money(bal(b))}</small>`:''}</span></button>`;
   const CALSEC=`  <section class="box"><h3 class="calh">${T('കലണ്ടർ','Calendar')}<span><button class="ghost${S.calv!=='month'?' on':''}" data-act="calv" data-v="14">${T('14 ദിവസം','14 days')}</button><button class="ghost${S.calv==='month'?' on':''}" data-act="calv" data-v="month">${T('മാസം','Month')}</button><button class="ghost" data-act="calp" aria-label="${T('മുമ്പ്','Earlier')}">‹</button><button class="ghost" data-act="caln" aria-label="${T('ശേഷം','Later')}">›</button></span></h3>
    ${S.calv==='month'?monthCal(P,us,live,td):`<div class="scroll"><table class="cal"><thead><tr><th></th>${days.map(d=>{const x=new Date(d+'T00:00:00');return `<th class="${d===td?'tdy':''}">${D7[x.getDay()]}<br>${x.getDate()}</th>`}).join('')}</tr></thead>
    <tbody>${us.map(u=>`<tr><th><button class="ghost un" data-act="unit" data-id="${esc(u.id)}">${esc(u.no)}</button></th>${days.map(d=>cell(u,d)).join('')}</tr>`).join('')}</tbody></table></div>`}
@@ -1422,6 +1422,8 @@ async function saveUnit(){const g=i=>$('#'+i).value.trim(),id=$('#uf').dataset.i
   const old=id?S.rooms[id]:{};await Store.saveRoom({...old,id:id||'u'+uid(),kind:'unit',propId:old.propId||S.cur,no,utype:g('u-t'),tname:g('u-tn'),cap:g('u-t')==='dorm'&&num(g('u-beds'))?num(g('u-beds')):num(g('u-cap')),...(g('u-t')==='dorm'?{beds:num(g('u-beds')),gen:g('u-gen'),bunk:g('u-bunk'),baths:num(g('u-bath')),fac:[...document.querySelectorAll('input[name=u-fac]:checked')].map(x=>x.value)}:{beds:0}),rate:num(g('u-rate')),off:num(g('u-off')),ac:g('u-ac'),notes:g('u-notes'),photos:UF.ph,created:old.created||Date.now()});
   for(const [k,img] of Object.entries(UF.pending))if(UF.ph.includes(k))await Store.putPhoto(k,img);for(const k of UF.removed)await Store.delPhoto(k);closeSheet();toast(T('സേവ് ചെയ്തു','Saved'))}
 let BF=null;
+const GTYPE=[['','—','—'],['tour','ടൂർ / യാത്ര','Tour / trip'],['college','കോളേജ് / സ്കൂൾ','College / school'],['trek','ട്രെക്കിംഗ് / ക്യാമ്പ്','Trekking / camp'],['company','കമ്പനി / ഓഫീസ്','Company / office'],['family','കുടുംബം / കല്യാണം','Family / wedding'],['pilgrim','തീർത്ഥാടനം','Pilgrimage'],['sports','സ്പോർട്സ് ടീം','Sports team'],['other','മറ്റുള്ളവ','Other']];
+function parseMem(t){return String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).slice(0,200).map(l=>{const a=l.split(',').map(x=>x.trim());const g=/^(m|f|male|female|ആ|സ്ത്രീ|പു)/i.test(a[1]||'')?a[1]:'';const r=g?a.slice(2):a.slice(1);return {n:a[0],g:g?(/^(f|female|സ്ത്രീ)/i.test(g)?'F':'M'):'',idt:r[0]||'',idn:r.slice(1).join(', ')}})}
 function openBook(id,pre){const P=curP(),td=iso(new Date()),b=id?{...S.bookings[id],...(pre?.units?{units:pre.units}:{})}:{status:'ok',source:'direct',in:pre?.in||S.av?.in||td,out:pre?.out||S.av?.out||addDays(td,1),units:pre?.units||[],adults:2,kids:0};
   BF={id,ph:[...(b.idPhotos||[])],pending:{},removed:[],auto:!id};
   const us=unitsOf(P.id);
@@ -1433,6 +1435,11 @@ function openBook(id,pre){const P=curP(),td=iso(new Date()),b=id?{...S.bookings[
    ${fld('b-ad',T('മുതിർന്നവർ','Adults'),b.adults,'number','min="0" inputmode="numeric"')}${fld('b-kd',T('കുട്ടികൾ','Children'),b.kids,'number','min="0" inputmode="numeric"')}
    ${sel('b-idt',T('ഐഡി തരം','ID type'),ID_TYPES,(ID_TYPES.find(x=>x[0]===b.idType)||ID_TYPES[0])[0])}${fld('b-idn',T('ഐഡി നമ്പർ','ID number'),b.idNo)}</div>
    <div class="thumbs" id="bph"></div><label class="file">${T('+ ഐഡി ഫോട്ടോ','+ ID photo')}<input type="file" accept="image/*" multiple data-bkfile="1"></label></fieldset>
+  <details class="box" ${b.gtype?'open':''}><summary><b>👥 ${T('ഗ്രൂപ്പ് ബുക്കിംഗ് (ടൂർ, കോളേജ്, ട്രെക്കിംഗ്…)','Group booking (tour, college, trekking…)')}</b>${(b.members||[]).length?` · ${(b.members||[]).length} ${T('പേർ','people')}`:''}</summary><div class="g2">
+   ${sel('b-gt',T('ഗ്രൂപ്പ് തരം','Group type'),GTYPE,b.gtype||'')}${fld('b-gn',T('ഗ്രൂപ്പിന്റെ പേര് (ഉദാ: St. Thomas College NSS)','Group name (e.g. St. Thomas College NSS)'),b.gname||'')}
+   ${fld('b-gl',T('ഗ്രൂപ്പ് ലീഡർ / ഉത്തരവാദി','Group leader / responsible person'),b.glead||'')}${fld('b-glp',T('ലീഡറുടെ ഫോൺ','Leader’s phone'),b.gleadPh||'','tel','inputmode="tel"')}</div>
+   <label>${T('അംഗങ്ങൾ – ഓരോ വരിയിലും ഒരാൾ: പേര്, M/F, ഐഡി തരം, ഐഡി നമ്പർ','Members – one per line: name, M/F, ID type, ID number')}<textarea id="b-mem" rows="5" placeholder="Arun K, M, Aadhaar, 1234 5678 9012&#10;Meera S, F, Aadhaar, 2345 6789 0123">${esc((b.members||[]).map(m=>[m.n,m.g,m.idt,m.idn].filter(Boolean).join(', ')).join('\n'))}</textarea></label>
+   <p class="hint" id="b-memc"></p></details>
   <fieldset><legend>${T('തുക','Money')}</legend><div class="g2">${fld('b-rate',T('ഒരു രാത്രി ₹ (എല്ലാ യൂണിറ്റിനും കൂടി)','Per night ₹ (all units)'),b.rate,'number','inputmode="numeric"')}${fld('b-tot',T('ആകെ ₹','Total ₹'),b.total,'number','inputmode="numeric"')}
    ${fld('b-adv',T('അഡ്വാൻസ് കിട്ടിയത് ₹','Advance received ₹'),b.adv,'number','inputmode="numeric"')}${fld('b-paid',T('പിന്നീട് കിട്ടിയത് ₹','Received later ₹'),b.paid,'number','inputmode="numeric"')}
    ${sel('b-st',T('സ്ഥിതി','Status'),BSTAT,pre?.status||b.status)}${sel('b-src',T('എവിടെ നിന്ന്','Source'),BSRC,b.source)}${fld('b-hold',T('ഹോൾഡ് എന്ന് വരെ (റൂം ഹോൾഡ് ആണെങ്കിൽ)','Hold till (if room on hold)'),b.holdTill||addDays(td,1),'date')}</div>
@@ -1451,6 +1458,9 @@ function bookCalc(rateTyped){if(!BF)return;const i=$('#b-in').value,o=$('#b-out'
   $('#b-nights').textContent=ok?n+' '+T('രാത്രി','nights'):T('ചെക്ക്-ഔട്ട് ചെക്ക്-ഇന്നിന് ശേഷമാകണം','Check-out must be after check-in');
   if(BF.auto&&!rateTyped){const r=sel.reduce((a,x)=>a+num(S.rooms[x]?.rate)*(isDorm(S.rooms[x])?bedN(x):1),0);if(r)$('#b-rate').value=r}
   if(BF.auto||rateTyped){const r=num($('#b-rate').value);if(r&&n)$('#b-tot').value=r*n}
+  const mm=parseMem($('#b-mem')?.value),mc=$('#b-memc');if(mc){const f=mm.filter(m=>m.g==='F').length,mn=mm.filter(m=>m.g==='M').length,noid=mm.filter(m=>!m.idn).length;
+   const bad=sel.map(x=>S.rooms[x]).filter(u=>isDorm(u)&&((u.gen==='male'&&f)||(u.gen==='female'&&mn))).map(u=>u.no);
+   mc.textContent=mm.length?mm.length+T(' പേർ',' people')+(f||mn?` (${mn} M, ${f} F)`:'')+(noid?' · ⚠ '+noid+T(' പേർക്ക് ഐഡി നമ്പർ ഇല്ല',' without ID number'):'')+(bad.length?' · ⚠ '+bad.join(', ')+T(' – ഈ ഡോർമിന്റെ തരം (പുരുഷ/സ്ത്രീ) ചേരുന്നില്ല',' – the dorm is for men or women only'):''):''}
   const tot=num($('#b-tot').value),bl=Math.max(0,tot-num($('#b-adv').value)-num($('#b-paid').value));$('#b-bal').textContent=tot?T('ബാക്കി: ','Balance: ')+money(bl):''}
 async function saveBook(){const g=i=>$('#'+i).value.trim(),i=g('b-in'),o=g('b-out'),units=[...document.querySelectorAll('input[name=b-u]:checked')].map(x=>x.value);
   if(!g('b-g')){toast(T('അതിഥിയുടെ പേര് വേണം','Guest name is needed'));return}if(!(i&&o&&o>i)){toast(T('തീയതി ശരിയാക്കുക','Fix the dates'));return}if(!units.length&&g('b-st')!=='enq'&&g('b-st')!=='lost'){toast(T('ഒരു യൂണിറ്റെങ്കിലും തിരഞ്ഞെടുക്കുക','Choose at least one unit'));return}
@@ -1460,7 +1470,7 @@ async function saveBook(){const g=i=>$('#'+i).value.trim(),i=g('b-in'),o=g('b-ou
   if(clash.length&&!(await ask(T('ഈ തീയതിയിൽ ഇതിനകം ബുക്കിംഗ് ഉണ്ട്: ','Already booked on these dates: ')+clash.map(b=>b.guest+' ('+fdate(b.in)+'–'+fdate(b.out)+')').join(', ')+T('. എന്നിട്ടും സേവ് ചെയ്യണോ?','. Save anyway?'),T('സേവ്','Save'))))return;
   const old=BF.id?S.bookings[BF.id]:{};
   const b={...old,id:BF.id||'b'+uid(),propId:old.propId||S.cur,in:i,out:o,units,beds,guest:g('b-g'),phone:g('b-ph'),adults:num(g('b-ad')),kids:num(g('b-kd')),idType:g('b-idt'),idNo:g('b-idn'),idPhotos:BF.ph,
-    rate:num(g('b-rate')),total:num(g('b-tot')),adv:num(g('b-adv')),paid:num(g('b-paid')),status:st,holdTill:st==='hold'?g('b-hold'):(old.holdTill||''),source:g('b-src'),note:g('b-note'),created:old.created||Date.now(),updated:Date.now()};
+    gtype:g('b-gt'),gname:g('b-gn'),glead:g('b-gl'),gleadPh:g('b-glp'),members:parseMem(g('b-mem')),rate:num(g('b-rate')),total:num(g('b-tot')),adv:num(g('b-adv')),paid:num(g('b-paid')),status:st,holdTill:st==='hold'?g('b-hold'):(old.holdTill||''),source:g('b-src'),note:g('b-note'),created:old.created||Date.now(),updated:Date.now()};
   for(const [k,img] of Object.entries(BF.pending))if(BF.ph.includes(k))await Store.putPhoto(k,img);
   await Store.saveBook(b);for(const k of BF.removed)await Store.delPhoto(k);
   closeSheet();toast(T('ബുക്കിംഗ് സേവ് ചെയ്തു','Booking saved'));if(['ok','hold','in'].includes(b.status)&&(!BF.id||old.status!==b.status||old.in!==b.in||old.out!==b.out||String(old.units)!==String(b.units)))openSend(b.id);else if(!BF.id&&b.phone)openBook(b.id)}
@@ -2079,7 +2089,7 @@ document.addEventListener('change',async e=>{if(e.target.id==='frad'){S.find.rad
   if(e.target.dataset?.ufile){for(const f of e.target.files){if(!isPro()&&UF.ph.length+unitPhN(S.cur,UF.id)+propPhN(S.cur)>=FREE_PH){toast(phLimitMsg());break}try{const img=await shrink(f),k='h'+uid();UF.pending[k]=img;UF.ph=[...UF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}e.target.value='';drawUph();return}
   if(e.target.dataset?.bkfile){for(const f of e.target.files){try{const img=await shrink(f),k='g'+uid();BF.pending[k]=img;BF.ph=[...BF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawBph();return}
   if(e.target.id==='av-in'||e.target.id==='av-out'){S.av={in:$('#av-in').value,out:$('#av-out').value};if(S.av.out<=S.av.in){S.av.out=addDays(S.av.in,1)}render();return}
-  if(['b-in','b-out','b-rate'].includes(e.target.id)||e.target.name==='b-u'||e.target.dataset?.bedn){if(e.target.dataset?.bedn){const c=e.target.closest('.uc')?.querySelector('input[name=b-u]');if(c)c.checked=true}bookCalc(e.target.id==='b-rate');return}
+  if(['b-in','b-out','b-rate','b-mem'].includes(e.target.id)||e.target.name==='b-u'||e.target.dataset?.bedn){if(e.target.dataset?.bedn){const c=e.target.closest('.uc')?.querySelector('input[name=b-u]');if(c)c.checked=true}bookCalc(e.target.id==='b-rate');return}
   if(e.target.id==='u-t'){const f=$('#u-dorm');if(f)f.hidden=e.target.value!=='dorm';return}
   if(e.target.dataset?.agfile){for(const f of e.target.files){try{const img=f.type==='application/pdf'?await pdfData(f):await shrink(f),k='a'+uid();F.pending[k]=img;F.agp=[...(F.agp||[]),k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawAgp();return}
   if(e.target.dataset?.ofile&&OF){for(const f of e.target.files){try{const img=await shrink(f),k='o'+uid();OF.pending[k]=img;OF.o.photos=[...OF.o.photos,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}e.target.value='';drawOph();return}
@@ -2116,7 +2126,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   else if(f.id==='bf')saveBook();
 });
 $('#q').addEventListener('input',e=>{S.q=e.target.value;render()});
-document.addEventListener('input',e=>{if(e.target.id==='fq'){S.find.q=e.target.value;drawFindRes()}if(e.target.dataset?.bedn){const c=e.target.closest('.uc')?.querySelector('input[name=b-u]');if(c)c.checked=true;bookCalc(false)}});
+document.addEventListener('input',e=>{if(e.target.id==='fq'){S.find.q=e.target.value;drawFindRes()}if(e.target.dataset?.bedn){const c=e.target.closest('.uc')?.querySelector('input[name=b-u]');if(c)c.checked=true;bookCalc(false)}if(e.target.id==='b-mem')bookCalc(false)});
 $('#add-room').addEventListener('click',()=>openForm(null));
 $('#rem').addEventListener('click',openReminders);
 $('#open-set').addEventListener('click',async()=>{if(S.cur)return openProp(S.cur);
