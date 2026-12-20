@@ -1717,7 +1717,7 @@ function rateBox(t){const R=S.rdraft||(S.rdraft={});const stars=k=>`<span class=
 function openMoveNum(){openSheet(`<form id="mvf"><div class="sh"><div><h2>📱 ${T('മൊബൈൽ നമ്പർ മാറ്റുക','Change my mobile number')}</h2><small>${T('ഇപ്പോൾ: ','Now: ')}${esc(S.login?.phone||'')}</small></div>${X()}</div>
   <p class="hint">${T('പുതിയ നമ്പറിൽ പുതിയ ലോഗിൻ ഉണ്ടാക്കി എല്ലാം അതിലേക്ക് മാറ്റും – പ്രോപ്പർട്ടികൾ, റൂമുകൾ, ടെനന്റുകൾ, ബുക്കിംഗ്, ഫോട്ടോകൾ, സെറ്റിംഗ്സ്. ഷെയർ ചെയ്ത പ്രോപ്പർട്ടികൾ പുതിയ നമ്പറിലേക്ക് കൈമാറും. പഴയ നമ്പർ കൊണ്ട് പിന്നീട് ലോഗിൻ ചെയ്താൽ “മാറ്റി” എന്ന് കാണിക്കും.','A new login is made for the new number and everything moves to it – properties, rooms, tenants, bookings, photos and settings. Properties you shared are handed to the new number. Signing in later with the old number shows that it has moved.')}</p>
   <div class="g2">${fld('mv-ph',T('പുതിയ മൊബൈൽ നമ്പർ','New mobile number'),'','tel','inputmode="numeric" maxlength="10" required')}${fld('mv-pw',T('പുതിയ പാസ്‌വേഡ് (6+ അക്ഷരം)','New password (6+ characters)'),'','password','minlength="6" required autocomplete="new-password"')}${fld('mv-pw2',T('പാസ്‌വേഡ് വീണ്ടും','Password again'),'','password','minlength="6" required autocomplete="new-password"')}</div>
-  <p class="hint">${T('ഫ്രീ-ഫോർ-ലൈഫ് പ്ലാൻ ഉണ്ടെങ്കിൽ അത് ListOut ടീം പുതിയ നമ്പറിലേക്ക് മാറ്റും.','If you have a free-for-life plan, the ListOut team moves it to the new number.')}</p>
+  ${S.grant?`<p class="hint">⭐ ${T('നിങ്ങളുടെ ആജീവനാന്ത ഫ്രീ പ്ലാനും പുതിയ നമ്പറിലേക്ക് മാറും.','Your free-for-life plan moves to the new number too.')}</p>`:''}
   <p id="mv-st" class="mut"></p><div class="bar"><button class="pri" id="mv-go">${T('നമ്പർ മാറ്റി എല്ലാം നീക്കുക','Change number and move everything')}</button></div></form>`,{kind:'movenum'});
   $('#mvf').onsubmit=async e=>{e.preventDefault();const ph=$('#mv-ph').value.replace(/\D/g,'').slice(-10),pw=$('#mv-pw').value;
     if(ph.length!==10){toast(T('10 അക്ക നമ്പർ വേണം','A 10-digit number is needed'));return}if(ph===S.login?.phone){toast(T('ഇത് ഇപ്പോഴത്തെ നമ്പർ തന്നെ','That is the same number'));return}
@@ -1743,6 +1743,8 @@ async function moveNumber(ph,pw,st){const {F,db,Au,auth}=Store.fb,Ap=await impor
   for(const p of Object.values(allProps()).filter(p=>!p.virtual&&p.listed&&Store.role(p.id)==='owner'))try{const d=await F.getDoc(F.doc(db,'promanPublic',p.id));if(d.exists()){const v=d.data();await F.deleteDoc(F.doc(db,'promanPublic',p.id));await F.setDoc(F.doc(db2,'promanPublic',p.id),{...v,ownerUid:nu,contactPhone:v.contactPhone===S.login?.phone?ph:v.contactPhone})}}catch(e){console.log(e)}
   st(T('ടെനന്റ് / അതിഥി കാർഡുകൾ…','Tenant and guest cards…'));
   for(const t of await Store.tenOwned())try{if(t.ownerUid!==old)continue;const {id,...v}=t;await F.deleteDoc(F.doc(db,'promanTen',id));await F.setDoc(F.doc(db2,'promanTen',id),{...v,ownerUid:nu,contact:{...(v.contact||{}),phone:v.contact?.phone===S.login?.phone?ph:v.contact?.phone}})}catch(e){console.log(e)}
+  // free-for-life plan goes with the number (rules: created only together with removing the old one)
+  if(S.grant&&F.writeBatch)try{st(T('ഫ്രീ പ്ലാൻ മാറ്റുന്നു…','Moving the free plan…'));const bt=F.writeBatch(db);bt.set(F.doc(db,'promanGrants',newKey),{...S.grant,from:oldKey,moved:Date.now(),off:false});bt.delete(F.doc(db,'promanGrants',oldKey));await bt.commit()}catch(e){console.log('grant',e)}
   // 4 the old login says where it went
   try{await F.setDoc(F.doc(db,'proman',old),{movedTo:ph,movedAt:Date.now()},{merge:true})}catch(e){}
   // 5 sign in with the new number
