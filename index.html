@@ -616,7 +616,7 @@ const Store={mode:'loading',fb:null,uid:null,
     let img='';if(p.photo){const d=await this.getPhoto(p.photo);if(d&&/^data:image\//.test(d))img=await thumb(d,480)}
     const c=p.contact==='owner'&&p.ownerPhone?{n:p.ownerName,ph:p.ownerPhone}:{n:p.inName||p.ownerName||S.login?.name,ph:p.inPhone||p.ownerPhone||S.login?.phone};
     const d={id:p.id,ownerUid:p.space?p.ownerUid:this.uid,name:p.name||'',location:p.location||'',mapLink:p.mapLink||'',lat:num(p.lat)?+(+p.lat).toFixed(5):null,lng:num(p.lng)?+(+p.lng).toFixed(5):null,ptype:p.ptype||'res',cap:capOf(p),amen:amenAll(p),types:await Promise.all(typesOf(p).slice(0,12).map(async x=>{let im='';if(x.photos[0]){const d=await this.getPhoto(x.photos[0]);if(d&&/^data:image\//.test(d))im=await thumb(d,240)}return {t:x.t,label:x.label,base:x.base,n:x.n,cap:x.cap,each:x.each||'',rate:x.rate,rmax:x.rmax,off:x.off,per:x.per,img:im}})),rates:p.rates||[],season:p.season||'',about:p.about||'',contactName:c.n||'',contactPhone:phone10(c.ph),img,updated:Date.now()};
-    this.w(F.setDoc(F.doc(db,'promanPublic',p.id),clean(d)))},
+    F.setDoc(F.doc(db,'promanPublic',p.id),clean(d)).catch(e=>{/* rules not yet published with 'amen': save the card without it */const{amen,...d2}=d;return F.setDoc(F.doc(db,'promanPublic',p.id),clean(d2))}).catch(e=>toast(T('സെർച്ച് കാർഡ് സേവ് ആയില്ല: ','Search card not saved: ')+(e.code||e.message)))},
   /* tenants and guests (owner, 20 Dec 2026): a room or booking with their mobile number gets a shared card promanTen/{id};
      they sign in with that number, see their bill / booking, receipts, and message the owner (msgs). Ratings go to promanRatings. */
   tenKey(ph){const d=String(ph||'').replace(/\D/g,'').slice(-10);return d.length===10?'91'+d:''},
