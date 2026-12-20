@@ -20,15 +20,15 @@ input{position:absolute;opacity:0}label:has(input:checked){border-color:var(--ac
 .bar output{flex:1;font-size:13px;color:var(--mut)}button{font:inherit;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-weight:600}
 .err{display:grid;place-items:center;aspect-ratio:4/3;font-size:13px;color:var(--mut)}
 </style></head><body>
-<header><h1>ProMan – real photos for the categories</h1><p>Pick one photo for each kind of property (A, B, C or D), or "Keep the drawing". Free photos from Unsplash.</p></header>
+<header><h1>ProMan – real photos for the categories</h1><p>Pick one photo for each kind of property (A, B, C…), or "Keep the drawing". Free photos from Unsplash.</p></header>
 <main id="m"></main>
 <div class="bar"><output id="o">Nothing picked yet</output><button id="c" type="button">Copy my choices</button></div>
 <script>
 {
 const U=id=>`https://images.unsplash.com/photo-${id}?w=640&q=70&auto=format&fit=crop`;
 const C=[
- ['resort','Resorts',[['1766483683187-28ccf8662268','Resort cottages on a backwater, Kerala'],['1678780910715-9592ca6d2098','House on a lake shore with coconut palms'],['1593693411515-c20261bcad6e','Houseboat on the Alappuzha backwaters'],['1719286092080-c0a74deb7822','Palms on a green hillside']]],
- ['hotel','Hotels / lodges',[['1669829492991-42b8027c62e4','Building with balconies, Kochi'],['1672162222594-81ab0f30a997','Tall building with many windows, Kochi'],['1721539151779-e6dc7f9de376','Building with windows and balconies (India)']]],
+ ['resort','Resorts',[['1766483683187-28ccf8662268','Resort cottages on a backwater, Kerala'],['1678780910715-9592ca6d2098','House on a lake shore with coconut palms'],['1593693411515-c20261bcad6e','Houseboat on the Alappuzha backwaters'],['1719286092080-c0a74deb7822','Palms on a green hillside'],['1658424507837-03f6b181c80b','Pool with loungers and umbrellas by palms and water'],['1715158230572-f571ba4952da','Lawn chairs beside a swimming pool'],['1716962875631-fc440d366aae','Wooden gazebo on a lake'],['1654749230669-630ce073cd43','Hut on a lawn with coconut palms'],['1715342712425-ca940848e35a','Boats docked in front of a lakeside house']]],
+ ['hotel','Hotels / lodges',[['1669829492991-42b8027c62e4','Building with balconies, Kochi'],['1672162222594-81ab0f30a997','Tall building with many windows, Kochi'],['1721539151779-e6dc7f9de376','Building with windows and balconies (India)'],['1717489358244-01dd1c704afa','Row of white buildings with red roofs']]],
  ['homestay','Homestays',[['1685677260135-e3c8f193ba7b','Red-roof house among coconut palms'],['1723788217230-74bd85192dba','Small house, red roof, blue pillars'],['1741541149020-02dbb11ebd37','Traditional home in greenery'],['1677559401235-fe6d5ba9a4df','House among green trees']]],
  ['bld','Buildings (flats, shops)',[['1786763047155-f62716529958','White apartment building, Kochi'],['1669829492991-42b8027c62e4','Building with balconies, Kochi'],['1777801842006-914f3c3231a5','Street with old shop buildings, Fort Kochi']]],
  ['house','Houses / villas',[['1642667670006-6b3059ccf96d','Large white Kerala house with a gate'],['1718613898021-838855f2e3c9','Blue house with a tiled roof among trees'],['1642227671308-31f0d6f275f1','Red-roof building among palms']]],
@@ -38,7 +38,7 @@ const C=[
  ['cowork','Co-working spaces (general)',[['1760611656615-db3fad24a314','Office with people at desks'],['1497366811353-6870744d04b2','Long tables and chairs'],['1772723822651-d2161754d61b','Lounge with sofa and plants']]],
  ['space','Parking / godowns / shop rooms (general)',[['1772305336606-989a457ffbae','Empty godown'],['1565891741441-64926e441838','Parking from above'],['1553413077-190dd305871c','Large warehouse']]]];
 const pick={};
-document.getElementById('m').innerHTML=C.map(([k,t,ps])=>`<section><h2>${t}</h2><div class="row">${ps.map(([id,alt],i)=>`<label><input type="radio" name="${k}" value="${'ABCD'[i]}|${id}"><img loading="lazy" src="${U(id)}" alt="${alt}" onerror="this.outerHTML='<div class=err>Photo did not load</div>'"><b>${'ABCD'[i]}</b><span>${alt}</span></label>`).join('')}<label class="keep"><input type="radio" name="${k}" value="keep|">Keep the drawing</label></div></section>`).join('');
+document.getElementById('m').innerHTML=C.map(([k,t,ps])=>`<section><h2>${t}</h2><div class="row">${ps.map(([id,alt],i)=>`<label><input type="radio" name="${k}" value="${'ABCDEFGHI'[i]}|${id}"><img loading="lazy" src="${U(id)}" alt="${alt}" onerror="this.outerHTML='<div class=err>Photo did not load</div>'"><b>${'ABCDEFGHI'[i]}</b><span>${alt}</span></label>`).join('')}<label class="keep"><input type="radio" name="${k}" value="keep|">Keep the drawing</label></div></section>`).join('');
 const o=document.getElementById('o'),txt=()=>C.map(([k,t])=>pick[k]?`${t}: ${pick[k].split('|')[0]==='keep'?'keep drawing':pick[k].split('|')[0]+' ('+pick[k].split('|')[1]+')'}`:'').filter(Boolean).join('\n');
 addEventListener('change',e=>{if(e.target.type==='radio'){pick[e.target.name]=e.target.value;o.textContent=Object.keys(pick).length+' of '+C.length+' picked'}});
 document.getElementById('c').addEventListener('click',async()=>{const t=txt();if(!t){o.textContent='Pick at least one first';return}try{await navigator.clipboard.writeText(t);o.textContent='Copied – paste it in the chat with Claude'}catch(e){o.textContent=t}});
