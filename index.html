@@ -1735,7 +1735,40 @@ function msgHtml(m,me,t,lastMine){const mine=m.by===me,cx=m.type==='complaint';
   return `<div class="msg ${mine?'me':'them'}${m.type==='notice'?' note':''}">${cx?`<div class="mtags"><span class="etag" style="background:#b42318">${T('പരാതി','Complaint')} · ${esc(lab(CCAT,m.cat))}</span><span class="etag" style="background:${m.st==='done'?'#067647':m.st==='doing'?'#b54708':'#475467'}">${esc(lab(CSTAT,m.st||'new'))}</span></div>`:''}${m.type==='notice'?`<b>📢 ${T('അറിയിപ്പ്','Notice')}</b><br>`:''}${esc(m.text||'').replace(/\n/g,'<br>')}
    <small>${esc(m.name||'')} · ${esc(new Date(m.at).toLocaleString(LANG==='en'?'en-IN':'ml-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}${mine&&t?(seenBy(t,m)?` · <b class="seen">✓✓ ${T('കണ്ടു','Seen')}</b>`:` · ✓ ${T('അയച്ചു, കണ്ടിട്ടില്ല','Sent, not seen')}`):''}</small>
    ${mine&&t&&lastMine&&!seenBy(t,m)?remindActs(t,m,me):''}
-   ${cx&&me==='owner'?`<div class="acts">${CSTAT.filter(x=>x[0]!==(m.st||'new')).map(x=>`<button class="ghost" data-act="cst" data-m="${esc(m.id)}" data-s="${x[0]}">${esc(lab(CSTAT,x[0]))}</button>`).join('')}</div>`:''}</div>`}
+   ${cx&&m.asg?`<small>🔧 ${T('ഏൽപ്പിച്ചത്: ','Assigned to: ')}${esc(m.asg.n||'')}${m.asg.tr?' ('+esc(m.asg.tr)+')':''} ${esc(m.asg.p||'')}</small>`:''}
+   ${cx&&me==='owner'?`<div class="acts">${m.st!=='done'?`<button data-act="casgn" data-m="${esc(m.id)}">🔧 ${m.asg?T('വേറെ ആളെ ഏൽപ്പിക്കുക','Assign someone else'):T('പണിക്കാരനെ ഏൽപ്പിക്കുക','Assign a worker')}</button>`:''}${CSTAT.filter(x=>x[0]!==(m.st||'new')).map(x=>`<button class="ghost" data-act="cst" data-m="${esc(m.id)}" data-s="${x[0]}">${esc(lab(CSTAT,x[0]))}</button>`).join('')}</div>`:''}</div>`}
+/* complaint → worker (owner, 20 Dec 2026): pick a plumber / electrician from the property's contacts or your saved workers, send the job on WhatsApp,
+   mark the complaint In progress and tell the tenant who will come. ListOut's electricians and plumbers can be listed here once ListOut shares its directory. */
+const CTRADE={water:'plumb',power:'elec',clean:'clean',repair:'repair'};
+const WTRADE=[['plumb','പ്ലംബർ','Plumber'],['elec','ഇലക്ട്രീഷ്യൻ','Electrician'],['clean','ക്ലീനിംഗ്','Cleaning'],['repair','റിപ്പയർ / ആശാരി','Repair / carpenter'],['paint','പെയിന്റർ','Painter'],['ac','AC മെക്കാനിക്ക്','AC mechanic'],['other','മറ്റുള്ളവ','Other']];
+function asgCands(t,m){const P=allProps()[t.pid]||{},want=CTRADE[m.cat]||'',out=[];
+  for(const h of helpList(P))if(h.p&&(h.f==='repair'||h.f==='clean'||h.f==='other'))out.push({n:h.n,p:h.p,tr:h.lab,k:h.f==='clean'?'clean':'repair'});
+  for(const w of S.settings.workers||[])out.push({n:w.n,p:w.p,tr:lab(WTRADE,w.k),k:w.k});
+  return out.sort((a,b)=>(b.k===want)-(a.k===want))}
+function asgText(t,m,w){const P=allProps()[t.pid]||{};return T(`നമസ്കാരം ${w.n||''},
+ഒരു പണിയുണ്ട് – ${lab(CCAT,m.cat)}:
+"${String(m.text||'').slice(0,300)}"
+സ്ഥലം: ${t.prop||''}, റൂം ${t.unit||''}${t.place?', '+t.place:''}
+ടെനന്റ്: ${t.name||''}${(t.tkeys||[])[0]?' '+String(t.tkeys[0]).slice(2):''}${propMapLink(P)?'\nമാപ്പ്: '+propMapLink(P):''}
+എപ്പോൾ വരാൻ പറ്റും എന്ന് അറിയിക്കുക.
+${contactLine(P).split('\n')[0]}`,
+  `Hello ${w.n||''},
+There is a job – ${lab(CCAT,m.cat)}:
+"${String(m.text||'').slice(0,300)}"
+Place: ${t.prop||''}, room ${t.unit||''}${t.place?', '+t.place:''}
+Tenant: ${t.name||''}${(t.tkeys||[])[0]?' '+String(t.tkeys[0]).slice(2):''}${propMapLink(P)?'\nMap: '+propMapLink(P):''}
+Please tell me when you can come.
+${contactLine(P).split('\n')[0]}`)}
+function openAssign(mid){const t=S.tcur,m=(S.msgs?.[t?.id]||[]).find(x=>x.id===mid);if(!t||!m)return;S.asg={tid:t.id,mid};const cs=asgCands(t,m);
+  openSheet(`<form id="asgf"><div class="sh"><div><h2>🔧 ${T('പണിക്കാരനെ ഏൽപ്പിക്കുക','Assign a worker')}</h2><small>${esc(lab(CCAT,m.cat))} · ${esc(t.prop||'')} ${esc(t.unit||'')}</small></div>${X()}</div>
+   <p class="hint">"${esc(String(m.text||'').slice(0,140))}"</p>
+   ${cs.map((w,i)=>`<div class="agrow"><span><b>${esc(w.n||'')}</b><small>${esc(w.tr||'')} · ${esc(w.p)}</small></span><div class="acts">${waNum(w.p)?`<a class="wa" target="_blank" rel="noopener" data-act="asgo" data-i="${i}" href="${esc(waL(w.p,asgText(t,m,w)))}">${T('WhatsApp-ൽ അയക്കുക','Send on WhatsApp')}</a>`:''}<a class="ghost" data-act="asgo" data-i="${i}" href="tel:${esc(w.p)}">📞</a></div></div>`).join('')||`<p class="hint">${T('ഇതുവരെ പണിക്കാർ ഇല്ല. താഴെ ചേർക്കുക.','No workers yet – add one below.')}</p>`}
+   <fieldset><legend>${T('പുതിയ പണിക്കാരൻ (സേവ് ചെയ്ത് വെക്കും)','New worker (kept for next time)')}</legend><div class="g2">${fld('w-n',T('പേര്','Name'),'')}${fld('w-p',T('ഫോൺ','Phone'),'','tel','inputmode="tel"')}${sel('w-k',T('പണി','Trade'),WTRADE,CTRADE[m.cat]||'repair')}</div></fieldset>
+   <div class="bar"><a class="ghost" href="https://sharifmech-lo.github.io/listout/" target="_blank" rel="noopener">ListOut</a><button type="button" class="ghost" data-close>${T('അടയ്ക്കുക','Close')}</button><button class="pri">${T('ചേർത്ത് അയക്കുക','Add and send')}</button></div></form>`,{kind:'asg'});S.asgC=cs}
+async function doAssign(w){const t=S.tcur,m=(S.msgs?.[t?.id]||[]).find(x=>x.id===S.asg?.mid);if(!t||!m)return;
+  await Store.setMsg(t,{...m,st:m.st==='done'?'done':'doing',asg:{n:w.n||'',p:w.p||'',tr:w.tr||'',at:Date.now()}});
+  await Store.sendMsg(t,{type:'msg',text:T(`നിങ്ങളുടെ പരാതി (${lab(CCAT,m.cat)}) ${w.n||''}${w.tr?' ('+w.tr+')':''}-നെ ഏൽപ്പിച്ചു. ഫോൺ: ${w.p||''}. അവർ നിങ്ങളെ ബന്ധപ്പെടും.`,`Your complaint (${lab(CCAT,m.cat)}) is assigned to ${w.n||''}${w.tr?' ('+w.tr+')':''}, phone ${w.p||''}. They will contact you.`)},'owner');
+  toast(T('ഏൽപ്പിച്ചു – ടെനന്റിനെ അറിയിച്ചു','Assigned – the tenant has been told'))}
 function threadBox(t,side){const ms=S.msgs?.[t.id]||[];
   return `<section class="box"><h3>💬 ${side==='owner'?T('സന്ദേശങ്ങൾ','Messages'):T('ഉടമയുമായി സന്ദേശം','Messages with the owner')}</h3><div class="thread" id="thr">${ms.length?ms.map((m,i)=>msgHtml(m,side,t,m.by===side&&!ms.slice(i+1).some(x=>x.by===side))).join(''):`<p class="none">${T('ഇതുവരെ സന്ദേശമില്ല','No messages yet')}</p>`}</div>
    <form id="msgf" class="mform">${side!=='owner'?`<div class="chips secs"><button type="button" class="chip" data-mkind="msg" aria-pressed="${S.mkind!=='complaint'}">${T('സന്ദേശം','Message')}</button><button type="button" class="chip" data-mkind="complaint" aria-pressed="${S.mkind==='complaint'}">⚠ ${T('പരാതി','Complaint')}</button></div>
@@ -2059,6 +2092,7 @@ document.addEventListener('click',async e=>{
   const stb=e.target.closest('[data-star]');if(stb){const R=S.rdraft||(S.rdraft={});R[stb.dataset.star]=+stb.dataset.n;const nt=$('#r-note');if(nt)R.note=nt.value;render();return}
   const mk=e.target.closest('[data-mkind]');if(mk){S.mkind=mk.dataset.mkind;const keep=$('#m-t')?.value||'';if(S.tside==='owner')ownerThreadSheet(S.tcur);else render();const ta=$('#m-t');if(ta)ta.value=keep;return}
   const sl2=e.target.closest('[data-setlang2]');if(sl2){const l=LANGS.find(x=>x[0]===sl2.dataset.setlang2);if(l&&l[2]){closeSheet();setLang(l[0])}else toast((l?.[1]||'')+' – '+T('ഉടൻ വരുന്നു. ഇപ്പോൾ ഇംഗ്ലീഷ്.','coming soon. Showing English for now.'));return}
+  const ao=e.target.closest('[data-act=asgo]');if(ao){const w=S.asgC?.[num(ao.dataset.i)];if(w)setTimeout(()=>{doAssign(w);closeSheet()},300);return}
   const agr=e.target.closest('[data-act=agrem]');if(agr){const r=S.rooms[agr.dataset.id];if(r)setTimeout(()=>Store.saveRoom({...r,agr:{...(r.agr||{}),remAt:Date.now()}}),300);return}
   const gf=e.target.closest('[data-gfil]');if(gf){S.gfil=gf.dataset.gfil;render();return}
   const eg=e.target.closest('[data-estg]');if(eg){S.estg=eg.dataset.estg;render();return}
@@ -2102,6 +2136,7 @@ document.addEventListener('click',async e=>{
   else if(act==='tagmsg'){const t=S.tcur;if(t){await Store.sendMsg(t,{type:'msg',text:a.dataset.s==='renew'?T(`എഗ്രിമെന്റ് (${fdate(t.till)} വരെ) പുതുക്കാൻ എനിക്ക് താൽപര്യമുണ്ട്.`,`I would like to renew the agreement (ends ${fdate(t.till)}).`):T(`എഗ്രിമെന്റ് ${fdate(t.till)}-ന് തീരുമ്പോൾ ഞാൻ ഒഴിയും.`,`I will leave when the agreement ends on ${fdate(t.till)}.`)},'tenant');toast(T('ഉടമയെ അറിയിച്ചു','The owner has been told'))}}
   else if(act==='agpdf')combineAgPdf();
   else if(act==='docnew')openDoc(a.dataset.p);
+  else if(act==='casgn')openAssign(a.dataset.m);
   else if(act==='billnew')openBill(a.dataset.p);
   else if(act==='billedit')openBill(a.dataset.p,a.dataset.id);
   else if(act==='billdel'){const P=allProps()[BLF.pid];if(P&&await ask(T('ഈ ബിൽ ഡിലീറ്റ് ചെയ്യണോ? റൂമുകളിൽ ചേർത്ത തുകയും പോകും.','Delete this bill? The amounts added to the rooms go too.'),T('ഡിലീറ്റ്','Delete'))){await Store.saveProp({...P,bills:(P.bills||[]).filter(x=>x.id!==BLF.id)});closeSheet();render()}}
@@ -2235,6 +2270,9 @@ document.addEventListener('change',async e=>{if(e.target.id==='frad'){S.find.rad
   drawOccs()});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
   if(f.id==='billf'){saveBill();return}
+  if(f.id==='asgf'){const g=i=>$('#'+i).value.trim(),w={n:g('w-n'),p:g('w-p'),k:g('w-k')};if(!w.n||!waNum(w.p)){toast(T('പേരും ഫോണും വേണം','Name and phone are needed'));return}
+    S.settings={...S.settings,workers:[...(S.settings.workers||[]).filter(x=>x.p!==w.p),w].slice(-50)};await Store.saveSettings();const t=S.tcur,m=(S.msgs?.[t?.id]||[]).find(x=>x.id===S.asg?.mid);
+    const ww={...w,tr:lab(WTRADE,w.k)};if(t&&m)window.open(waL(w.p,asgText(t,m,ww)),'_blank','noopener');await doAssign(ww);closeSheet();return}
   if(f.id==='docf'){saveDoc();return}if(f.id==='jobf'){saveJob(f);return}
   if(f.id==='lf'){const mode=f.dataset.mode,ph=phone10($('#l-phone').value),name=$('#l-name')?.value.trim()||'';
     if(ph.length!==10){toast(T('10 അക്ക മൊബൈൽ നമ്പർ നൽകുക','Enter a 10-digit mobile number'));return}
