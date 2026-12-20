@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ProMan – choose real photos</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f5,#111614);--card:light-dark(#fff,#1b2220);--ink:light-dark(#14201b,#e9f0ec);--mut:light-dark(#5d6b64,#9fb0a8);--acc:#0f7a55;--line:light-dark(#dfe6e2,#2a3430)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--acc);color:#fff;padding:20px 16px}header h1{margin:0;font-size:24px;line-height:1.15}header p{margin:6px 0 0;opacity:.9;font-size:14px}
+main{max-width:1000px;margin:0 auto;padding:12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0}
+h2{margin:0 0 8px;font-size:18px}h2 small{color:var(--mut);font-weight:500;font-size:13px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:560px){.row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory}.row label{scroll-snap-align:start}}
+label{position:relative;display:block;border:3px solid transparent;border-radius:12px;overflow:hidden;cursor:pointer;background:var(--line)}
+label img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+label b{position:absolute;left:8px;top:8px;background:#000a;color:#fff;border-radius:999px;padding:2px 10px;font-size:14px}
+label span{display:block;padding:6px 8px;font-size:12px;color:var(--mut);background:var(--card)}
+input{position:absolute;opacity:0}label:has(input:checked){border-color:var(--acc)}label:has(input:checked) b{background:var(--acc)}
+.keep{background:none;border:1px dashed var(--line);display:grid;place-items:center;text-align:center;padding:12px;color:var(--mut);aspect-ratio:auto}
+.bar{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar output{flex:1;font-size:13px;color:var(--mut)}button{font:inherit;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-weight:600}
+.err{display:grid;place-items:center;aspect-ratio:4/3;font-size:13px;color:var(--mut)}
+</style></head><body>
+<header><h1>ProMan – real photos for the categories</h1><p>Pick one photo for each kind of property (A, B or C), or "Keep the drawing". Free photos from Unsplash.</p></header>
+<main id="m"></main>
+<div class="bar"><output id="o">Nothing picked yet</output><button id="c" type="button">Copy my choices</button></div>
+<script>
+{
+const U=id=>`https://images.unsplash.com/photo-${id}?w=640&q=70&auto=format&fit=crop`;
+const C=[
+ ['resort','Resorts',[['1766483683187-28ccf8662268','Resort buildings on a calm waterway'],['1719391083606-da1dd6454a68','Pool with a sea view'],['1678780910715-9592ca6d2098','House on a lake shore with palms']]],
+ ['hotel','Hotels / lodges',[['1721539151779-e6dc7f9de376','Building with windows and balconies'],['1776964176606-126e2258247c','Modern building, blue sky'],['1582719478250-c89cae4dc85b','Hotel bed with wooden frame']]],
+ ['homestay','Homestays',[['1647771167457-c82f4850bb7e','Small white house, wooden roof'],['1700145382757-b406132cd307','House on a hill with trees'],['1636598283264-664035b8d4e1','House in the forest, hills behind']]],
+ ['bld','Buildings (flats, shops)',[['1784853879843-f3c5aacf2569','Apartment building with balconies'],['1760235674447-fe0cc115b697','Apartment building, many balconies'],['1775733924031-521cd86c69cc','Apartments with greenery']]],
+ ['house','Houses / villas',[['1642667670006-6b3059ccf96d','Large white house with a gate'],['1651478880955-38850da0870d','Large house with trees'],['1595757200517-9a96d4c8bc2c','Wooden house by a field']]],
+ ['pg','PG / hostels',[['1768289269971-6171457bed13','Bunk beds in a dormitory'],['1781415980730-bfcf192e38bc','Room with neat beds'],['1709805619372-40de3f158e83','Room with bunk beds by a window']]],
+ ['land','Land / plots',[['1747854805840-9be7d5e360e6','Plots marked on grassland'],['1653663786108-21ca52a24171','Green land with trees from above'],['1587745890135-20db8c79b027','Green field']]],
+ ['hall','Halls / auditoriums',[['1632012773667-b68d7bd59cc4','Auditorium with red seats'],['1759851358346-23ae8c50d31c','Empty theatre hall'],['1777259759592-e4643a72db8d','Hall with chairs and windows']]],
+ ['cowork','Co-working spaces',[['1760611656615-db3fad24a314','Office with people at desks'],['1497366811353-6870744d04b2','Long tables and chairs'],['1772723822651-d2161754d61b','Lounge with sofa and plants']]],
+ ['space','Parking / godowns / shop rooms',[['1772305336606-989a457ffbae','Empty godown'],['1565891741441-64926e441838','Parking from above'],['1553413077-190dd305871c','Large warehouse']]]];
+const pick={};
+document.getElementById('m').innerHTML=C.map(([k,t,ps])=>`<section><h2>${t}</h2><div class="row">${ps.map(([id,alt],i)=>`<label><input type="radio" name="${k}" value="${'ABC'[i]}|${id}"><img loading="lazy" src="${U(id)}" alt="${alt}" onerror="this.outerHTML='<div class=err>Photo did not load</div>'"><b>${'ABC'[i]}</b><span>${alt}</span></label>`).join('')}<label class="keep"><input type="radio" name="${k}" value="keep|">Keep the drawing</label></div></section>`).join('');
+const o=document.getElementById('o'),txt=()=>C.map(([k,t])=>pick[k]?`${t}: ${pick[k].split('|')[0]==='keep'?'keep drawing':pick[k].split('|')[0]+' ('+pick[k].split('|')[1]+')'}`:'').filter(Boolean).join('\n');
+addEventListener('change',e=>{if(e.target.type==='radio'){pick[e.target.name]=e.target.value;o.textContent=Object.keys(pick).length+' of '+C.length+' picked'}});
+document.getElementById('c').addEventListener('click',async()=>{const t=txt();if(!t){o.textContent='Pick at least one first';return}try{await navigator.clipboard.writeText(t);o.textContent='Copied – paste it in the chat with Claude'}catch(e){o.textContent=t}});
+}
+</script></body></html>
