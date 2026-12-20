@@ -749,7 +749,8 @@ function draw(){
   if(!S.cur){
     $('#top').style.backgroundImage='';$('#team').style.display='none';$('.stats').style.display=['find','agent'].includes(HM())?'none':'';$('#mlabel').style.display=['find','agent'].includes(HM())?'none':'';
     $('#bname').textContent=HM()==='agent'?T('ബുക്കിംഗ് ഏജന്റ്','Booking agent'):HM()==='find'?T('പ്രോപ്പർട്ടി തിരയുക','Find a property'):T('നിങ്ങളുടെ പ്രോപ്പർട്ടികൾ','Your properties');
-    $('#pinfo').textContent=T('ലോഗിൻ: ','Logged in: ')+(S.login.name||'')+' · '+S.login.phone+(Store.anon()?T(' · പാസ്‌വേഡ് ഇല്ല',' · no password'):'');
+    $('#pinfo').textContent=T('ലോഗിൻ: ','Logged in: ')+(S.login.name||'')+' · '+S.login.phone+(Store.anon()?T(' · പാസ്‌വേഡ് ഇല്ല',' · no password'):'')+(S.grant?T(' · ⭐ ProMan Pro – ആജീവനാന്തം ഫ്രീ',' · ⭐ ProMan Pro – free for life'):'');
+    if(S.grantFor!==Store.uid+S.login.phone){S.grantFor=Store.uid+S.login.phone;setTimeout(loadGrant,0)}
     $('#open-set').style.display='';$('#open-set').textContent=T('ലോഗൗട്ട്','Log out');
     const allp=Object.values(allProps()).filter(mine),cat=CATS.find(c=>c.k===S.sec);
     const inCat=p=>catOf(p)===cat.k&&(cat.k!=='bld'||!S.bsub||S.bsub==='all'||(p.ptype||'res')===S.bsub);
@@ -1118,7 +1119,10 @@ function openProp(id,vals,keep){const s=id?{...(allProps()[id]||{})}:{ptype:'res
   <div class="bar"><button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri" id="s-save">${T('സേവ്','Save')}</button></div></form>`,{kind:'prop',id});
   drawPPhoto();if(vals)fill(vals)}
 /* free plan photos (owner, 20 Dec 2026): 4 photos per property, its units' photos included; more photos (and automation) = ProMan Pro, later */
-const FREE_PH=6,isPro=()=>!!S.settings?.pro;
+const FREE_PH=6,isPro=()=>!!S.settings?.pro||!!S.grant;
+/* lifetime free (owner, 20 Dec 2026): the ListOut admin gives a login promanGrants/{91mobile}; it moves to a new number from the admin */
+async function loadGrant(){if(Store.mode!=='db'||Store.anon()||!S.login?.phone)return;const k=Store.tenKey(S.login.phone);if(!k)return;const {F,db}=Store.fb;
+  try{const d=await F.getDoc(F.doc(db,'promanGrants',k));const g=d.exists()?d.data():null;const was=!!S.grant;S.grant=g&&g.plan&&!g.off?g:null;if(was!==!!S.grant)render()}catch(e){}}
 const unitPhN=(pid,skip)=>Object.values(S.rooms).filter(u=>u.kind==='unit'&&u.propId===pid&&u.id!==skip).reduce((a,u)=>a+(u.photos||[]).length,0);
 const propPhN=pid=>{const P=allProps()[pid]||{};return (P.photos||(P.photo?[P.photo]:[])).length};
 const phLimitMsg=()=>T(`ഫ്രീ പ്ലാനിൽ ഒരു പ്രോപ്പർട്ടിക്ക് ${FREE_PH} ഫോട്ടോ (യൂണിറ്റ് ഫോട്ടോകൾ ഉൾപ്പെടെ). കൂടുതൽ ഫോട്ടോ ProMan Pro-യിൽ – ഉടൻ വരുന്നു.`,`The free plan has ${FREE_PH} photos per property (unit photos included). More photos come with ProMan Pro – coming soon.`);
