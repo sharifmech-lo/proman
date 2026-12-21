@@ -28,6 +28,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 a{color:var(--pri);font-weight:700}
 small,.mut{color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.tabs2{display:flex;gap:8px;margin-bottom:12px}.tabs2 button{flex:1}
+.scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.scard{background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:14px;overflow:hidden}
+.sc-open{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.sc-open img,.sc-ph{width:100%;height:160px;object-fit:cover;display:block;background:#eef2ee}.sc-ph{display:flex;align-items:center;justify-content:center;font-size:48px}
+.sc-b{padding:10px 12px;display:flex;flex-direction:column;gap:3px}.sc-p{font-size:1.15em}.scard .acts{padding:0 12px 10px}
+.sgal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:8px 0}.sgal img{height:220px;max-width:90%;border-radius:10px;scroll-snap-align:start;object-fit:cover}
+.krow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line,#e3e3e3)}.krow select{max-width:150px}
+.okc{color:#1a7f37}.red{color:#c0392b}.lmrow[hidden]{display:none!important}.inl{display:inline-flex;align-items:center;gap:6px}
+.big{width:100%;padding:14px;font-size:1.05em;margin:6px 0 10px}
 </style>
 </head>
 <body>
@@ -746,6 +757,13 @@ const Store={mode:'loading',fb:null,uid:null,
   async addLead(d){if(this.mode!=='db'){toast(T('ലോഗിൻ വേണം','Log in first'));return}const {F,db}=this.fb;await F.setDoc(F.doc(db,'promanLeads',d.id),clean({...d,uid:this.uid}))},
   async delLead(id){const {F,db}=this.fb;await F.deleteDoc(F.doc(db,'promanLeads',id))},
   async leads(){if(this.mode!=='db')return [];const {F,db}=this.fb;const q=await F.getDocs(F.collection(db,'promanLeads'));return q.docs.map(d=>({...d.data(),id:d.id}))},
+  /* buy and sell (22 Dec 2026) */
+  async saleList(){const {F,db}=this.fb;const q=await F.getDocs(F.collection(db,'promanSale'));return q.docs.map(d=>({...d.data(),id:d.id}))},
+  async saleSave(x,photos){if(this.mode!=='db')throw new Error(T('ലോഗിൻ വേണം','Log in first'));const {F,db}=this.fb;const {id,...d}=x;await F.setDoc(F.doc(db,'promanSale',id),clean(d));
+    if(photos){for(let i=0;i<SALEPH;i++){const r=F.doc(db,'promanSale',id,'ph',String(i));if(i<photos.length)await F.setDoc(r,{img:photos[i],uid:this.uid});else await F.deleteDoc(r).catch(()=>{})}}},
+  async saleStatus(id,status){const {F,db}=this.fb;await F.setDoc(F.doc(db,'promanSale',id),{status,updated:Date.now()},{merge:true})},
+  async saleDel(id,n){const {F,db}=this.fb;for(let i=0;i<Math.max(n,SALEPH);i++)await F.deleteDoc(F.doc(db,'promanSale',id,'ph',String(i))).catch(()=>{});await F.deleteDoc(F.doc(db,'promanSale',id))},
+  async salePhotos(id,n){const {F,db}=this.fb;const out=[];for(let i=0;i<n;i++){const d=await F.getDoc(F.doc(db,'promanSale',id,'ph',String(i)));if(d.exists())out.push(d.data().img)}return out},
   async searchPublic(){const {F,db}=this.fb;const q=await F.getDocs(F.collection(db,'promanPublic'));return q.docs.map(d=>({...d.data(),id:d.id}))},
   saveProfile(){if(this.mode!=='db'||!S.login||!this.uid)return;const {F}=this.fb,pr={phone:S.login.phone,at:Date.now()};if(S.login.name)pr.name=S.login.name;this.w(F.setDoc(this.ref(),{profile:pr},{merge:true}))},
   async saveRoom(r){r=clean(r);const pid=r.propId||'main';if(this.isSp(pid)&&!this.can(pid,'room'))return this.deny();S.rooms[r.id]=r;(this.isSp(pid)?this.spc[pid]:this.own).rooms[r.id]=r;if(this.mode==='db'){this.w(this.fb.F.setDoc(this.rr(pid,'rooms',r.id),r));this.syncTen(tenOfRoom(r))}else this.persistLocal();render()},
@@ -943,8 +961,10 @@ function draw(){
        <button class="mcard" data-act="mode" data-m="agent"><div class="cpic">${ART('hotel')}</div><b>${T('ഞാൻ ബുക്കിംഗ് ഏജന്റ് ആണ്','I am a booking agent')}</b><small>${T('പല പ്രോപ്പർട്ടികൾ കാണാം, ലിങ്ക് ചെയ്ത് വെക്കാം, അതിഥികൾക്ക് ബുക്ക് ചെയ്ത് കൊടുക്കാം','See many properties, link them, book for your guests')}</small></button>
        <button class="mcard" data-act="mode" data-m="tenant"><div class="cpic">${ART('bld')}</div><b>${T('ഞാൻ ടെനന്റ് / അതിഥി','I am a tenant or a guest')}</b><small>${T('എന്റെ റൂം / ബുക്കിംഗ്, ബിൽ, രസീത്, ഉടമയ്ക്ക് സന്ദേശം, പരാതി, റേറ്റിംഗ്','My room or booking, bills, receipts, messages and complaints to the owner, rate a stay')}</small></button>
        <button class="mcard" data-act="mode" data-m="find"><div class="cpic">${ART('find')}</div><b>${T('പ്രോപ്പർട്ടി തിരയാൻ','Find a property')}</b><small>${T('താമസിക്കാൻ / വാടകയ്ക്ക് – റിസോർട്ട്, ഹോട്ടൽ, റൂം, വീട്, ഷോപ്പ്','To stay or rent – resort, hotel, room, house, shop')}</small></button></div>
+       <button class="mcard" data-act="mode" data-m="sale"><div class="cpic">${ART('bld')}</div><b>${T('സ്ഥലം / വീട് വാങ്ങാം, വിൽക്കാം','Buy or sell land and homes')}</b><small>${T('പ്ലോട്ട്, വീട്, ഫ്ലാറ്റ്, കടമുറി, തോട്ടം – ലാൻഡ്മാർക്ക്, ഫോട്ടോ, രേഖകൾ സഹിതം','Plots, houses, flats, shops, farms – with landmarks, photos and papers')}</small></button>
        <p class="hint">${T('പിന്നീട് എപ്പോൾ വേണമെങ്കിലും മാറ്റാം.','You can change this any time.')}</p></div>`;return}
     if(hmode==='find'){drawFind(m);return}
+    if(hmode==='sale'){drawSale(m);return}
     if(hmode==='tenant'){$('.stats').style.display='none';$('#mlabel').style.display='none';$('#bname').textContent=T('എന്റെ റൂം / ബുക്കിംഗ്','My room or booking');drawTenant(m);return}
     if(hmode==='agent'){drawAgent(m,allp);return}
     const moved=S.settings.movedTo?`<div class="box" style="max-width:1000px;margin:0 auto 14px;border-color:var(--acc)"><b>📱 ${T('ഈ ലോഗിൻ പുതിയ നമ്പറിലേക്ക് മാറ്റി: ','This login moved to a new number: ')}${esc(S.settings.movedTo)}</b><br><small>${T('ആ നമ്പർ വെച്ച് ലോഗിൻ ചെയ്യുക. ഇവിടെ കാണുന്നത് പഴയ കോപ്പിയാണ്.','Sign in with that number. What you see here is the old copy.')}</small></div>`:'';
@@ -1715,6 +1735,110 @@ async function teamSave(mem,msg){const P=curP();if(!P)return;
     await new Promise(r=>setTimeout(r,300));openTeam();toast(T('സേവ് ചെയ്തു','Saved'))}
   catch(e){console.log(e);toast(T('ഷെയർ ആയില്ല: ','Could not share: ')+(e.code||e.message))}}
 /* ---------- find a property (19 Dec 2026) ---------- */
+/* ===== Buy and sell (owner, 22 Dec 2026): every kind of property, plots included, with landmarks, photos and what the seller discloses about the papers.
+   Public listing promanSale/{id} (small cover photo inside), photos in promanSale/{id}/ph/{n}. Buyers pay nothing; listing is free for now. ===== */
+const SKIND=[['plot','🟩 പ്ലോട്ട് / സ്ഥലം','🟩 Plot / land'],['agri','🌴 കൃഷിഭൂമി / തോട്ടം','🌴 Farm land / plantation'],['house','🏡 വീട് / വില്ല','🏡 House / villa'],['flat','🏢 ഫ്ലാറ്റ് / അപ്പാർട്ട്മെന്റ്','🏢 Flat / apartment'],
+ ['comm','🏪 കടമുറി / കൊമേർഷ്യൽ','🏪 Shop / commercial'],['bld','🏬 മുഴുവൻ കെട്ടിടം','🏬 Whole building'],['resort','🌿 റിസോർട്ട് / ഹോട്ടൽ','🌿 Resort / hotel'],['godown','📦 ഗോഡൗൺ','📦 Godown / warehouse']];
+/* the few questions that fit each kind: [key, Malayalam, English, type] */
+const SQ={
+ plot:[['area','വിസ്തീർണ്ണം (സെന്റ്)','Area (cents)','n'],['road','റോഡ് വീതി (അടി; റോഡ് ഇല്ലെങ്കിൽ 0)','Road width (feet; 0 if no road)','n'],['ltype','ഭൂമിയുടെ തരം','Land type','ltype']],
+ agri:[['area','വിസ്തീർണ്ണം (ഏക്കർ)','Area (acres)','n'],['crop','ഇപ്പോഴുള്ള കൃഷി (ഉദാ: റബ്ബർ, തെങ്ങ്, കാപ്പി)','Crops now (e.g. rubber, coconut, coffee)','t'],['road','റോഡ് വീതി (അടി)','Road width (feet)','n']],
+ house:[['area','പ്ലോട്ട് (സെന്റ്)','Plot (cents)','n'],['sqft','വീടിന്റെ വിസ്തീർണ്ണം (sq.ft)','Built-up area (sq.ft)','n'],['bed','ബെഡ്റൂം','Bedrooms','n'],['age','എത്ര വർഷം പഴക്കം','Age (years)','n'],['road','റോഡ് വീതി (അടി)','Road width (feet)','n']],
+ flat:[['sqft','വിസ്തീർണ്ണം (sq.ft)','Area (sq.ft)','n'],['bed','ബെഡ്റൂം (BHK)','Bedrooms (BHK)','n'],['floor','ഏത് നില','Floor','t'],['age','എത്ര വർഷം പഴക്കം','Age (years)','n'],['maint','മെയിന്റനൻസ് ₹/മാസം','Maintenance ₹/month','n']],
+ comm:[['sqft','വിസ്തീർണ്ണം (sq.ft)','Area (sq.ft)','n'],['floor','ഏത് നില','Floor','t'],['income','ഇപ്പോഴത്തെ വാടക വരുമാനം ₹/മാസം (ഉണ്ടെങ്കിൽ)','Rent income now ₹/month (if any)','n']],
+ bld:[['area','പ്ലോട്ട് (സെന്റ്)','Plot (cents)','n'],['sqft','ആകെ വിസ്തീർണ്ണം (sq.ft)','Total built-up (sq.ft)','n'],['floors','നിലകൾ','Floors','n'],['income','വാടക വരുമാനം ₹/മാസം (ഉണ്ടെങ്കിൽ)','Rent income ₹/month (if any)','n']],
+ resort:[['area','സ്ഥലം (ഏക്കർ / സെന്റ്)','Land (acres / cents)','t'],['units','റൂമുകൾ / കോട്ടേജുകൾ','Rooms / cottages','n'],['lic','ലൈസൻസുകൾ (ഉദാ: പഞ്ചായത്ത്, ഫയർ, FSSAI)','Licences (e.g. panchayat, fire, FSSAI)','t']],
+ godown:[['sqft','വിസ്തീർണ്ണം (sq.ft)','Area (sq.ft)','n'],['area','പ്ലോട്ട് (സെന്റ്)','Plot (cents)','n'],['truck','ലോറി കയറുമോ','Lorry access','yn']]};
+const LTYPE=[['res','താമസത്തിന്','Residential'],['comm','കൊമേർഷ്യൽ','Commercial'],['mixed','രണ്ടിനും','Both']];
+/* what the seller discloses about the papers: yes / no / not sure; shown to buyers as the seller's own word, never as checked by ProMan */
+const SDOC=[['deed','ആധാരം വിൽക്കുന്നയാളുടെ പേരിൽ','Title deed in the seller’s name','all'],['ec','ബാധ്യത സർട്ടിഫിക്കറ്റ് (EC) – ബാധ്യത ഇല്ല','Encumbrance certificate (EC) – no dues on it','all'],
+ ['tax','ഭൂനികുതി ഈ വർഷം അടച്ചു','Land tax paid this year','all'],['poss','കൈവശാവകാശ സർട്ടിഫിക്കറ്റ്','Possession certificate','all'],['sketch','ലൊക്കേഷൻ / FMB സ്കെച്ച്','Location / FMB sketch','all'],
+ ['btax','കെട്ടിട നികുതി / ഉടമസ്ഥാവകാശ സർട്ടിഫിക്കറ്റ്','Building tax / ownership certificate','built'],['permit','ബിൽഡിംഗ് പെർമിറ്റ്, ഒക്യുപൻസി (പൂർത്തീകരണം)','Building permit and occupancy / completion','built'],
+ ['layout','ലേഔട്ട് അംഗീകാരം (പ്ലോട്ട് തിരിച്ചതാണെങ്കിൽ)','Layout approval (if a divided plot)','plot'],['nilam','നിലം / തണ്ണീർത്തടം അല്ല (ഡാറ്റാ ബാങ്കിൽ ഇല്ല)','Not paddy / wetland (not in the data bank)','land'],
+ ['loan','ലോൺ / പണയം ഇല്ല','No loan or mortgage on it','all'],['case','കേസ് / തർക്കം ഇല്ല','No court case or dispute','all'],['coown','എല്ലാ അവകാശികളും സമ്മതിച്ചു','All co-owners / heirs agree to sell','all']];
+const sdocFor=k=>SDOC.filter(d=>d[3]==='all'||(d[3]==='built'&&!['plot','agri'].includes(k))||(d[3]==='plot'&&k==='plot')||(d[3]==='land'&&['plot','agri','house','resort'].includes(k)));
+const SDV=[['yes','✓ ഉണ്ട് / ശരി','✓ Yes'],['no','✗ ഇല്ല','✗ No'],['ns','? അറിയില്ല','? Not sure']];
+const sKind=k=>lab(SKIND,k);
+const saleMain=x=>{const d=x.d||{};return [d.area&&(d.area+(['plot','house','bld','godown'].includes(x.kind)?T(' സെന്റ്',' cents'):x.kind==='agri'?T(' ഏക്കർ',' acres'):'')),d.sqft&&(d.sqft+' sq.ft'),d.bed&&(d.bed+(x.kind==='flat'?' BHK':T(' ബെഡ്റൂം',' bedrooms'))),d.units&&(d.units+T(' റൂമുകൾ',' rooms')),num(d.road)?T('റോഡ് ','road ')+d.road+T(' അടി',' ft'):''].filter(Boolean).join(' · ')};
+const priceTxt=x=>num(x.price)>=1e7?'₹'+(num(x.price)/1e7).toFixed(2).replace(/\.?0+$/,'')+T(' കോടി',' crore'):num(x.price)>=1e5?'₹'+(num(x.price)/1e5).toFixed(2).replace(/\.?0+$/,'')+T(' ലക്ഷം',' lakh'):money(x.price);
+const SALEPH=10;
+function reJpeg(d,max,q){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};i.onerror=rej;i.src=d})}
+function drawSale(m){S.sale=S.sale||{tab:'buy',kind:'all',q:'',max:''};const f=S.sale;$('.stats').style.display='none';$('#mlabel').style.display='none';$('#bname').textContent=T('വാങ്ങാം / വിൽക്കാം','Buy and sell');
+  if(!f.res&&!f.busy&&Store.mode==='db'){f.busy=true;Store.saleList().then(r=>{f.res=r;f.busy=false;render()}).catch(e=>{console.log(e);f.res=[];f.busy=false;render()})}
+  const uid=Store.uid,all=(f.res||[]),mineL=all.filter(x=>x.uid===uid);
+  let list=all.filter(x=>x.status!=='off'&&(f.kind==='all'||x.kind===f.kind)&&(!f.max||num(x.price)<=num(f.max)*1e5));
+  if(f.q){const q=f.q.toLowerCase();list=list.filter(x=>[x.title,x.place,x.district,...(x.marks||[]).map(z=>z.n)].join(' ').toLowerCase().includes(q))}
+  if(f.me){list=list.map(x=>({...x,km:num(x.lat)?kmBetween(f.me,x):null})).filter(x=>x.km!=null&&x.km<=(f.rad||25)).sort((a,b)=>a.km-b.km)}else list.sort((a,b)=>num(b.created)-num(a.created));
+  m.innerHTML=`<div class="home salep"><div class="tabs2"><button class="${f.tab==='buy'?'pri':'ghost'}" data-act="stab" data-t="buy">🔍 ${T('വാങ്ങാൻ','Buy')}</button><button class="${f.tab==='sell'?'pri':'ghost'}" data-act="stab" data-t="sell">🏷️ ${T('വിൽക്കാൻ','Sell')}${mineL.length?' ('+mineL.length+')':''}</button></div>
+   ${f.tab==='buy'?`<p class="dnote">${T('ProMan ഒരു ലിങ്ക് മാത്രമാണ്. രേഖകളെ കുറിച്ച് കാണിക്കുന്നത് വിൽക്കുന്നയാൾ പറഞ്ഞതാണ്, ProMan പരിശോധിച്ചതല്ല. സ്ഥലം നേരിട്ട് കണ്ട്, വക്കീലിനെ കൊണ്ട് രേഖകൾ പരിശോധിച്ച ശേഷം മാത്രം പണം കൊടുക്കുക. ','ProMan is only a link. What is shown about the papers is the seller’s own word; ProMan has not checked it. See the property and have a lawyer check the papers before you pay anything. ')}<a href="#" data-act="disc">${T('ഡിസ്ക്ലെയിമർ','Disclaimer')}</a></p>
+   <input id="sq" type="search" placeholder="${T('സ്ഥലം, ലാൻഡ്മാർക്ക് (ഉദാ: മുക്കം, ബസ് സ്റ്റാൻഡ്)','Place or landmark (e.g. Mukkam, bus stand)')}" value="${esc(f.q)}">
+   <div class="nearrow"><button class="${f.me?'pri':'ghost'}" data-act="snear">📍 ${T('എന്റെ അടുത്ത്','Near me')}${f.me?' · '+(f.rad||25)+' km':''}</button>${f.me?`<button class="ghost" data-act="snearoff">✕</button>`:''}
+    <label class="inl">${T('പരമാവധി വില (ലക്ഷം)','Max price (lakh)')}<input id="smax" type="number" inputmode="numeric" value="${esc(f.max)}" style="width:90px"></label></div>
+   <div class="chips secs"><button class="chip ${f.kind==='all'?'on':''}" data-act="skind" data-k="all">${T('എല്ലാം','All')}</button>${SKIND.map(k=>`<button class="chip ${f.kind===k[0]?'on':''}" data-act="skind" data-k="${k[0]}">${esc(T(k[1],k[2]))}</button>`).join('')}</div>
+   ${f.busy?`<div class="none">${T('ലോഡ് ചെയ്യുന്നു…','Loading…')}</div>`:list.length?`<div class="scards">${list.map(saleCard).join('')}</div>`:`<div class="none">${T('ഇതുവരെ ഒന്നും ഇല്ല. ആദ്യം ലിസ്റ്റ് ചെയ്യുന്നവർക്ക് ഫ്രീ.','Nothing here yet. Listing is free for now.')}</div>`}`
+   :`<p class="hint">${T('നിങ്ങളുടെ സ്ഥലം, വീട്, ഫ്ലാറ്റ്, കടമുറി… വിൽക്കാൻ ലിസ്റ്റ് ചെയ്യുക. ഇപ്പോൾ ഫ്രീ. വാങ്ങുന്നവർ നിങ്ങളെ നേരിട്ട് വിളിക്കും.','List your land, house, flat, shop… for sale. Free for now. Buyers call you directly.')}</p>
+   <button class="pri big" data-act="snew">+ ${T('വിൽക്കാൻ ലിസ്റ്റ് ചെയ്യുക','List a property for sale')}</button>
+   ${mineL.length?`<div class="scards">${mineL.map(saleCard).join('')}</div>`:''}`}</div>`;
+  setTimeout(()=>{const q=$('#sq');if(q)q.oninput=()=>{f.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{const p=q.selectionStart;render();const n=$('#sq');if(n){n.focus();n.setSelectionRange(p,p)}},350)};const mx=$('#smax');if(mx)mx.onchange=()=>{f.max=mx.value;render()}},0)}
+function saleCard(x){const own=x.uid===Store.uid;return `<div class="scard"><button class="sc-open" data-act="sopen" data-id="${esc(x.id)}">${x.cover?`<img src="${esc(x.cover)}" alt="">`:`<div class="sc-ph">${esc(sKind(x.kind).split(' ')[0])}</div>`}
+  <div class="sc-b"><b class="sc-p">${esc(priceTxt(x))}${x.neg==='yes'?` <small>${T('ചർച്ച ചെയ്യാം','negotiable')}</small>`:''}</b><span>${esc(sKind(x.kind))}${x.status==='sold'?' · <b class="red">'+T('വിറ്റു','Sold')+'</b>':x.status==='off'?' · '+T('നിർത്തി','Paused'):''}</span>
+  <small>${esc(saleMain(x))}</small><small>📍 ${esc([x.place,x.district].filter(Boolean).join(', '))}${x.km!=null?' · '+x.km.toFixed(1)+' km':''}</small>${(x.marks||[])[0]?`<small>🏁 ${esc(x.marks[0].n)}${x.marks[0].km?' – '+esc(x.marks[0].km)+' km':''}</small>`:''}</div></button>
+  ${own?`<div class="acts"><button class="ghost" data-act="sedit" data-id="${esc(x.id)}">✏️ ${T('എഡിറ്റ്','Edit')}</button><button class="ghost" data-act="sstat" data-id="${esc(x.id)}" data-s="${x.status==='sold'?'on':'sold'}">${x.status==='sold'?T('വീണ്ടും വിൽപനയ്ക്ക്','For sale again'):T('വിറ്റു','Mark sold')}</button></div>`:''}</div>`}
+async function openSale(id){const x=(S.sale?.res||[]).find(z=>z.id===id);if(!x)return;const d=x.d||{},docs=x.docs||{};
+  const qs=(SQ[x.kind]||[]).filter(q=>d[q[0]]!==undefined&&d[q[0]]!=='').map(q=>`<div class="krow"><span>${esc(T(q[1],q[2]))}</span><b>${esc(q[3]==='ltype'?lab(LTYPE,d[q[0]]):q[3]==='yn'?(d[q[0]]==='yes'?T('ഉണ്ട്','Yes'):T('ഇല്ല','No')):d[q[0]])}</b></div>`).join('');
+  const dl=sdocFor(x.kind).filter(z=>docs[z[0]]).map(z=>`<div class="krow"><span>${esc(T(z[1],z[2]))}</span><b class="${docs[z[0]]==='yes'?'okc':docs[z[0]]==='no'?'red':''}">${esc(lab(SDV,docs[z[0]]))}</b></div>`).join('');
+  const msg=T(`നമസ്കാരം, ProMan-ൽ കണ്ട ${sKind(x.kind)} (${x.place||''}, ${priceTxt(x)}) വാങ്ങാൻ താൽപര്യമുണ്ട്.`,`Hello, I saw your ${sKind(x.kind).replace(/^\S+ /,'')} on ProMan (${x.place||''}, ${priceTxt(x)}) and I am interested.`);
+  openSheet(`<div class="sh"><div><h2>${esc(priceTxt(x))}</h2><small>${esc(sKind(x.kind))} · 📍 ${esc([x.place,x.district].filter(Boolean).join(', '))}</small></div>${X()}</div>
+   <div class="sgal" id="sgal">${x.cover?`<img src="${esc(x.cover)}" alt="">`:''}</div>
+   ${x.title?`<p><b>${esc(x.title)}</b></p>`:''}${x.desc?`<p style="white-space:pre-line">${esc(x.desc)}</p>`:''}
+   <section class="box"><h3>${T('വിവരങ്ങൾ','Details')}</h3>${qs}${x.neg?`<div class="krow"><span>${T('വില','Price')}</span><b>${esc(priceTxt(x))}${x.neg==='yes'?' · '+T('ചർച്ച ചെയ്യാം','negotiable'):''}</b></div>`:''}${x.village?`<div class="krow"><span>${T('വില്ലേജ്','Village')}</span><b>${esc(x.village)}</b></div>`:''}</section>
+   ${(x.marks||[]).length?`<section class="box"><h3>🏁 ${T('ലാൻഡ്മാർക്കുകൾ','Landmarks')}</h3>${x.marks.map(z=>`<div class="krow"><span>${esc(z.n)}</span><b>${z.km?esc(z.km)+' km':''}</b></div>`).join('')}</section>`:''}
+   ${dl?`<section class="box"><h3>📄 ${T('രേഖകൾ – വിൽക്കുന്നയാൾ പറയുന്നത്','Papers – as the seller says')}</h3>${dl}<p class="hint">${T('ProMan ഇവ പരിശോധിച്ചിട്ടില്ല. വാങ്ങുന്നതിന് മുമ്പ് ആധാരം, EC (30 വർഷം), നികുതി രസീത്, സ്കെച്ച് എന്നിവ വക്കീലിനെ കൊണ്ട് പരിശോധിപ്പിക്കുക.','ProMan has not checked these. Before buying, have a lawyer check the deed, EC (30 years), tax receipt and sketch.')}</p></section>`:''}
+   ${x.rera?`<p class="hint">RERA: ${esc(x.rera)}</p>`:''}
+   <section class="box"><h3>${x.seller==='broker'?T('ബ്രോക്കർ','Broker'):T('ഉടമ','Owner')}: ${esc(x.sname||'')}</h3><div class="acts">${x.sphone?`<a class="pri" href="tel:${esc(x.sphone)}">📞 ${esc(x.sphone)}</a><a class="wa" target="_blank" rel="noopener" href="${esc(waL(x.sphone,msg))}">WhatsApp</a>`:''}${num(x.lat)?`<a class="ghost" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${+x.lat},${+x.lng}">🗺️ ${T('മാപ്പ്','Map')}</a>`:x.map?`<a class="ghost" target="_blank" rel="noopener" href="${esc(x.map)}">🗺️ ${T('മാപ്പ്','Map')}</a>`:''}<button class="ghost" data-act="sshare" data-id="${esc(x.id)}">📤 ${T('ഷെയർ','Share')}</button></div></section>`,{kind:'sale'});
+  if(num(x.nph)){const ph=await Store.salePhotos(x.id,x.nph).catch(()=>[]);const g=$('#sgal');if(g&&ph.length)g.innerHTML=ph.map(p=>`<img src="${esc(p)}" alt="">`).join('')}}
+let SF=null;
+function openSaleForm(id,pre){const x=id?(S.sale?.res||[]).find(z=>z.id===id):null,v=x||{kind:'plot',seller:'owner',sname:S.login?.name||'',sphone:S.login?.phone||'',marks:[],d:{},docs:{},neg:'yes',...(pre||{})};
+  SF={id:x?.id||'',ph:[],pending:{},nph:num(x?.nph),kind:v.kind};
+  openSheet(`<form id="salef"><div class="sh"><div><h2>🏷️ ${x?T('ലിസ്റ്റിംഗ് എഡിറ്റ്','Edit listing'):T('വിൽക്കാൻ ലിസ്റ്റ് ചെയ്യുക','List for sale')}</h2></div>${X()}</div>
+  <fieldset><legend>${T('എന്താണ് വിൽക്കുന്നത്?','What are you selling?')}</legend><div class="chips wrap">${SKIND.map(k=>`<label class="chk"><input type="radio" name="sk" value="${k[0]}" ${v.kind===k[0]?'checked':''}> ${esc(T(k[1],k[2]))}</label>`).join('')}</div></fieldset>
+  <fieldset><legend>${T('വിലയും സ്ഥലവും','Price and place')}</legend><div class="g2">
+   ${fld('sl-price',T('വില ₹ (മൊത്തം) *','Price ₹ (total) *'),v.price||'','number','required inputmode="numeric"')}${sel('sl-neg',T('ചർച്ച ചെയ്യാമോ?','Negotiable?'),[['yes','ഉണ്ട്','Yes'],['no','ഇല്ല','No']],v.neg||'yes')}
+   ${fld('sl-place',T('സ്ഥലം *','Place *'),v.place||'','text','required')}${fld('sl-dist',T('ജില്ല','District'),v.district||'')}</div>
+   ${fld('sl-map',T('Google Maps ലിങ്ക് / കോർഡിനേറ്റ്സ്','Google Maps link / coordinates'),v.map||'')}<div class="acts"><button type="button" class="ghost" data-act="sgps">📍 ${T('ഞാൻ ഇപ്പോൾ ഇവിടെയാണ്','I am at the property now')}</button><small id="sl-gps">${num(v.lat)?`📍 ${(+v.lat).toFixed(5)}, ${(+v.lng).toFixed(5)}`:''}</small></div><input type="hidden" id="sl-lat" value="${esc(v.lat||'')}"><input type="hidden" id="sl-lng" value="${esc(v.lng||'')}"></fieldset>
+  <fieldset><legend>${T('പ്രധാന വിവരങ്ങൾ','Main details')}</legend><div class="g2" id="sl-q"></div></fieldset>
+  <fieldset><legend>🏁 ${T('ലാൻഡ്മാർക്കുകൾ (അടുത്തുള്ള അറിയപ്പെടുന്ന സ്ഥലങ്ങൾ)','Landmarks (well-known places nearby)')}</legend>
+   ${[0,1,2,3,4].map(i=>{const z=(v.marks||[])[i]||{};return `<div class="g2 lmrow" ${i>0&&!z.n?'hidden':''}>${fld('sl-mn'+i,T('ലാൻഡ്മാർക്ക് (ഉദാ: മുക്കം ബസ് സ്റ്റാൻഡ്, സ്കൂൾ)','Landmark (e.g. Mukkam bus stand, school)'),z.n||'')}${fld('sl-mk'+i,T('ദൂരം (km)','Distance (km)'),z.km||'','number','step="0.1" inputmode="decimal"')}</div>`}).join('')}
+   <button type="button" class="ghost" data-act="slmadd">+ ${T('ഇനിയും ലാൻഡ്മാർക്ക്','Another landmark')}</button></fieldset>
+  <fieldset><legend>📸 ${T('ഫോട്ടോകൾ','Photos')} (${T('പരമാവധി ','up to ')}${SALEPH})</legend><p class="hint">${x?T('പുതിയ ഫോട്ടോ ചേർത്താൽ പഴയവ മാറും.','Adding new photos replaces the old ones.'):T('ആദ്യത്തേത് കവർ ഫോട്ടോ.','The first one is the cover.')}</p><div class="thumbs" id="sl-ph"></div><label class="file">+ ${T('ഫോട്ടോ','Photos')}<input type="file" accept="image/*" multiple data-slfile="1"></label></fieldset>
+  <details class="box"><summary><b>📄 ${T('രേഖകൾ – നിങ്ങൾ വെളിപ്പെടുത്തുന്നത്','Papers – what you disclose')}</b><br><small class="mut">${T('വാങ്ങുന്നവർക്ക് വിശ്വാസം കൂടും. അറിയാത്തത് ഒഴിച്ചിടാം.','Buyers trust it more. Leave out what you do not know.')}</small></summary><div id="sl-docs"></div>
+   ${fld('sl-vill',T('വില്ലേജ് (വേണമെങ്കിൽ)','Village (optional)'),v.village||'')}${fld('sl-rera',T('RERA നമ്പർ (പ്രോജക്റ്റ് / ബ്രോക്കർ, ഉണ്ടെങ്കിൽ)','RERA no. (project / broker, if any)'),v.rera||'')}</details>
+  <fieldset><legend>${T('ആരാണ് വിൽക്കുന്നത്','Who is selling')}</legend><div class="g2">${sel('sl-seller',T('ഞാൻ','I am'),[['owner','ഉടമ','The owner'],['broker','ബ്രോക്കർ / ഏജന്റ്','A broker / agent']],v.seller||'owner')}
+   ${fld('sl-sname',T('പേര്','Name'),v.sname||'')}${fld('sl-sphone',T('ഫോൺ *','Phone *'),v.sphone||'','tel','required inputmode="tel"')}</div>
+   ${fld('sl-title',T('ചെറിയ തലക്കെട്ട് (വേണമെങ്കിൽ)','Short title (optional)'),v.title||'')}<label>${T('വിവരണം (വേണമെങ്കിൽ)','Description (optional)')}<textarea id="sl-desc" rows="3">${esc(v.desc||'')}</textarea></label>
+   <label class="chk"><input type="checkbox" id="sl-ok" ${x?'checked':''}> ${T('ഈ വിവരങ്ങൾ ശരിയാണ്, വിൽക്കാൻ എനിക്ക് അവകാശമുണ്ട് (അല്ലെങ്കിൽ ഉടമയുടെ സമ്മതമുണ്ട്). ','The details are true and I have the right to sell it (or the owner’s consent). ')}<a href="#" data-act="disc">${T('ഡിസ്ക്ലെയിമർ','Disclaimer')}</a></label></fieldset>
+  <div class="bar">${x?`<button type="button" class="danger" data-act="sdel" data-id="${esc(x.id)}">${T('ഡിലീറ്റ്','Delete')}</button>`:''}<button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri">${T('ലിസ്റ്റ് ചെയ്യുക','Publish')}</button></div></form>`,{kind:'salef'});
+  saleKindUi(v);}
+function saleKindUi(v){const k=$('input[name=sk]:checked')?.value||v.kind;SF.kind=k;const d=v.d||{},docs=v.docs||{};
+  $('#sl-q').innerHTML=(SQ[k]||[]).map(q=>q[3]==='ltype'?sel('sq-'+q[0],T(q[1],q[2]),LTYPE,d[q[0]]||'res'):q[3]==='yn'?sel('sq-'+q[0],T(q[1],q[2]),[['','—','—'],['yes','ഉണ്ട്','Yes'],['no','ഇല്ല','No']],d[q[0]]||''):fld('sq-'+q[0],T(q[1],q[2]),d[q[0]]??'',q[3]==='n'?'number':'text',q[3]==='n'?'inputmode="decimal" step="any"':'')).join('');
+  $('#sl-docs').innerHTML=sdocFor(k).map(z=>`<div class="krow"><span>${esc(T(z[1],z[2]))}</span><select id="sd-${z[0]}"><option value="">—</option>${SDV.map(o=>`<option value="${o[0]}" ${docs[z[0]]===o[0]?'selected':''}>${esc(T(o[1],o[2]))}</option>`).join('')}</select></div>`).join('')}
+function drawSlph(){const w=$('#sl-ph');if(w)w.innerHTML=SF.ph.map(k=>`<img src="${esc(SF.pending[k])}" alt="">`).join('')}
+async function saveSale(){const g=i=>($('#'+i)?.value||'').trim();if(!$('#sl-ok').checked){toast(T('ശരിയാണെന്ന് ടിക്ക് ചെയ്യുക','Please tick that the details are true'));return}
+  const ph=phone10(g('sl-sphone'));if(ph.length!==10){toast(T('10 അക്ക ഫോൺ നമ്പർ വേണം','A 10-digit phone number is needed'));return}if(!num(g('sl-price'))||!g('sl-place')){toast(T('വിലയും സ്ഥലവും വേണം','Price and place are needed'));return}
+  const k=SF.kind,d={};(SQ[k]||[]).forEach(q=>{const v=g('sq-'+q[0]);if(v!=='')d[q[0]]=q[3]==='n'?num(v):v.slice(0,80)});
+  const docs={};sdocFor(k).forEach(z=>{const v=g('sd-'+z[0]);if(v)docs[z[0]]=v});
+  const marks=[0,1,2,3,4].map(i=>({n:g('sl-mn'+i).slice(0,60),km:g('sl-mk'+i)})).filter(z=>z.n);
+  let lat=num(g('sl-lat')),lng=num(g('sl-lng'));if(!lat&&g('sl-map')){const ll=latlngFromLink(g('sl-map'));if(ll){lat=ll.lat;lng=ll.lng}}
+  const old=SF.id?(S.sale.res||[]).find(z=>z.id===SF.id):{},id=SF.id||'s'+uid();
+  let cover=old.cover||'',nph=SF.nph;if(SF.ph.length){cover=await reJpeg(SF.pending[SF.ph[0]],420,.6);nph=SF.ph.length}
+  const x={id,uid:Store.uid,kind:k,price:num(g('sl-price')),neg:g('sl-neg'),place:g('sl-place').slice(0,60),district:g('sl-dist').slice(0,30),map:g('sl-map').slice(0,300),lat:lat?+lat.toFixed(5):0,lng:lng?+lng.toFixed(5):0,
+    marks,d,docs,cover,nph,seller:g('sl-seller'),sname:g('sl-sname').slice(0,60),sphone:ph,title:g('sl-title').slice(0,80),desc:g('sl-desc').slice(0,1500),village:g('sl-vill').slice(0,40),rera:g('sl-rera').slice(0,40),
+    status:old.status||'on',created:old.created||Date.now(),updated:Date.now()};
+  toast(T('സേവ് ചെയ്യുന്നു…','Saving…'));
+  try{await Store.saleSave(x,SF.ph.length?await Promise.all(SF.ph.map(k=>reJpeg(SF.pending[k],1100,.62))):null);
+    const r=S.sale.res||[];S.sale.res=[...r.filter(z=>z.id!==id),x];S.sale.tab='sell';closeSheet();toast(T('ലിസ്റ്റ് ചെയ്തു ✓','Listed ✓'));render()}
+  catch(e){toast(T('സേവ് ആയില്ല: ','Not saved: ')+(e.code||e.message))}}
+
 function drawFind(m,top=''){S.find=S.find||{cat:'all',q:''};const f=S.find;
   if(!f.res&&!f.busy&&Store.mode==='db'){f.busy=true;Store.searchPublic().then(r=>{f.res=r;f.busy=false;render()}).catch(e=>{console.log(e);f.res=[];f.err=1;f.busy=false;render()})}
   m.innerHTML=top+`<div class="home">${top?`<h2 class="hh" style="margin-top:14px">🔍 ${T('പ്രോപ്പർട്ടികൾ തിരയുക','Find properties')}</h2>`:''}<p class="dnote">${T('ProMan ഒരു ലിങ്ക് മാത്രമാണ്. പ്രോപ്പർട്ടി നേരിട്ട് കണ്ട്, രേഖകൾ പരിശോധിച്ച ശേഷം മാത്രം പണം കൊടുക്കുക. ','ProMan is only a link. See the property in person and check the documents before paying anything. ')}<button class="lnk" data-act="disc">${T('ഡിസ്ക്ലെയിമർ','Disclaimer')}</button></p>
@@ -2402,6 +2526,18 @@ document.addEventListener('click',async e=>{
   else if(act==='tygal')openTypeGal(a.dataset.k);
   else if(act==='rmbph'){BF.ph=BF.ph.filter(k=>k!==a.dataset.k);if(BF.pending[a.dataset.k])delete BF.pending[a.dataset.k];else BF.removed.push(a.dataset.k);drawBph()}
   else if(act==='imp')openImport();
+  else if(act==='stab'){S.sale.tab=a.dataset.t;render()}
+  else if(act==='skind'){S.sale.kind=a.dataset.k;render()}
+  else if(act==='snew')openSaleForm();
+  else if(act==='sedit')openSaleForm(a.dataset.id);
+  else if(act==='sopen')openSale(a.dataset.id);
+  else if(act==='slmadd'){const r=[...document.querySelectorAll('.lmrow[hidden]')][0];if(r)r.hidden=false;else toast(T('5 ലാൻഡ്മാർക്ക് വരെ','Up to 5 landmarks'))}
+  else if(act==='sgps'){const el=$('#sl-gps');el.textContent=T('സ്ഥലം നോക്കുന്നു…','Finding your location…');try{const h=await hereNow();$('#sl-lat').value=h.lat.toFixed(6);$('#sl-lng').value=h.lng.toFixed(6);el.textContent=`📍 ${h.lat.toFixed(5)}, ${h.lng.toFixed(5)} (±${Math.round(h.acc)} m)`}catch(err){el.textContent=T('സ്ഥലം കിട്ടിയില്ല. Location ഓൺ ചെയ്യുക, അല്ലെങ്കിൽ മാപ്പ് ലിങ്ക് ഒട്ടിക്കുക.','No location. Turn Location on, or paste a Maps link.')}}
+  else if(act==='snear'){try{const h=await hereNow();S.sale.me={lat:h.lat,lng:h.lng};S.sale.rad=S.sale.rad||25;render()}catch(err){toast(T('സ്ഥലം കിട്ടിയില്ല. സ്ഥലപ്പേര് ടൈപ്പ് ചെയ്യുക.','No location. Type the place name.'))}}
+  else if(act==='snearoff'){S.sale.me=null;render()}
+  else if(act==='sstat'){try{await Store.saleStatus(a.dataset.id,a.dataset.s);const x=S.sale.res.find(z=>z.id===a.dataset.id);if(x)x.status=a.dataset.s;render()}catch(err){toast(err.code||err.message)}}
+  else if(act==='sdel'){if(!confirm(T('ഈ ലിസ്റ്റിംഗ് ഡിലീറ്റ് ചെയ്യട്ടേ?','Delete this listing?')))return;const id=a.dataset.id,x=S.sale.res.find(z=>z.id===id);try{await Store.saleDel(id,num(x?.nph));S.sale.res=S.sale.res.filter(z=>z.id!==id);closeSheet();render()}catch(err){toast(err.code||err.message)}}
+  else if(act==='sshare'){const x=S.sale.res.find(z=>z.id===a.dataset.id);const t=`${sKind(x.kind)} – ${priceTxt(x)}\n📍 ${[x.place,x.district].filter(Boolean).join(', ')}\n${saleMain(x)}\n${T('ProMan-ൽ കാണാം','See it on ProMan')}: ${location.origin+location.pathname}`;if(navigator.share)navigator.share({text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t))}
   else if(act==='disc')openDisc();
   else if(act==='mode'){S.settings.mode=a.dataset.m;S.hub=false;S.cur=null;S.find=null;S.sec='all';await Store.saveSettings();render();try{scrollTo(0,0)}catch(e){}}
   else if(act==='nhome'){S.hub=true;S.cur=null;S.find=null;render();try{scrollTo(0,0)}catch(e){}}
@@ -2465,7 +2601,9 @@ document.addEventListener('click',async e=>{
     const ph=[...(r.occupants||[]).flatMap(o=>o.photos||[]),...(r.agr?.photos||[])];await Store.delRoom(id);for(const k of ph)await Store.delPhoto(k);closeSheet();toast(T('ഡിലീറ്റ് ചെയ്തു','Deleted'))}
   else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({property:allProps()[S.cur]||null,rooms:roomsOf(S.cur)},null,1));toast(T('കോപ്പി ചെയ്തു','Copied'))}catch(err){toast(T('കോപ്പി ആയില്ല','Could not copy'))}}
 });
-document.addEventListener('change',async e=>{if(e.target.id==='frad'){S.find.rad=num(e.target.value);drawFindRes();return}if(e.target.id==='calprop'){S.cur=e.target.value;try{localStorage.setItem('proman_calprop',S.cur)}catch(err){}render();return}if(e.target.dataset?.trole){const P=curP();if(!P||!Store.isSp(P.id))return;const k=e.target.dataset.trole,mem={...Store.spc[P.id].prop.members};mem[k]={...mem[k],role:e.target.value};await teamSave(mem,T(`${mem[k].name||k.slice(2)}: ${lab(ROLES,e.target.value).split(' –')[0]}`,`${mem[k].name||k.slice(2)}: ${lab(ROLES,e.target.value).split(' –')[0]}`));return}if(e.target.id==='s-list'){const b=$('#s-discbox');if(b)b.hidden=e.target.value!=='yes';return}if(e.target.dataset?.pfile){PF.photos=PF.photos||[];for(const f of e.target.files){if(PF.photos.length>=10||(!isPro()&&PF.photos.length+unitPhN(PF.id)>=FREE_PH)){toast(isPro()?T('10 ഫോട്ടോ വരെ','Up to 10 photos'):phLimitMsg());break}try{const img=await shrink(f),k='c'+uid();PF.pending[k]=img;PF.photos=[...PF.photos,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}e.target.value='';drawPPhoto();return}
+document.addEventListener('change',async e=>{if(e.target.name==='sk'&&SF){saleKindUi({kind:e.target.value});return}
+  if(e.target.dataset&&e.target.dataset.slfile&&SF){const fs=[...e.target.files].slice(0,SALEPH);SF.ph=[];SF.pending={};for(const fl of fs){try{const k=uid();SF.pending[k]=await shrink(fl);SF.ph.push(k)}catch(er){}}drawSlph();e.target.value='';return}
+  if(e.target.id==='frad'){S.find.rad=num(e.target.value);drawFindRes();return}if(e.target.id==='calprop'){S.cur=e.target.value;try{localStorage.setItem('proman_calprop',S.cur)}catch(err){}render();return}if(e.target.dataset?.trole){const P=curP();if(!P||!Store.isSp(P.id))return;const k=e.target.dataset.trole,mem={...Store.spc[P.id].prop.members};mem[k]={...mem[k],role:e.target.value};await teamSave(mem,T(`${mem[k].name||k.slice(2)}: ${lab(ROLES,e.target.value).split(' –')[0]}`,`${mem[k].name||k.slice(2)}: ${lab(ROLES,e.target.value).split(' –')[0]}`));return}if(e.target.id==='s-list'){const b=$('#s-discbox');if(b)b.hidden=e.target.value!=='yes';return}if(e.target.dataset?.pfile){PF.photos=PF.photos||[];for(const f of e.target.files){if(PF.photos.length>=10||(!isPro()&&PF.photos.length+unitPhN(PF.id)>=FREE_PH)){toast(isPro()?T('10 ഫോട്ടോ വരെ','Up to 10 photos'):phLimitMsg());break}try{const img=await shrink(f),k='c'+uid();PF.pending[k]=img;PF.photos=[...PF.photos,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}e.target.value='';drawPPhoto();return}
   if(e.target.dataset?.ufile){for(const f of e.target.files){if(!isPro()&&UF.ph.length+unitPhN(S.cur,UF.id)+propPhN(S.cur)>=FREE_PH){toast(phLimitMsg());break}try{const img=await shrink(f),k='h'+uid();UF.pending[k]=img;UF.ph=[...UF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}e.target.value='';drawUph();return}
   if(e.target.dataset?.bkfile){for(const f of e.target.files){try{const img=await shrink(f),k='g'+uid();BF.pending[k]=img;BF.ph=[...BF.ph,k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}drawBph();return}
   if(e.target.id==='av-in'||e.target.id==='av-out'){S.av={in:$('#av-in').value,out:$('#av-out').value};if(S.av.out<=S.av.in){S.av.out=addDays(S.av.in,1)}render();return}
@@ -2485,6 +2623,7 @@ document.addEventListener('change',async e=>{if(e.target.id==='frad'){S.find.rad
   for(const f of e.target.files){try{const img=await shrink(f),k='p'+uid();F.pending[k]=img;F.occs[+i].photos=[...(F.occs[+i].photos||[]),k]}catch(err){toast(T('ഫോട്ടോ തുറക്കാൻ പറ്റിയില്ല','Could not open the photo'))}}
   drawOccs()});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  if(f.id==='salef'){saveSale();return}
   if(f.id==='billf'){saveBill();return}
   if(f.id==='cpf'){saveChPw();return}
   if(f.id==='fgf'){const ph=phone10($('#fg-ph').value);if(ph.length!==10){toast(T('10 അക്ക മൊബൈൽ നമ്പർ നൽകുക','Enter a 10-digit mobile number'));return}
