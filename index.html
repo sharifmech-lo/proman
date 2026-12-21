@@ -2516,5 +2516,25 @@ start({});
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 <script>/* 👁 show / hide on every password and PIN box (owner, 19 Dec 2026) */(function(){function add(i){if(!i||i.dataset.eye||i.type!=='password'||!i.parentNode)return;i.dataset.eye='1';var cs=getComputedStyle(i),w=document.createElement('span');w.className='pw-eye';w.style.cssText='position:relative;display:block;flex:'+cs.flex+';width:'+(cs.display==='inline-block'?'auto':'')+';margin:0';i.parentNode.insertBefore(w,i);w.appendChild(i);i.style.paddingRight='44px';var b=document.createElement('button');b.type='button';b.textContent='👁';b.title='Show password';b.setAttribute('aria-label','Show password');b.style.cssText='position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;box-shadow:none;font-size:18px;cursor:pointer;padding:6px;min-height:0;min-width:0;width:auto;height:auto;line-height:1;opacity:.75;color:inherit';b.onclick=function(e){e.preventDefault();var s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'🙈':'👁';b.title=s?'Hide password':'Show password';i.focus();};w.appendChild(b);}function scan(r){(r&&r.querySelectorAll?r:document).querySelectorAll('input[type=password]').forEach(add);}new MutationObserver(function(m){m.forEach(function(x){x.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.matches&&n.matches('input[type=password]'))add(n);scan(n);}});});}).observe(document.documentElement,{childList:true,subtree:true});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){scan(document);});else scan(document);})();</script>
 
+<script>
+/* phone fields (owner, 21 Dec 2026): every phone / WhatsApp number box takes an Indian number of 10 digits only.
+   A pasted +91 / 91 / 0 in front is dropped, spaces and dashes go, and anything past 10 digits is cut. */
+(function(){
+  var SKIP=/^(checkbox|radio|search|number|date|time|datetime-local|month|email|password|file|hidden|range|color|url)$/i;
+  var NAME=/(^|[-_])(phone|mobile|mob|whatsapp|wa|ph\d?|call|cph|oph|dph|supph|wano|wnum)$/i;
+  function isPh(e){if(!e||e.tagName!=='INPUT'||SKIP.test(e.type||''))return false;
+    return e.type==='tel'||e.autocomplete==='tel'||NAME.test(e.id||'')||NAME.test(e.name||'')||/Ph$/.test(e.id||'');}
+  function clean(v){var d=String(v||'').replace(/\D/g,'');
+    if(d.length>10&&d.indexOf('91')===0)d=d.slice(2);
+    if(d.length===11&&d.charAt(0)==='0')d=d.slice(1);
+    return d.slice(0,10);}
+  function fix(e){var v=e.value,c=clean(v);if(v!==c)e.value=c;
+    try{e.setCustomValidity(c&&c.length!==10?'10 അക്ക മൊബൈൽ നമ്പർ നൽകുക / Enter a 10-digit mobile number':'')}catch(x){}}
+  document.addEventListener('focusin',function(ev){var e=ev.target;if(!isPh(e))return;e.inputMode='numeric';e.maxLength=18;},true);
+  document.addEventListener('input',function(ev){if(isPh(ev.target))fix(ev.target);},true);
+  document.addEventListener('focusout',function(ev){var e=ev.target;if(!isPh(e))return;fix(e);e.maxLength=10;},true);
+  document.addEventListener('change',function(ev){if(isPh(ev.target))fix(ev.target);},true);
+})();
+</script>
 </body>
 </html>
