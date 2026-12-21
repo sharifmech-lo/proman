@@ -127,7 +127,7 @@ label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:10
 .visbox .thumbs{display:flex;gap:6px;margin-top:4px}.visbox .thumbs img{width:56px;height:56px;object-fit:cover;border-radius:8px}.visbox .krow select{width:auto}
 .recbox .thumbs{display:flex;gap:6px;margin-top:4px}.recbox .thumbs img{width:56px;height:56px;object-fit:cover;border-radius:8px}
 .probadge{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;padding:4px 12px;border-radius:999px;background:linear-gradient(90deg,#f7c948,#f59e0b);color:#3b2a00;font-size:13px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.2)}.probadge[hidden]{display:none}
-.amg{margin:8px 0}.amg>small{display:block;color:var(--mut);font-weight:600;margin-bottom:4px}.amc{display:flex;flex-wrap:wrap;gap:6px}.amc span{background:var(--chip,#eef6f2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px}.amc-s span{font-size:12px;padding:2px 8px}.amenf .chips{display:flex;flex-wrap:wrap;gap:6px}.amenf [hidden]{display:none!important}label[hidden]{display:none!important}
+.amg{margin:8px 0}.amg>small{display:block;color:var(--mut);font-weight:600;margin-bottom:4px}.amc{display:flex;flex-wrap:wrap;gap:6px}.amc span{background:var(--chip,#eef6f2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px}.amc-s span{font-size:12px;padding:2px 8px}.amenf .chips{display:flex;flex-wrap:wrap;gap:6px}.amenf [hidden]{display:none!important}label[hidden]{display:none!important}.rrow[hidden]{display:none!important}
 .agban{border-color:#f79009;background:light-dark(#fffaeb,#2a2212)}.agrow{padding:8px 0;border-top:1px solid var(--line)}.agrow small{display:block}.agrow .acts{margin-top:6px;flex-wrap:wrap}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#d92d20;color:#fff;font-size:12px;font-weight:700}
 .thread{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px 2px}.msg{max-width:86%;padding:10px 12px;border-radius:14px;font-size:14.5px;line-height:1.45}.msg small{display:block;margin-top:4px;opacity:.7;font-size:11.5px}
@@ -493,7 +493,11 @@ const PLAB={
 const pLab=(pt,k,def)=>{const x=PLAB[pt];return x&&k in x?x[k]:def};
 function plabApply(pt){const set=(id,k,def)=>{const i=$('#'+id),l=i&&i.closest('label');if(!l)return;const v=pLab(pt,k,def);l.hidden=v===null;if(v)l.firstChild.textContent=T(v[0],v[1])};
   set('s-total','total',['ആകെ റൂമുകളുടെ എണ്ണം','Total number of rooms']);set('s-cap','cap',['ആകെ കപ്പാസിറ്റി (എത്ര പേർക്ക് താമസിക്കാം)','Total capacity (how many people can stay)']);
-  [0,1,2,3].forEach(i=>set('s-rl'+i,'rate',['ഏതിന് (ഉദാ: ഡീലക്സ് റൂം, 1BHK)','For (e.g. Deluxe room, 1BHK)']))}
+  [0,1,2,3].forEach(i=>{set('s-rl'+i,'rate',['ഏതിന് (ഉദാ: ഡീലക്സ് റൂം, 1BHK)','For (e.g. Deluxe room, 1BHK)']);
+   const o=$('#s-ro'+i)?.closest('label');if(o)o.hidden=!['resort','hotel','homestay'].includes(pt);
+   const ps=$('#s-rp'+i);if(ps){const ok=PFOR[pt]||PER.map(x=>x[0]);[...ps.options].forEach(op=>op.hidden=!ok.includes(op.value));if(!ok.includes(ps.value)||!$('#s-rr'+i)?.value)ps.value=ok[0]}});
+  const ra=$('[data-act=rateadd]');if(ra)ra.hidden=!document.querySelector('.rrow[hidden]')}
+const PFOR={resort:['night','day','week','month'],hotel:['night','day','week','month','hour'],homestay:['night','day','week','month'],hall:['day','hour'],cowork:['day','hour','week','month'],space:['month','day','week','hour'],land:['month'],res:['month'],com:['month'],mixed:['month'],house:['month'],pg:['month','day']};
 const AMAP=Object.fromEntries(AMEN.flatMap(g=>g[2].map(a=>[a[0],a])));
 const amenLab=k=>AMAP[k]?AMAP[k][1]+' '+T(AMAP[k][2],AMAP[k][3]):'✓ '+k;
 const amenAll=p=>[...(p.amen||[]).filter(k=>AMAP[k]&&amenOk(p.ptype,k)),...String(p.amenX||'').split(',').map(x=>x.trim()).filter(Boolean)].slice(0,40);
@@ -577,7 +581,7 @@ const DISC=[
  ['പ്രോപ്പർട്ടി തിരയുന്നവർ നേരിട്ട് പോയി കണ്ട്, രേഖകൾ പരിശോധിച്ച ശേഷം മാത്രം അഡ്വാൻസ് / പണം കൊടുക്കുക.','People searching should visit in person and check the documents before paying any advance or money.'],
  ['ProMan ഉപയോഗിക്കുന്നതിലൂടെ ഈ നിബന്ധനകൾ നിങ്ങൾ സമ്മതിക്കുന്നു.','By using ProMan you accept these terms.']];
 const ROLES=[['partner','പാർട്ണർ / മാനേജർ – എല്ലാം മാറ്റാം','Partner / manager – can change everything'],['staff','ഫ്രണ്ട് ഡെസ്ക് / സ്റ്റാഫ് – അന്വേഷണം, ബുക്കിംഗ്, വാടക, റൂം','Front desk / staff – enquiries, bookings, rent, rooms'],['agent','ബുക്കിംഗ് ഏജന്റ് – ലഭ്യത കാണാം, ബുക്കിംഗ് (അന്വേഷണം) ചേർക്കാം','Booking agent – sees availability, adds bookings as enquiries'],['view','കാണാൻ മാത്രം','View only']];
-const PER=[['night','രാത്രിക്ക്','per night'],['day','ദിവസത്തിന്','per day'],['week','ആഴ്ചയ്ക്ക്','per week'],['month','മാസത്തിന്','per month']];
+const PER=[['night','രാത്രിക്ക്','per night'],['hour','മണിക്കൂറിന്','per hour'],['day','ദിവസത്തിന്','per day'],['week','ആഴ്ചയ്ക്ക്','per week'],['month','മാസത്തിന്','per month']];
 const STAYLIVE=b=>b.status==='ok'||b.status==='in';
 function capOf(p){if(num(p.cap))return num(p.cap);if(isStay(p))return Object.values(S.rooms).filter(u=>u.kind==='unit'&&u.propId===p.id).reduce((a,u)=>a+num(u.cap),0);return 0}
 function peopleNow(p){const td=iso(new Date());
@@ -1259,7 +1263,8 @@ function openProp(id,vals,keep){const s=id?{...(allProps()[id]||{})}:{ptype:'res
   <div class="g2" style="margin-top:10px">${fld('s-cap',T('ആകെ കപ്പാസിറ്റി (എത്ര പേർക്ക് താമസിക്കാം)','Total capacity (how many people can stay)'),s.cap,'number','min="0" inputmode="numeric"')}</div>
   </fieldset>
   <fieldset><legend>${T('റേറ്റുകൾ (സെർച്ചിലും ഷെയറിലും കാണിക്കും)','Rates (shown in search and when shared)')}</legend>
-   ${[0,1,2,3].map(i=>{const r=(s.rates||[])[i]||{};return `<div class="rrow">${fld('s-rl'+i,T('ഏതിന് (ഉദാ: ഡീലക്സ് റൂം, 1BHK)','For (e.g. Deluxe room, 1BHK)'),r.label)}${sel('s-rp'+i,T('കാലയളവ്','Period'),PER,r.per||(isStay(s)?'night':'month'))}${fld('s-rr'+i,T('റേറ്റ് ₹','Rate ₹'),r.rate,'number','inputmode="numeric"')}${fld('s-ro'+i,T('ഓഫ് സീസൺ റേറ്റ് ₹','Off-season rate ₹'),r.off,'number','inputmode="numeric"')}</div>`}).join('')}
+   ${[0,1,2,3].map(i=>{const r=(s.rates||[])[i]||{},used=i===0||r.label||r.rate;return `<div class="rrow" data-ri="${i}" ${used?'':'hidden'}>${fld('s-rl'+i,T('ഏതിന് (ഉദാ: ഡീലക്സ് റൂം, 1BHK)','For (e.g. Deluxe room, 1BHK)'),r.label)}${sel('s-rp'+i,T('കാലയളവ്','Period'),PER,r.per||(isStay(s)?'night':'month'))}${fld('s-rr'+i,T('റേറ്റ് ₹','Rate ₹'),r.rate,'number','inputmode="numeric"')}${fld('s-ro'+i,T('ഓഫ് സീസൺ റേറ്റ് ₹','Off-season rate ₹'),r.off,'number','inputmode="numeric"')}</div>`}).join('')}
+   <button type="button" class="ghost" data-act="rateadd">+ ${T('വേറൊരു റേറ്റ് ചേർക്കുക','Add another rate')}</button>
    ${fld('s-season',T('സീസൺ / ഓഫർ കുറിപ്പ് (ഉദാ: ഓഫ് സീസൺ ജൂൺ–സെപ്റ്റംബർ)','Season / offer note (e.g. off-season June–September)'),s.season)}
    ${fld('s-about',T('ചെറിയ വിവരണം','Short description'),s.about)}
    <details class="box amenf" ${(s.amen||[]).length?'':'open'}><summary><b>✨ ${T('സൗകര്യങ്ങൾ – ഉള്ളവ ടിക്ക് ചെയ്യുക','Amenities – tick what you have')}</b>${(s.amen||[]).length?` · ${(s.amen||[]).length}`:''}</summary>
@@ -2307,6 +2312,7 @@ document.addEventListener('click',async e=>{
   else if(act==='agrs'){const r=S.rooms[a.dataset.id];if(r){await Store.saveRoom({...r,agr:{...(r.agr||{}),rs:a.dataset.s,rsAt:Date.now()}});toast(lab(AGRS,a.dataset.s)+' ✓')}}
   else if(act==='tagmsg'){const t=S.tcur;if(t){await Store.sendMsg(t,{type:'msg',text:a.dataset.s==='renew'?T(`എഗ്രിമെന്റ് (${fdate(t.till)} വരെ) പുതുക്കാൻ എനിക്ക് താൽപര്യമുണ്ട്.`,`I would like to renew the agreement (ends ${fdate(t.till)}).`):T(`എഗ്രിമെന്റ് ${fdate(t.till)}-ന് തീരുമ്പോൾ ഞാൻ ഒഴിയും.`,`I will leave when the agreement ends on ${fdate(t.till)}.`)},'tenant');toast(T('ഉടമയെ അറിയിച്ചു','The owner has been told'))}}
   else if(act==='agpdf')combineAgPdf();
+  else if(act==='rateadd'){const r=document.querySelector('.rrow[hidden]');if(r){r.hidden=false;r.querySelector('input')?.focus()}a.hidden=!document.querySelector('.rrow[hidden]')}
   else if(act==='docnew')openDoc(a.dataset.p);
   else if(act==='visnew')openVisit(a.dataset.p);
   else if(act==='casgn')openAssign(a.dataset.m);
