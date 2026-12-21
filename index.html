@@ -1652,7 +1652,7 @@ function drawFind(m,top=''){S.find=S.find||{cat:'all',q:''};const f=S.find;
    <div class="nearrow"><button class="${f.me?'pri':'ghost'}" data-act="fnear">📍 ${f.me?T('അടുത്തുള്ളവ – പുതുക്കുക','Near me – refresh'):T('എന്റെ അടുത്തുള്ളവ','Near me')}</button>
     ${f.me?`<select id="frad" aria-label="${T('ദൂരം','Distance')}">${[[5,'5 km'],[10,'10 km'],[25,'25 km'],[50,'50 km'],[100,'100 km'],[0,T('ഏത് ദൂരവും','Any distance')]].map(([v,l])=>`<option value="${v}" ${num(f.rad)===v?'selected':''}>${l}</option>`).join('')}</select><button class="ghost" data-act="fnearoff">✕</button>`:''}</div>
    <div class="chips secs"><button class="chip" data-fcat="all" aria-pressed="${f.cat==='all'}">${T('എല്ലാം','All')}</button>${CATS.map(c=>`<button class="chip" data-fcat="${c.k}" aria-pressed="${f.cat===c.k}">${T(c.ml,c.en)}</button>`).join('')}</div>
-   ${leadAd()}
+   
    <div id="fres"></div>
    ${top?'':`<button class="addp" data-act="mode" data-m="list">${T('+ എന്റെ പ്രോപ്പർട്ടി ലിസ്റ്റ് ചെയ്യുക / മാനേജ് ചെയ്യുക','+ List / manage my property')}</button><button class="addp" data-act="mode" data-m="agent">${T('ഞാൻ ബുക്കിംഗ് ഏജന്റ് ആണ്','I am a booking agent')}</button>`}</div>`;
   drawFindRes()}
