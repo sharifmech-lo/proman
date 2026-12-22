@@ -57,7 +57,7 @@ const KIND=[['family','👨‍👩‍👧 കുടുംബം','👨‍👩‍
 const GEN=[['mixed','ആണും പെണ്ണും','Men and women'],['men','ആണുങ്ങൾ മാത്രം','Men only'],['women','സ്ത്രീകൾ മാത്രം','Women only']];
 const CNT=[['am','പുരുഷന്മാർ','Men'],['af','സ്ത്രീകൾ','Women'],['b12','ആൺകുട്ടികൾ – 12 വയസ്സും മുകളിലും','Boys – 12 and above'],['g12','പെൺകുട്ടികൾ – 12 വയസ്സും മുകളിലും','Girls – 12 and above'],['bu','ആൺകുട്ടികൾ – 12-ൽ താഴെ','Boys – under 12'],['gu','പെൺകുട്ടികൾ – 12-ൽ താഴെ','Girls – under 12']];
 const st={k:'',g:'mixed',n:{am:0,af:0,b12:0,g12:0,bu:0,gu:0}};
-let G=null,F=null,db=null,sent=false;
+let G=null,F=null,db=null,sent=null,review=null;
 function hidden(c){const k=st.k,g=st.g;if(['b12','g12','bu','gu'].includes(c))return ['bach','couple'].includes(k);if(c==='am')return ['bach','group'].includes(k)&&g==='women';if(c==='af')return ['bach','group'].includes(k)&&g==='men';return false}
 function keep(){const v=i=>$('#'+i)?.value;if(!$('#g-name'))return;st.name=v('g-name');st.phone=v('g-ph');st.in=v('g-in');st.out=v('g-out');st.arr=v('g-arr');st.mem=v('g-mem');st.note=v('g-note');st.ok=$('#g-ok')?.checked}
 function draw(){
@@ -66,9 +66,15 @@ function draw(){
   if(!G)return;
   $('#pname').textContent=G.name||'';document.title=(G.name||'')+' – '+T('അതിഥി വിവരങ്ങൾ','Guest details');
   $('#pmeta').textContent=[G.place,G.bid&&G.in?T('ബുക്കിംഗ്: ','Booking: ')+fd(G.in)+' → '+fd(G.out):''].filter(Boolean).join(' · ');
-  if(sent){$('#m').innerHTML=`<div class="card done"><div class="big">✅</div><h2>${T('നന്ദി! വിവരങ്ങൾ കിട്ടി.','Thank you! Your details are sent.')}</h2><p class="hint">${esc(G.name||'')} ${T('നിങ്ങളെ ബന്ധപ്പെടും.','will get in touch with you.')}</p>
-    ${G.phone?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/91${esc(G.phone)}?text=${encodeURIComponent(T('നമസ്കാരം, '+(st.name||'')+' – വിവര ഫോം ചേർത്തു.','Hello, this is '+(st.name||'')+' – I have filled in the guest details form.'))}">WhatsApp ${esc(G.name||'')}</a>`:''}
-    <p><button class="chips" style="border:0;background:none;color:var(--pri);font:inherit;text-decoration:underline;cursor:pointer" id="again">${T('വീണ്ടും മാറ്റം വരുത്തുക','Change and send again')}</button></p></div>${foot()}`;return}
+  if(sent){const d=sent,m=mainPh();$('#m').innerHTML=`<div class="card done"><div class="big">✅</div><h2>${T('വിവരങ്ങൾ കിട്ടി. നന്ദി!','Your details are in. Thank you!')}</h2>
+    <p class="hint">${T('ഇനി ഈ രണ്ട് ബട്ടണും അമർത്തുക:','Now tap both buttons:')}</p>
+    ${m?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/91${esc(m)}?text=${encodeURIComponent(summary(d,false))}">1️⃣ ${T('WhatsApp-ൽ '+esc(G.name||'')+'-ന് അയക്കുക','Send to '+esc(G.name||'')+' on WhatsApp')}</a><br>`:''}
+    <a class="wa" style="background:#128c7e" target="_blank" rel="noopener" href="https://wa.me/91${esc(d.phone)}?text=${encodeURIComponent(summary(d,true))}">2️⃣ ${T('എന്റെ WhatsApp-ൽ കോപ്പി സൂക്ഷിക്കുക','Keep a copy on my WhatsApp')}</a>
+    <p class="hint">${T('കോപ്പിയിൽ '+esc(G.name||'')+'-ന്റെ ഫോൺ നമ്പറുകളും മാപ്പും ഉണ്ട്.','The copy has '+esc(G.name||'')+'’s phone numbers and map.')}</p></div>
+    ${(G.cts||[]).length?`<div class="card"><h2>📞 ${T('ബന്ധപ്പെടാൻ','Contact')}</h2>${G.cts.map((x,i)=>`<div class="cnt"><span><b>${i===0?T('പ്രധാനം','Primary'):i===1?T('രണ്ടാമത്','Secondary'):esc(x.r)}</b><br><small class="hint">${esc([x.n,i<2?x.r:''].filter(Boolean).join(' · '))}</small></span><a href="tel:+91${esc(x.p)}">${esc(x.p)}</a></div>`).join('')}${G.map?`<p><a href="${esc(G.map)}" target="_blank" rel="noopener">📍 ${T('മാപ്പ്','Map')}</a></p>`:''}</div>`:''}
+    <p style="text-align:center"><button class="chips" style="border:0;background:none;color:var(--pri);font:inherit;text-decoration:underline;cursor:pointer" id="again">${T('മാറ്റം വരുത്തി വീണ്ടും അയക്കുക','Change and send again')}</button></p>${foot()}`;return}
+  if(review){$('#m').innerHTML=`<div class="card"><h2>👀 ${T('ഒന്ന് നോക്കൂ – എല്ലാം ശരിയാണോ?','Please check – is everything right?')}</h2><pre style="color:var(--ink);font-size:15px">${esc(summary(review,false).split('\n').slice(1).join('\n'))}</pre>
+    <div class="err" id="err"></div><div class="row" style="margin-top:14px"><button class="go" id="edit" style="background:#fff;color:var(--pri);border:2px solid var(--pri)">✏️ ${T('തിരുത്തുക','Edit')}</button><button class="go" id="confirm">✅ ${T('ശരി, അയക്കുക','Right, send')}</button></div></div>${foot()}`;return}
   const tot=k=>CNT.filter(c=>!hidden(c[0])&&k.includes(c[0])).reduce((a,c)=>a+st.n[c[0]],0),ad=tot(['am','af','b12','g12']),kd=tot(['bu','gu']);
   $('#m').innerHTML=`<div class="card"><h2>${T('നിങ്ങളുടെ വിവരം','Your details')}</h2>
    <label>${T('പേര് *','Name *')}<input id="g-name" value="${esc(st.name??G.guest??'')}" autocomplete="name"></label>
@@ -85,10 +91,28 @@ function draw(){
   ${G.rules?`<div class="card"><h2>${T('നിബന്ധനകൾ','House rules')}</h2><pre>${esc(G.rules)}</pre></div>`:''}
   <div class="card"><label class="chk"><input type="checkbox" id="g-ok" ${st.ok?'checked':''}> <span>${T('ഈ വിവരങ്ങൾ ','I agree to share these details with ')}<b>${esc(G.name||'')}</b>${T(' -മായി പങ്കുവെക്കാൻ ഞാൻ സമ്മതിക്കുന്നു. മറ്റുള്ളവരുടെ പേരും ഐഡിയും ചേർക്കുന്നത് അവരുടെ സമ്മതത്തോടെയാണ്.','. I have the consent of the others whose names and IDs I add.')}</span></label>
    <div class="err" id="err"></div><button class="go" id="send" style="margin-top:12px">${T('അയക്കുക','Send details')}</button></div>${foot()}`}
+const whoTxt=w=>{const k=KIND.find(x=>x[0]===w.k),g=GEN.find(x=>x[0]===w.g);return (k?T(k[1],k[2]).replace(/^\S+ /,''):'')+(g&&['bach','group'].includes(w.k)?' ('+T(g[1],g[2])+')':'')+' · '+CNT.filter(c=>w[c[0]]).map(c=>w[c[0]]+' '+T(c[1],c[2]).toLowerCase()).join(', ')};
+function summary(d,forMe){const w=d.who,ad=['am','af','b12','g12'].reduce((a,k)=>a+(w[k]||0),0),kd=(w.bu||0)+(w.gu||0),L=[];
+  L.push((forMe?T('📋 എന്റെ വിവരങ്ങളുടെ കോപ്പി – ','📋 My copy – '):T('📋 അതിഥി വിവരം – ','📋 Guest details – '))+(G.name||''));
+  L.push(T('പേര്: ','Name: ')+d.name+' · '+d.phone);
+  if(d.in||d.out)L.push(T('തീയതി: ','Dates: ')+[fd(d.in),fd(d.out)].filter(Boolean).join(' → ')+(d.arr?T(' · എത്തുന്നത് ',' · arriving ')+d.arr:''));
+  L.push(T('വരുന്നത്: ','Coming: ')+whoTxt(w));
+  L.push(T('ആകെ ','Total ')+(ad+kd)+' ('+T('മുതിർന്നവരും 12+ ഉം ','adults and 12+ ')+ad+(kd?', '+T('12-ൽ താഴെ ','under 12 ')+kd:'')+')');
+  if(d.mem)L.push(T('അംഗങ്ങൾ:\n','Members:\n')+d.mem.split('\n').filter(Boolean).map(l=>'• '+l.split(',').slice(0,3).join(',').trim()).join('\n'));
+  if(d.note)L.push(T('കുറിപ്പ്: ','Note: ')+d.note);
+  if(forMe){const c=G.cts||[];if(c.length)L.push('\n📞 '+(G.name||'')+' – '+T('ബന്ധപ്പെടാൻ','contact')+':\n'+c.map((x,i)=>`${i===0?T('പ്രധാനം','Primary'):i===1?T('രണ്ടാമത്','Secondary'):x.r} – ${x.n?x.n+' ':''}${x.p}${i<2&&x.r?' ('+x.r+')':''}`).join('\n'));
+    if(G.map)L.push('📍 '+G.map);if(G.place)L.push(G.place)}
+  return L.join('\n')}
+const mainPh=()=>(G.cts&&G.cts[0]?.p)||G.phone||'';
 const foot=()=>`<p class="foot">${T('ഈ ഫോം ProMan വഴി – ','This form is sent through ProMan – ')}${esc(G?.name||'')}${T(' ആണ് ഉത്തരവാദി.',' is responsible for it.')}</p>`;
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='lang'){keep();LANG=LANG==='ml'?'en':'ml';try{localStorage.setItem('proman_glang',LANG)}catch(x){}draw();return}
-  if(b.id==='again'){sent=false;draw();return}
+  if(b.id==='again'){sent=null;draw();return}
+  if(b.id==='edit'){review=null;draw();return}
+  if(b.id==='confirm'){const d=review;b.disabled=true;b.textContent=T('അയക്കുന്നു…','Sending…');
+    try{let id;try{id=localStorage.getItem('proman_gf_'+tok)}catch(x){}if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2,9);try{localStorage.setItem('proman_gf_'+tok,id)}catch(x){}}
+      await F.setDoc(F.doc(db,'promanGF',tok,'a',id),d);sent=d;review=null;draw();scrollTo(0,0)}
+    catch(x){console.log(x);b.disabled=false;b.textContent=T('ശരി, അയക്കുക','Right, send');$('#err').textContent=T('അയക്കാനായില്ല. നെറ്റ് നോക്കി വീണ്ടും ശ്രമിക്കുക.','Could not send. Check the internet and try again.')}return}
   if(b.dataset.k){keep();st.k=b.dataset.k;if(st.k==='couple'){st.n={am:1,af:1,b12:0,g12:0,bu:0,gu:0}}draw();return}
   if(b.dataset.g){keep();st.g=b.dataset.g;draw();return}
   if(b.dataset.p){keep();st.n[b.dataset.p]=Math.min(500,st.n[b.dataset.p]+1);draw();return}
@@ -102,10 +126,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     if(!st.ok){er.textContent=T('സമ്മതം ടിക്ക് ചെയ്യുക','Please tick the consent');return}
     const d={name:st.name.trim().slice(0,80),phone:ph,who,at:Date.now()};
     if(st.in)d.in=st.in;if(st.out)d.out=st.out;if(st.arr)d.arr=st.arr;if(st.mem?.trim())d.mem=st.mem.trim().slice(0,8000);if(st.note?.trim())d.note=st.note.trim().slice(0,1000);
-    b.disabled=true;b.textContent=T('അയക്കുന്നു…','Sending…');
-    try{let id;try{id=localStorage.getItem('proman_gf_'+tok)}catch(x){}if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2,9);try{localStorage.setItem('proman_gf_'+tok,id)}catch(x){}}
-      await F.setDoc(F.doc(db,'promanGF',tok,'a',id),d);sent=true;draw()}
-    catch(x){console.log(x);b.disabled=false;b.textContent=T('അയക്കുക','Send details');er.textContent=T('അയക്കാനായില്ല. നെറ്റ് നോക്കി വീണ്ടും ശ്രമിക്കുക.','Could not send. Check the internet and try again.')}}
+    review=d;draw();scrollTo(0,0)}
 });
 document.addEventListener('focusout',e=>{if(e.target.id==='g-ph'){let v=e.target.value.replace(/\D/g,'');if(v.length>10&&v.startsWith('91'))v=v.slice(2);if(v.length===11&&v.startsWith('0'))v=v.slice(1);e.target.value=v.slice(0,10)}});
 draw();

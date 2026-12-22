@@ -1664,7 +1664,23 @@ async function gfMake(P,b){if(Store.mode!=='db'){toast(T('ലോഗിൻ വേ
   const d={ownerUid:ownerOf(P),pid:P.id,name:P.name||'',place:P.location||'',ptype:P.ptype||'',phone:phone10(P.inPhone||P.phone||P.ownerPhone||S.login?.phone||''),at:Date.now()};
   if(b){Object.assign(d,{bid:b.id,in:b.in||'',out:b.out||'',guest:b.guest||''})}
   if(P.houseRules)d.rules=String(P.houseRules).slice(0,1500);
+  d.cts=gfContacts(P);const mp=P.mapLink||(num(P.lat)?`https://www.google.com/maps?q=${P.lat},${P.lng}`:'');if(mp)d.map=mp;
   await F.setDoc(F.doc(db,'promanGF',t),clean(d));return t}
+/* contacts that go to the guest with their copy: 1 = the person managing it (or the owner), 2 = the owner, then "who to contact for what" */
+function gfContacts(P){const out=[],seen=new Set(),add=(r,n,p)=>{p=phone10(p);if(p.length!==10||seen.has(p))return;seen.add(p);out.push({r:String(r||'').slice(0,40),n:String(n||'').slice(0,60),p})};
+  if(P.inPhone)add(P.inRole||T('മാനേജർ','Manager'),P.inName,P.inPhone);add(T('ഉടമ','Owner'),P.ownerName,P.ownerPhone);
+  if(!out.length)add(T('ബന്ധപ്പെടാൻ','Contact'),S.login?.name,S.login?.phone);helpList(P).forEach(h=>add(h.lab,h.n,h.p));return out.slice(0,6)}
+function gfSummary(P,a,forGuest){const w=a.who||{},L=[];
+  L.push((forGuest?T('📋 നിങ്ങളുടെ വിവരങ്ങളുടെ കോപ്പി – ','📋 Your copy – '):T('📋 അതിഥി വിവരം – ','📋 Guest details – '))+(P.name||''));
+  L.push(T('പേര്: ','Name: ')+(a.name||'')+(a.phone?' · '+a.phone:''));
+  if(a.in||a.out)L.push(T('തീയതി: ','Dates: ')+[a.in&&fdate(a.in),a.out&&fdate(a.out)].filter(Boolean).join(' → ')+(a.arr?T(' · എത്തുന്നത് ',' · arriving ')+a.arr:''));
+  if(w.k)L.push(T('വരുന്നത്: ','Coming: ')+whoTxt(w));
+  const ad=num(w.am)+num(w.af)+num(w.b12)+num(w.g12),kd=num(w.bu)+num(w.gu);if(ad+kd)L.push(T('ആകെ ','Total ')+(ad+kd)+' ('+T('മുതിർന്നവരും 12+ ഉം ','adults and 12+ ')+ad+(kd?', '+T('12-ൽ താഴെ ','under 12 ')+kd:'')+')');
+  if(a.mem)L.push(T('അംഗങ്ങൾ:\n','Members:\n')+String(a.mem).split('\n').filter(Boolean).map(l=>'• '+l.split(',').slice(0,3).join(',')).join('\n'));
+  if(a.note)L.push(T('കുറിപ്പ്: ','Note: ')+a.note);
+  if(forGuest){const c=gfContacts(P);if(c.length)L.push('\n📞 '+T('ബന്ധപ്പെടാൻ','Contact')+':\n'+c.map((x,i)=>`${i===0?T('പ്രധാനം','Primary'):i===1?T('രണ്ടാമത്','Secondary'):x.r} – ${x.n?x.n+' ':''}${x.p}${i<2&&x.r?' ('+x.r+')':''}`).join('\n'));
+    const mp=P.mapLink||(num(P.lat)?`https://www.google.com/maps?q=${P.lat},${P.lng}`:'');if(mp)L.push('📍 '+mp)}
+  return L.join('\n')}
 async function gfAns(t){const {F,db}=Store.fb;const q=await F.getDocs(F.collection(db,'promanGF',t,'a'));return q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>num(b.at)-num(a.at))}
 function gfMsg(P,b,t){return T(`നമസ്കാരം${b?.guest?' '+b.guest:''},\n${P.name||''}${b?` – ${fdate(b.in)} മുതൽ ${fdate(b.out)} വരെയുള്ള ബുക്കിംഗ്`:''}.\nവരുന്നവരുടെ വിവരം (കുടുംബം / ബാച്ചിലർമാർ, എത്ര പുരുഷന്മാർ, സ്ത്രീകൾ, കുട്ടികൾ) ഈ ലിങ്കിൽ ചേർക്കുക:\n${gfUrl(t)}\n— ${P.name||''}`,
   `Hello${b?.guest?' '+b.guest:''},\n${P.name||''}${b?` – your booking ${fdate(b.in)} to ${fdate(b.out)}`:''}.\nPlease fill in who is coming (family or bachelors, how many men, women and children) here:\n${gfUrl(t)}\n— ${P.name||''}`)}
@@ -1674,13 +1690,13 @@ async function openGfProp(){const P=curP();if(!P)return;let t;try{t=await gfMake
    <p class="hint">${T('ഈ ലിങ്ക് നിങ്ങളുടെ പ്രോപ്പർട്ടിയുടെ പേരിലാണ്. WhatsApp മെസ്സേജിനൊപ്പം അയക്കാം. അതിഥി പേര്, ഫോൺ, തീയതി, കുടുംബമാണോ ബാച്ചിലർമാരാണോ, പുരുഷന്മാർ / സ്ത്രീകൾ / 12-ന് മുകളിലും താഴെയുമുള്ള ആൺ-പെൺ കുട്ടികൾ എത്ര എന്ന് ചേർക്കും. വിവരം ഇവിടെ വരും.','This link is in your property’s name. Send it with any WhatsApp message. The guest fills name, phone, dates, family or bachelors, and how many men, women, boys and girls (12+ and under 12). The details come here.')}</p>
    <div class="box"><code style="word-break:break-all">${esc(gfUrl(t))}</code><div class="acts"><button class="ghost" data-act="gfcopy" data-u="${esc(gfUrl(t))}">📋 ${T('കോപ്പി','Copy')}</button><a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(gfMsg(P,null,t))}">WhatsApp</a><a class="ghost" target="_blank" rel="noopener" href="${esc(gfUrl(t))}">👁 ${T('കാണുക','Preview')}</a></div></div>
    <section class="box"><h3>${T('കിട്ടിയ വിവരങ്ങൾ','Details received')}</h3><div id="gfl">${T('ലോഡ് ചെയ്യുന്നു…','Loading…')}</div></section>`,{kind:'gf'});
-  try{const r=await gfAns(t);S.gfA=r;const el=$('#gfl');if(el)el.innerHTML=r.length?r.map(a=>`<div class="krow" style="display:block"><div>${ansTxt(a)}</div><div class="acts"><button class="pri" data-act="gfenq" data-id="${esc(a.id)}">+ ${T('അന്വേഷണമായി ചേർക്കുക','Add as enquiry')}</button>${a.phone?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(a.phone)}">WhatsApp</a>`:''}</div></div>`).join(''):T('ഇതുവരെ ഒന്നും വന്നിട്ടില്ല.','Nothing yet.')}
+  try{const r=await gfAns(t);S.gfA=r;const el=$('#gfl');if(el)el.innerHTML=r.length?r.map(a=>`<div class="krow" style="display:block"><div>${ansTxt(a)}</div><div class="acts"><button class="pri" data-act="gfenq" data-id="${esc(a.id)}">+ ${T('അന്വേഷണമായി ചേർക്കുക','Add as enquiry')}</button>${a.phone?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(a.phone)}?text=${encodeURIComponent(gfSummary(P,a,true))}">📤 ${T('അതിഥിക്ക് കോപ്പി (WhatsApp)','Copy to the guest (WhatsApp)')}</a>`:''}</div></div>`).join(''):T('ഇതുവരെ ഒന്നും വന്നിട്ടില്ല.','Nothing yet.')}
   catch(e){const el=$('#gfl');if(el)el.textContent=T('വായിക്കാനായില്ല: ','Could not read: ')+(e.code||e.message)}}
 function ansToBook(a){return {guest:a.name||'',phone:a.phone||'',in:a.in,out:a.out,who:a.who||null,adults:num(a.who?.am)+num(a.who?.af)+num(a.who?.b12)+num(a.who?.g12),kids:num(a.who?.bu)+num(a.who?.gu),mem:a.mem||'',note:[a.arr&&(T('എത്തുന്നത് ','Arriving ')+a.arr),a.note].filter(Boolean).join(' · ')}}
 async function gfBook(id){const b=S.bookings[id],P=propFor({propId:b.propId});let t;try{t=await gfMake(P,b)}catch(e){toast(T('ലിങ്ക് ഉണ്ടാക്കാനായില്ല: ','Could not make the link: ')+(e.code||e.message));return}if(!t)return;
   const m=gfMsg(P,b,t);window.open(b.phone?'https://wa.me/'+waNum(b.phone)+'?text='+encodeURIComponent(m):'https://wa.me/?text='+encodeURIComponent(m),'_blank')}
 async function gfLoadBook(id){const box=$('#b-gfa');if(!box||Store.mode!=='db')return;try{const r=await gfAns('b'+id);if(!r.length){box.innerHTML='';return}const a=r[0];S.gfB=a;
-  box.innerHTML=`<div class="box tbox"><b>📋 ${T('അതിഥി ഫോമിൽ ചേർത്തത്','Filled by the guest')}</b> <small class="mut">${new Date(num(a.at)).toLocaleString()}</small><div>${ansTxt(a)}</div><div class="acts"><button type="button" class="pri" data-act="gfuse">${T('ഈ വിവരം ബുക്കിംഗിൽ ചേർക്കുക','Use these details')}</button></div></div>`}catch(e){}}
+  box.innerHTML=`<div class="box tbox"><b>📋 ${T('അതിഥി ഫോമിൽ ചേർത്തത്','Filled by the guest')}</b> <small class="mut">${new Date(num(a.at)).toLocaleString()}</small><div>${ansTxt(a)}</div><div class="acts"><button type="button" class="pri" data-act="gfuse">${T('ഈ വിവരം ബുക്കിംഗിൽ ചേർക്കുക','Use these details')}</button>${a.phone?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(a.phone)}?text=${encodeURIComponent(gfSummary(propFor({propId:S.bookings[id]?.propId}),a,true))}">📤 ${T('അതിഥിക്ക് കോപ്പി','Copy to the guest')}</a>`:''}</div></div>`}catch(e){}}
 function gfUse(a){const x=ansToBook(a),set=(i,v)=>{const el=$('#'+i);if(el&&v!==undefined&&v!==''&&v!==null)el.value=v};
   if(x.who){set('b-wk',x.who.k);set('b-wg',x.who.g||'mixed');WCNT.forEach(c=>set('b-w'+c[0],x.who[c[0]]||''));whoApply(true)}
   if(x.mem){const d=$('#b-mem')?.closest('details');if(d)d.open=true;set('b-mem',String(x.mem).split('\n').map(l=>l.trim()).filter(Boolean).join('\n'));if(x.who?.k==='group'||x.who?.k==='bach')set('b-gt',x.who.k==='bach'?'tour':($('#b-gt').value||'tour'))}
