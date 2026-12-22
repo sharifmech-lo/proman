@@ -8,6 +8,9 @@
 <meta name="theme-color" content="#22924a">
 <link rel="manifest" href="manifest.webmanifest" id="mf">
 <script>try{const q=new URLSearchParams(location.search);if(q.get('view')==='cal'){document.getElementById('mf').href='cal.webmanifest';document.title='ProMan Calendar';if(q.get('p'))localStorage.setItem('proman_calprop',q.get('p'))}}catch(e){}</script>
+<script>/* install: keep the browser's own offer until the Install button is tapped (owner, 23 Dec 2026) */
+window.pmBip=null;addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.pmBip=e;try{localStorage.removeItem('proman_installed')}catch(x){}if(window.pmInst)pmInst()});
+addEventListener('appinstalled',function(){window.pmBip=null;try{localStorage.setItem('proman_installed','1')}catch(x){}if(window.pmInst)pmInst(true)});</script>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -268,6 +271,17 @@ main{padding:16px 16px 60px}
 .empty h2{font-size:26px;margin-bottom:8px}
 .empty .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .none{padding:30px;text-align:center;color:var(--mut)}
+</style>
+<div id="inst" hidden></div>
+<div class="ov" id="insthow"><div class="sheet" role="dialog" aria-modal="true" style="max-width:460px"></div></div>
+<style>
+#inst{max-width:1000px;margin:14px auto 0;padding:0 16px}
+#inst .ib{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--pri);border-radius:14px;padding:10px 12px}
+#inst img,#insthow img{width:42px;height:42px;border-radius:10px;flex:none}
+#inst .t{flex:1;min-width:0;line-height:1.35}#inst .t span{display:block;font-size:13px;color:var(--mut)}
+#inst button{flex:none}
+#insthow ol{margin:14px 0;padding-inline-start:24px;line-height:1.6}#insthow li{margin-bottom:8px}
+#inst[hidden],body.calonly #inst,body:not(.home):not(.login) #inst{display:none}
 </style>
 <main id="main"><div class="none">ലോഡ് ചെയ്യുന്നു…</div></main>
 
@@ -2789,12 +2803,40 @@ function drawNav(){let n=document.getElementById('navb');if(!S.login||CALONLY){i
     n.querySelector('#nv-back').onclick=()=>history.back();n.querySelector('#nv-fwd').onclick=()=>history.forward();
     n.querySelector('#nv-home').onclick=()=>{S.hub=true;S.cur=null;S.find=null;try{closeSheet()}catch(e){}render();try{scrollTo(0,0)}catch(e){}};}
   n.style.display='flex';n.querySelector('#nv-home').style.fontWeight=S.hub?'700':'400';n.querySelector('#nv-find').style.fontWeight=!S.hub&&HM()==='find'?'700':'400'}
-function render(){draw();restore();navStep();drawNav()}
+function render(){draw();restore();navStep();drawNav();if(window.pmInst)pmInst()}
 function start(d){if(d?.ui)pendingRestore=d;render();Store.init()}
 start({});
 }
 
 
+</script>
+<script>
+/* Install button on the login screen and the home screen, until the app is installed (owner, 23 Dec 2026).
+   Android / computer: one tap when the browser offers it. iPhone / iPad: Apple has no one-tap install, so the steps are shown. */
+(function(){
+  var bar=document.getElementById('inst'),how=document.getElementById('insthow');
+  function t(ml,en){var l='en';try{l=localStorage.getItem('proman_lang')||'en'}catch(e){}return l==='en'?en:ml}
+  function inApp(){return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}
+  function done(){try{return localStorage.getItem('proman_installed')==='1'}catch(e){return false}}
+  var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),android=/Android/.test(navigator.userAgent);
+  window.pmInst=function(now){
+    var hide=inApp()||(done()&&!window.pmBip);bar.hidden=hide;
+    if(hide){bar.textContent='';if(now)how.classList.remove('on');return}
+    bar.innerHTML='<div class="ib"><img src="icons/icon-192.png" alt=""><div class="t"><b>'+t('ProMan ആപ്പ്','ProMan app')+'</b><span>'+t('ഹോം സ്ക്രീനിൽ വെച്ച് ഒറ്റ ടാപ്പിൽ തുറക്കാം','Open it with one tap from your home screen')+'</span></div><button type="button" class="pri" id="inst-go">'+t('ഇൻസ്റ്റാൾ','Install')+'</button></div>'};
+  function steps(){
+    var L=ios?[t('താഴെയോ മുകളിലോ ഉള്ള <b>Share</b> ⬆ അമർത്തുക. കാണുന്നില്ലെങ്കിൽ ആദ്യം ⋯ അമർത്തുക.','Tap <b>Share</b> ⬆ in the browser bar. If you do not see it, tap ⋯ first.'),t('<b>Add to Home Screen</b> തിരഞ്ഞെടുക്കുക.','Choose <b>Add to Home Screen</b>.'),t('<b>Add</b> അമർത്തുക.','Tap <b>Add</b>.')]
+      :android?[t('മുകളിലെ <b>⋮</b> മെനു അമർത്തുക.','Tap the <b>⋮</b> menu at the top.'),t('<b>Install app</b> അല്ലെങ്കിൽ <b>Add to Home screen</b> തിരഞ്ഞെടുക്കുക.','Choose <b>Install app</b> or <b>Add to Home screen</b>.'),t('<b>Install</b> അമർത്തുക.','Tap <b>Install</b>.')]
+      :[t('Chrome അല്ലെങ്കിൽ Edge-ൽ ProMan തുറക്കുക.','Open ProMan in Chrome or Edge.'),t('അഡ്രസ് ബാറിന്റെ വലത്തുള്ള <b>Install</b> ചിഹ്നം അമർത്തുക.','Click the <b>Install</b> icon at the right of the address bar.')];
+    how.firstElementChild.innerHTML='<div style="display:flex;gap:12px;align-items:center"><img src="icons/icon-192.png" alt=""><h2 style="margin:0;font-size:22px">'+t('ProMan ഇൻസ്റ്റാൾ ചെയ്യാം','Install ProMan')+'</h2></div><ol><li>'+L.join('</li><li>')+'</li></ol>'
+      +(ios||android?'<p style="font-size:14px;color:var(--mut)">'+t('WhatsApp-ൽ നിന്നാണ് തുറന്നതെങ്കിൽ ആദ്യം '+(ios?'Safari':'Chrome')+'-ൽ തുറക്കുക.','Opened from WhatsApp? Open it in '+(ios?'Safari':'Chrome')+' first.')+'</p>':'')
+      +'<button type="button" class="pri" data-ihx="1" style="width:100%">'+t('ശരി','OK')+'</button>';
+    how.classList.add('on')}
+  bar.addEventListener('click',function(e){if(!e.target.closest('#inst-go'))return;e.stopPropagation();
+    var b=window.pmBip;if(!b)return steps();
+    window.pmBip=null;b.prompt();b.userChoice.then(function(){pmInst()}).catch(steps)});
+  how.addEventListener('click',function(e){e.stopPropagation();if(e.target===how||e.target.closest('[data-ihx]'))how.classList.remove('on')});
+  pmInst();
+})();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 <script>/* 👁 show / hide on every password and PIN box (owner, 19 Dec 2026) */(function(){function add(i){if(!i||i.dataset.eye||i.type!=='password'||!i.parentNode)return;i.dataset.eye='1';var cs=getComputedStyle(i),w=document.createElement('span');w.className='pw-eye';w.style.cssText='position:relative;display:block;flex:'+cs.flex+';width:'+(cs.display==='inline-block'?'auto':'')+';margin:0';i.parentNode.insertBefore(w,i);w.appendChild(i);i.style.paddingRight='44px';var b=document.createElement('button');b.type='button';b.textContent='👁';b.title='Show password';b.setAttribute('aria-label','Show password');b.style.cssText='position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;box-shadow:none;font-size:18px;cursor:pointer;padding:6px;min-height:0;min-width:0;width:auto;height:auto;line-height:1;opacity:.75;color:inherit';b.onclick=function(e){e.preventDefault();var s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'🙈':'👁';b.title=s?'Hide password':'Show password';i.focus();};w.appendChild(b);}function scan(r){(r&&r.querySelectorAll?r:document).querySelectorAll('input[type=password]').forEach(add);}new MutationObserver(function(m){m.forEach(function(x){x.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.matches&&n.matches('input[type=password]'))add(n);scan(n);}});});}).observe(document.documentElement,{childList:true,subtree:true});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){scan(document);});else scan(document);})();</script>
