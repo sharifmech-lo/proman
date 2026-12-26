@@ -118,6 +118,11 @@ body.calonly .stats,body.calonly #mlabel,body.calonly #back,body.calonly #team,b
 .subh{margin:12px 0 4px;font-size:15px}
 .pwrap{position:relative;display:flex}.pwrap>.pcard{flex:1}.pwrap>.pcard .bd{padding-bottom:42px}.pedit{position:absolute;right:8px;bottom:8px;z-index:2;min-height:34px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:13px;cursor:pointer}
 .obox{margin-bottom:12px}.obar{height:10px;border-radius:99px;background:#fde2e2;overflow:hidden;margin:4px 0 8px}.obar span{display:block;height:100%;background:var(--pri)}
+.regn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.regn>*{all:unset;box-sizing:border-box;background:var(--pri2);border-radius:12px;padding:9px 11px}.regn>button{cursor:pointer}.regn>button:focus-visible{outline:3px solid var(--acc)}.regn span,.regn small{display:block;font-size:12.5px;color:var(--mut)}.regn b{font-size:19px}
+.segs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 4px}.segs button{min-height:42px;font-size:14px;padding:6px}.segs button[aria-pressed=true]{background:var(--pri);color:light-dark(#fff,#0d130f);border-color:var(--pri)}
+.regr{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}.regm{all:unset;flex:1;min-width:0;display:flex;gap:10px;align-items:center;padding:6px 0;font-size:15px}button.regm{cursor:pointer}button.regm:focus-visible{outline:3px solid var(--acc)}.regm>b{min-width:44px;font-size:17px}.regm>span{min-width:0;overflow-wrap:anywhere}.regm small{display:block;color:var(--mut);font-size:13px}.regm i{font-style:normal}.rege{flex:none;font-size:13px;min-height:40px;padding:0 10px}
+.q2{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}.q2 label{min-width:0;display:flex;flex-direction:column;justify-content:flex-end}.q2 input,.q2 select{width:100%;min-width:0;box-sizing:border-box}
+.rah,.rar{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}.rah{font-size:12.5px;color:var(--mut);font-weight:700;margin-bottom:4px}.rar{padding:3px 0}.rar b{overflow-wrap:anywhere;font-size:15px}.rar input{width:100%;box-sizing:border-box;min-width:0;min-height:42px;padding:8px 6px;font-size:16px;margin:0;border:1px solid var(--line);border-radius:10px;background:var(--card);-moz-appearance:textfield;appearance:textfield}.rar input::-webkit-inner-spin-button{appearance:none;margin:0}
 .ostat{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}.ostat b{font-size:20px;margin-right:2px}.ochips{display:flex;flex-wrap:wrap;gap:6px}.ochips small{color:var(--mut);font-weight:400}
 .olist{display:flex;flex-direction:column;gap:4px;margin-top:6px}.orow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px}.orow b{min-width:44px;font-size:16px}.orow small{color:var(--mut)}
 .oedit{min-height:30px;padding:0 8px;font-size:12px;margin-left:6px}
@@ -598,7 +603,7 @@ let pendingRestore=null;
 const photoCache={};
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
-function ask(t,ok){return new Promise(r=>{$('#ask-t').textContent=t;$('#ask-ok').textContent=ok||T('ശരി','OK');$('#ask').classList.add('on');const done=v=>{$('#ask').classList.remove('on');$('#ask-ok').onclick=$('#ask-no').onclick=null;r(v)};$('#ask-ok').onclick=()=>done(true);$('#ask-no').onclick=()=>done(false)})}
+function ask(t,ok,no){return new Promise(r=>{$('#ask-t').textContent=t;$('#ask-no').textContent=no||T('വേണ്ട','Cancel');$('#ask-ok').textContent=ok||T('ശരി','OK');$('#ask').classList.add('on');const done=v=>{$('#ask').classList.remove('on');$('#ask-ok').onclick=$('#ask-no').onclick=null;r(v)};$('#ask-ok').onclick=()=>done(true);$('#ask-no').onclick=()=>done(false)})}
 
 /* ---------- storage: Firebase (same project as ListOut). Each phone signs in by itself (anonymous), its data is its own:
    proman/{uid} (profile, settings) · rooms · props · photos. Rules: only that sign-in reads or writes it.
@@ -873,7 +878,10 @@ const BSPLIT=[['equal','താമസമുള്ള റൂമുകൾക്ക�
 const billName=b=>b.kind==='other'&&b.name?b.name:(b.name||lab(BKIND,b.kind));
 function billLines(r,m){if(cyc(r)!=='month')return [];return (propFor(r).bills||[]).filter(b=>b.m===m&&num(b.shares?.[r.id])).map(b=>({l:billName(b),a:num(b.shares[r.id])}))}
 const billShare=(r,m)=>billLines(r,m).reduce((a,x)=>a+x.a,0);
-const mdueM=(r,m)=>mdue(r)+billShare(r,m);
+/* a rent change (owner, 26 Dec 2026): r.rentHist=[{to:last period at that rent,rent}] keeps the months before it at the old rent */
+const rentAt=(r,m)=>{const h=(r.rentHist||[]).filter(x=>x.to&&x.to[1]===m[1]&&m<=x.to).sort((a,b)=>a.to<b.to?-1:1)[0];return h?num(h.rent):num(r.rent)};
+const mbase=(r,m)=>mdue(r)-num(r.rent)+rentAt(r,m);
+const mdueM=(r,m)=>mbase(r,m)+billShare(r,m);
 function splitBill(P,amt,how,mk,room){const total=Math.round(num(amt)*(1+num(mk)/100)),rs=roomsOf(P.id).filter(r=>cyc(r)==='month');
   const taken=r=>!!(r.tenant?.name||(r.occupants||[]).length),oc=rs.filter(taken);let w=[];
   if(how==='room')w=rs.filter(r=>r.id===room).map(r=>[r,1]);
@@ -916,7 +924,7 @@ const payer=r=>{const t=r.tenant||{};return {name:t.respName||t.name||'',wa:t.re
 function contactLine(s){c=s.contact==='owner'?{n:s.ownerName,p:s.ownerPhone,r:T('ഓണർ','Owner')}:{n:s.inName||s.ownerName,p:s.inPhone||s.ownerPhone,r:s.inName?(s.inRole||T('മാനേജർ','Manager')):T('ഓണർ','Owner')};
   const h=helpLines(s);return (c.n?`— ${c.n} (${c.r})${c.p?' '+c.p:''}`:'')+(h?'\n'+h:'')}
 function message(r,s){const P=propFor(r),p=payer(r),prop=P.name||DEF_NAME(),dd=num(r.dueDay)||5;
-  const lines=s.list.slice().reverse().map(x=>`• ${plabel(x.m)}: ${money(x.bal)}${billLines(r,x.m).length?' ('+T('വാടക ','rent ')+money(mdue(r))+billLines(r,x.m).map(b=>' + '+b.l+' '+money(b.a)).join('')+')':''}`).join('\n');
+  const lines=s.list.slice().reverse().map(x=>`• ${plabel(x.m)}: ${money(x.bal)}${billLines(r,x.m).length?' ('+T('വാടക ','rent ')+money(mbase(r,x.m))+billLines(r,x.m).map(b=>' + '+b.l+' '+money(b.a)).join('')+')':''}`).join('\n');
   const xl=[...(cyc(r)==='month'&&r.waterBill==='fixed'&&num(r.waterAmt)?[{l:T('വെള്ളം','water'),a:num(r.waterAmt)}]:[]),...xmonList(r)],extra=xl.length?'('+T('വാടക ','rent ')+money(r.rent)+xl.map(x=>' + '+x.l+' '+money(x.a)).join('')+')':'';
   return T(`നമസ്കാരം ${p.name},\n${prop} – റൂം ${r.no}\nഅടയ്ക്കാനുള്ള വാടക: ${money(s.bal)} ${extra}\n${lines}\n${cyc(r)==='month'?`എല്ലാ മാസവും ${dd}-ന് മുമ്പ് അടയ്ക്കണം.`:cyc(r)==='week'?'എല്ലാ ആഴ്ചയും വാടക അടയ്ക്കണം.':'ദിവസവും വാടക അടയ്ക്കണം.'} ദയവായി എത്രയും വേഗം അടയ്ക്കുക.${payLine(r,P)?'\n'+payLine(r,P):''}\nനന്ദി.\n${contactLine(P)}`,
     `Hello ${p.name},\n${prop} – Room ${r.no}\nRent pending: ${money(s.bal)} ${extra}\n${lines}\n${cyc(r)==='month'?`Rent is due on the ${dd} of every month.`:cyc(r)==='week'?'Rent is due every week.':'Rent is due every day.'} Please pay at the earliest.${payLine(r,P)?'\n'+payLine(r,P):''}\nThank you.\n${contactLine(P)}`).replace(/ \n/g,'\n').trim()}
@@ -942,7 +950,8 @@ function draw(){
   $('#mlabel').textContent=mlabel(ym(now))+T(' · ഇന്ന് ',' · Today ')+fdate(iso(now));
   const m=$('#main');
   document.body.classList.toggle('login',!S.login);
-  if(!S.login&&Store.mode==='loading'){m.innerHTML=`<div class="none">${T('ലോഡ് ചെയ്യുന്നു…','Loading…')}</div>`;return}
+  // opened or refreshed inside a property (#prop-…): wait for the data; before, this stopped the app from starting (26 Dec 2026)
+  if((!S.login&&Store.mode==='loading')||(S.login&&S.cur&&!P)){m.innerHTML=`<div class="none">${T('ലോഡ് ചെയ്യുന്നു…','Loading…')}</div>`;return}
   if(!S.login){$('#top').style.backgroundImage='';
     const lm=S.lmode||'in',cloud=Store.mode==='db',tab=(k,l)=>`<button type="button" class="chip" data-lmode="${k}" aria-pressed="${lm===k}">${l}</button>`;
     m.innerHTML=`<form id="lf" class="lbox" data-mode="${cloud?lm:'local'}"><h2>${lm==='new'&&cloud?T('പുതിയ അക്കൗണ്ട്','New account'):T('ലോഗിൻ','Log in')}</h2>
@@ -1054,7 +1063,7 @@ function openRoom(id){
   const occs=r.occupants||[],I=esc(id);
   const ag=agInfo(r);
   const facts=[r.usage&&lab(USAGE,r.usage),r.layout&&lab(LAYOUT,r.layout),r.cooking&&T('പാചകം: ','Cooking: ')+lab(COOK,r.cooking),r.bath&&T('ബാത്ത്റൂം: ','Bathroom: ')+lab(BATH,r.bath)].filter(Boolean);
-  openSheet(`<div class="sh"><div><h2>${T('റൂം','Room')} ${esc(r.no)}</h2><small>${esc(floorName(r.floor))}</small></div><div class="acts" style="margin:0"><button data-act="edit" data-id="${I}">${T('എഡിറ്റ്','Edit')}</button>${X()}</div></div>
+  openSheet(`<div class="sh"><div><h2>${T('റൂം','Room')} ${esc(r.no)}</h2><small>${esc(floorName(r.floor))}</small></div><div class="acts" style="margin:0"><button class="pri" data-act="qedit" data-id="${I}">✏️ ${T('എഡിറ്റ്','Edit')}</button>${X()}</div></div>
   ${facts.length?`<div class="facts">${facts.map(f=>`<span>${esc(f)}</span>`).join('')}</div>`:''}
   ${t.name?`<div class="box paybox s-${s.k}"><div class="mut">${T('അടയ്ക്കാനുള്ളത്','Amount due')}</div><div class="big">${s.bal?money(s.bal):'✓ '+money(pay?.amt)+T(' അടച്ചു',' paid')}</div>
     <div class="st" style="font-weight:700">${s.k==='paid'?esc(fdate(pay?.date)+' · '+lab(MODES,pay?.mode)):esc(s.t)}</div>
@@ -1064,7 +1073,7 @@ function openRoom(id){
     ${s.bal&&!wa?`<p class="hint" style="margin:8px 0 0">${T('റിമൈൻഡർ അയക്കാൻ WhatsApp നമ്പർ ചേർക്കുക.','Add a WhatsApp number to send reminders.')}</p>`:''}
     ${r.lastReminder?`<p class="hint" style="margin:8px 0 0">${T('അവസാന റിമൈൻഡർ: ','Last reminder: ')}${esc(ago(r.lastReminder))}</p>`:''}</div>`:
     occs.length?`<div class="box"><b>${T('ആര് റൂം എടുത്തു (വാടക നൽകുന്നയാൾ) എന്ന് ചേർത്തിട്ടില്ല.','Who took the room (pays the rent) is not added.')}</b><div class="acts"><button class="pri" data-act="edit" data-id="${I}">${T('ചേർക്കുക','Add')}</button></div></div>`
-    :`<div class="box"><b>${T('ഈ റൂം ഒഴിവാണ്.','This room is vacant.')}</b><div class="acts"><button class="pri" data-act="edit" data-id="${I}">${T('റൂം എടുത്തയാളെ ചേർക്കുക','Add who took the room')}</button><button data-act="occedit" data-id="${I}" data-i="new">+ ${T('താമസിക്കുന്ന വാടകക്കാരൻ','Tenant staying')}</button></div></div>`}
+    :`<div class="box"><b>${T('ഈ റൂം ഒഴിവാണ്.','This room is vacant.')}</b><div class="acts"><button class="pri" data-act="qedit" data-id="${I}">${T('റൂം എടുത്തയാളെ ചേർക്കുക','Add who took the room')}</button><button data-act="occedit" data-id="${I}" data-i="new">+ ${T('താമസിക്കുന്ന വാടകക്കാരൻ','Tenant staying')}</button></div></div>`}
   ${t.name?`<div class="box"><h3>${T('റൂം എടുത്തയാൾ','Room taken by')} <small class="mut">${T('(താമസിക്കുന്നയാൾ ആകണമെന്നില്ല)','(need not be staying here)')}</small></h3><div class="kv">
     <div><span>${T('പേര്','Name')}</span><b>${esc(t.name)}</b></div>
     <div><span>${T('താമസിക്കുന്നവർ','People staying')}</span><b>${occs.length||1} ${T('പേർ','')}${(occs.length||1)===1?T('',' person'):T('',' people')}</b></div>
@@ -1089,7 +1098,7 @@ function openRoom(id){
       <div class="acts"><button data-act="agshare" data-id="${I}">${T('വാടകക്കാരനുമായി ഷെയർ ചെയ്യുക','Share with the tenant')}</button></div>`
       :`<p class="agw">${T('⚠ എഗ്രിമെന്റ് കോപ്പി അറ്റാച്ച് ചെയ്തിട്ടില്ല','⚠ Agreement copy not attached')}</p><div class="acts"><button data-act="edit" data-id="${I}">${T('കോപ്പി ചേർക്കുക','Attach copy')}</button></div>`}`
     :`<p class="agw" style="margin:0">${esc(ag.t)}</p><div class="acts"><button data-act="edit" data-id="${I}">${T('എഗ്രിമെന്റ് ചേർക്കുക','Add agreement')}</button></div>`}</div>`:''}
-  <div class="box"><h3>${T('വാടക, കറന്റ്, വെള്ളം','Rent, electricity, water')}</h3><div class="kv">
+  <div class="box"><h3>${T('വാടക, കറന്റ്, വെള്ളം','Rent, electricity, water')} <button class="ghost oedit" data-act="edit" data-id="${I}">✏️ ${T('എല്ലാ വിവരങ്ങളും','All details')}</button></h3><div class="kv">
     <div><span>${T('വാടക','Rent')}</span><b>${money(r.rent)}${per(r)}</b></div>
     <div><span>${T('വാടക പിരിവ്','Rent collected')}</span><b>${esc(lab(CYCLE,cyc(r)))}</b></div>
     ${r.veh?`<div><span>${T('വാഹന നമ്പർ','Vehicle number')}</span><b>${esc(r.veh)}</b></div>`:''}
@@ -1110,7 +1119,7 @@ function openRoom(id){
     ${(r.pastOcc||[]).length?`<details style="margin-top:8px"><summary>${T('മുമ്പ് താമസിച്ചവർ','Moved out')} (${r.pastOcc.length})</summary>${r.pastOcc.slice().reverse().map(o=>`<div class="mut" style="font-size:14px;padding:4px 0">${esc(o.name||'–')}${o.phone?' · '+esc(o.phone):''} · ${esc(fdate(o.moveIn)||'?')} → ${esc(fdate(o.out))}</div>`).join('')}</details>`:''}</div>
   <div class="box"><h3>${T('വാടക ചരിത്രം','Rent history')}</h3>${(()=>{const ms=periodsFor(r,cyc(r)==='day'?31:12),pd=ms.filter(m=>num(r.payments?.[m]?.amt)>=mdueM(r,m)),dl=s.list;
     return `<p class="psum"><b>${T('അടച്ചത്','Paid')}:</b> ${pd.length?pd.slice().reverse().map(m=>esc(plabel(m))).join(', '):'–'}<br><b>${T('കുടിശ്ശിക','Arrears')}:</b> ${dl.length?dl.slice().reverse().map(x=>esc(plabel(x.m))+' '+money(x.bal)).join(', ')+' = <b class="red">'+money(s.bal)+'</b>':T('ഇല്ല ✓','none ✓')}</p>`})()}<table class="hist">${periodsFor(r,cyc(r)==='day'?31:12).map(m=>{const p=r.payments?.[m],ok=p&&num(p.amt)>=mdueM(r,m),bl=billLines(r,m);
-    return `<tr><td>${esc(plabel(m))}</td><td>${p?`<span class="tag${ok?'':' no'}">${money(p.amt)}</span> <small>${esc(fdate(p.date))}</small>`:`<span class="tag no">${T('അടച്ചില്ല','Not paid')}</span>`}${bl.length?`<br><small>${T('വാടക ','Rent ')+money(mdue(r))+bl.map(x=>' + '+esc(x.l)+' '+money(x.a)).join('')} = ${money(mdueM(r,m))}</small>`:''}</td><td class="r"><button data-act="pay" data-id="${I}" data-m="${m}">${p?T('മാറ്റുക','Change'):T('അടച്ചു','Paid')}</button></td></tr>`}).join('')}</table></div>`:''}
+    return `<tr><td>${esc(plabel(m))}</td><td>${p?`<span class="tag${ok?'':' no'}">${money(p.amt)}</span> <small>${esc(fdate(p.date))}</small>`:`<span class="tag no">${T('അടച്ചില്ല','Not paid')}</span>`}${bl.length?`<br><small>${T('വാടക ','Rent ')+money(mbase(r,m))+bl.map(x=>' + '+esc(x.l)+' '+money(x.a)).join('')} = ${money(mdueM(r,m))}</small>`:''}</td><td class="r"><button data-act="pay" data-id="${I}" data-m="${m}">${p?T('മാറ്റുക','Change'):T('അടച്ചു','Paid')}</button></td></tr>`}).join('')}</table></div>`:''}
   ${(r.past||[]).length?`<div class="box"><h3>${T('മുൻ വാടകക്കാർ','Past tenants')}</h3>${r.past.slice().reverse().map(p=>`<div class="occ"><div class="t"><b>${esc(p.name)}</b> · ${phoneLine(p.phone)}<br><small>${esc(fdate(p.from))} – ${esc(fdate(p.to))} · ${T('അഡ്വാൻസ്','Advance')} ${money(p.advance)}</small></div></div>`).join('')}</div>`:''}
   <div class="acts">${t.name?`<button class="danger" data-act="vacate" data-id="${I}">${T('റൂം ഒഴിഞ്ഞു (വാടകക്കാരൻ പോയി)','Tenant moved out')}</button>`:''}<button class="danger" data-act="delete" data-id="${I}">${T('റൂം ഡിലീറ്റ്','Delete room')}</button></div>`,{kind:'room',id});
   loadThumbs($('#sheet'));
@@ -1139,14 +1148,80 @@ function openPay(id,m){const r=S.rooms[id],p=r.payments?.[m]||{};
 let F=null;
 function occBox(P){const rs=roomsOf(P.id).sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));if(!rs.length)return '';
   const taken=r=>!!(r.tenant?.name||(r.occupants||[]).length),oc=rs.filter(taken),va=rs.filter(r=>!taken(r)),ppl=oc.reduce((a,r)=>a+Math.max((r.occupants||[]).length,r.tenant?.name?1:0),0),pct=Math.round(oc.length/rs.length*100);
-  return `<section class="box obox"><h3>${T('ഒക്യുപ്പൻസി','Occupancy')}</h3>
+  return `<section class="box obox"><h3>${T('റൂം, വാടക, അഡ്വാൻസ്','Rooms, rent and advance')}</h3>
    <div class="obar" role="img" aria-label="${oc.length}/${rs.length}"><span style="width:${pct}%"></span></div>
-   <div class="ostat"><span><b>${oc.length}</b> ${T('താമസമുള്ളവ','occupied')}</span><span><b class="${va.length?'red':''}">${va.length}</b> ${T('ഒഴിവ്','vacant')}</span><span><b>${rs.length}</b> ${T('ആകെ','total')}</span><span><b>${ppl}</b> ${T('പേർ താമസം','people staying')}</span></div>
-   ${va.length?`<p class="mut" style="margin:8px 0 4px;font-size:13px">${T('ഒഴിവുള്ളവ – തൊട്ടാൽ തുറക്കും','Vacant – tap to open')}</p><div class="ochips">${va.map(r=>`<button class="chip" data-room="${esc(r.id)}">${esc(r.no)} <small>${esc([lab(LAYOUT,r.layout),num(r.rent)?money(r.rent):''].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>`:''}
+   <div class="ostat"><span><b>${oc.length}</b> ${T('വാടകയ്ക്ക് കൊടുത്തത്','rented')}</span><span><b class="${va.length?'red':''}">${va.length}</b> ${T('ഒഴിവ്','vacant')}</span><span><b>${rs.length}</b> ${T('ആകെ','total')}</span><span><b>${ppl}</b> ${T('പേർ താമസം','people staying')}</span></div>
+   ${regBody(P,oc,va)}
    ${(()=>{const miss=oc.flatMap(r=>(r.occupants||[]).filter(idMissing).map(o=>({r,o}))),noResp=oc.filter(r=>!r.tenant?.name&&!r.tenant?.respName);
      return (miss.length?`<div class="owarn"><b>⚠ ${T('ഐഡി (ആധാർ) ഇല്ലാത്തവർ','ID (Aadhaar) missing')} (${miss.length})</b>${miss.map(({r,o})=>`<button class="orow" data-room="${esc(r.id)}"><b>${esc(r.no)}</b><span>${esc(o.name||'–')} <small>– ${esc(idMissing(o))}</small></span></button>`).join('')}</div>`:'')
-      +(noResp.length?`<div class="owarn"><b>⚠ ${T('ഉത്തരവാദിയായ ആളില്ലാത്ത റൂം','Rooms with no responsible person')} (${noResp.length})</b>${noResp.map(r=>`<button class="orow" data-room="${esc(r.id)}"><b>${esc(r.no)}</b><span>${T('റൂം എടുത്തയാളെയോ ഉത്തരവാദിയെയോ ചേർക്കുക','Add who took the room or a responsible person')}</span></button>`).join('')}</div>`:'')})()}
-   <details style="margin-top:8px"><summary>${T('താമസമുള്ളവയുടെ വിവരം','Occupied rooms – details')} (${oc.length})</summary><div class="olist">${oc.map(r=>`<button class="orow" data-room="${esc(r.id)}"><b>${esc(r.no)}</b><span>${esc(r.tenant?.name||'–')}<br><small>${(r.occupants||[]).length} ${T('പേർ താമസം','staying')}${(r.occupants||[]).length?': '+esc(r.occupants.map(o=>o.name).filter(Boolean).slice(0,3).join(', ')):''}</small></span></button>`).join('')}</div></details></section>`}
+      +(noResp.length?`<div class="owarn"><b>⚠ ${T('ഉത്തരവാദിയായ ആളില്ലാത്ത റൂം','Rooms with no responsible person')} (${noResp.length})</b>${noResp.map(r=>`<button class="orow" data-room="${esc(r.id)}"><b>${esc(r.no)}</b><span>${T('റൂം എടുത്തയാളെയോ ഉത്തരവാദിയെയോ ചേർക്കുക','Add who took the room or a responsible person')}</span></button>`).join('')}</div>`:'')})()}</section>`}
+/* rooms register (owner, 26 Dec 2026): which rooms are rented, which are vacant, rent and advance of each, total advance, how much of it was
+   transferred and how much is in hand – and ✏️ to correct a room, or all rooms together. Transfers are kept on the property: P.advT=[{id,date,amt,dir:'out'|'in',to,mode,note,rid}] */
+const ADIR=[['out','ട്രാൻസ്ഫർ ചെയ്തു (കൊടുത്തു)','Transferred (given)'],['in','തിരികെ കിട്ടി','Received back']];
+const isVac=r=>!(r.tenant?.name||(r.occupants||[]).length);
+const advSum=(P,rs)=>{const total=rs.filter(r=>!isVac(r)).reduce((a,r)=>a+num(r.advance),0),sent=(P.advT||[]).reduce((a,x)=>a+(x.dir==='in'?-1:1)*num(x.amt),0);return {total,sent,hand:total-sent}};
+const sgn=n=>n<0?'−'+money(-n):money(n);
+const canRoom=P=>!P.space||Store.can(P.id,'room'),canProp=P=>!P.space||Store.can(P.id,'prop');
+function regBody(P,oc,va){const rs=[...oc,...va],A=advSum(P,rs),sum=l=>l.reduce((a,r)=>a+num(r.rent),0),mon=l=>l.filter(r=>cyc(r)==='month'),seg=S.oseg&&(S.oseg==='va'?va:oc).length?S.oseg:va.length?'va':'oc',ed=canRoom(P);
+  const row=(r,v)=>`<div class="regr"><button class="regm" data-room="${esc(r.id)}"><b>${esc(r.no)}</b><span>${v?esc(r.layout?lab(LAYOUT,r.layout):T('ഒഴിവ്','Vacant')):esc(r.tenant?.name||(r.occupants||[]).find(o=>o.name)?.name||'–')}<small>${T('വാടക ','Rent ')}${num(r.rent)?money(r.rent)+per(r):`<i class="red">${T('ചേർത്തിട്ടില്ല','not added')}</i>`}${v?'':` · ${T('അഡ്വാൻസ് ','Advance ')}${num(r.advance)?money(r.advance):`<i class="red">${T('ഇല്ല','none')}</i>`}`}</small></span></button>${ed?`<button class="ghost rege" data-act="qedit" data-id="${esc(r.id)}" aria-label="${T('എഡിറ്റ്: ','Edit: ')}${esc(r.no)}">✏️ ${T('മാറ്റുക','Edit')}</button>`:''}</div>`;
+  return `<div class="regn"><div><span>${T('വാടക (മാസം)','Rent per month')}</span><b>${money(sum(mon(oc)))}</b>${mon(va).some(r=>num(r.rent))?`<small>${T('ഒഴിഞ്ഞവ കൊടുത്താൽ + ','vacant rooms: + ')}${money(sum(mon(va)))}</small>`:''}</div>
+    <button data-stat="adv"><span>${T('ആകെ അഡ്വാൻസ്','Total advance')} ›</span><b>${money(A.total)}</b></button>
+    <button data-stat="adv"><span>${T('ട്രാൻസ്ഫർ ചെയ്തത്','Transferred')} ›</span><b>${sgn(A.sent)}</b></button>
+    <div><span>${T('കൈയിലുള്ളത്','In hand')}</span><b class="${A.hand<0?'red':''}">${sgn(A.hand)}</b></div></div>
+   <div class="segs" role="group"><button data-seg="oc" aria-pressed="${seg==='oc'}">${T('വാടകയ്ക്ക് കൊടുത്തത്','Rented')} (${oc.length})</button><button data-seg="va" aria-pressed="${seg==='va'}">${T('ഒഴിഞ്ഞത്','Vacant')} (${va.length})</button></div>
+   <div data-sg="oc" ${seg==='oc'?'':'hidden'}>${oc.map(r=>row(r,0)).join('')||`<p class="none">${T('ഒന്നുമില്ല','None')}</p>`}</div>
+   <div data-sg="va" ${seg==='va'?'':'hidden'}>${va.map(r=>row(r,1)).join('')||`<p class="none">${T('ഒഴിഞ്ഞ റൂം ഇല്ല','No vacant rooms')}</p>`}</div>
+   ${ed?`<div class="acts"><button data-act="regall" data-id="${esc(P.id)}">✏️ ${T('എല്ലാ റൂമും ഒരുമിച്ച് എഡിറ്റ്','Edit all rooms together')}</button>${canProp(P)?`<button data-act="advnew" data-id="${esc(P.id)}">+ ${T('അഡ്വാൻസ് ട്രാൻസ്ഫർ','Advance transfer')}</button>`:''}</div>`:''}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-seg]');if(!b)return;S.oseg=b.dataset.seg;const x=b.closest('.obox');x.querySelectorAll('[data-seg]').forEach(y=>y.setAttribute('aria-pressed',y===b));x.querySelectorAll('[data-sg]').forEach(y=>y.hidden=y.dataset.sg!==S.oseg)});
+// the rent changed and there are earlier months: from now on, or was it a mistake? (asked once)
+const prevPer=r=>periodsFor(r).filter(m=>m!==curKey(r));
+const rentAsk=t=>ask(t,T('ഈ മാസം മുതൽ പുതിയ വാടക','New rent from now on'),T('തെറ്റ് തിരുത്തിയതാണ് (പഴയ മാസങ്ങൾക്കും)','It was a mistake (earlier months too)'));
+function rentKeep(old,r){const m=prevPer(old).sort().pop();const h=old.rentHist||[];if(m&&!h.some(x=>x.to>=m))r.rentHist=[...h,{to:m,rent:num(old.rent)}]}
+const rentChg=(old,r)=>!!(old&&old.tenant?.name&&r.tenant?.name&&num(old.rent)&&num(old.rent)!==num(r.rent)&&cyc(old)===cyc(r)&&prevPer(old).length);
+const goneMsg=()=>toast(T('വാടകക്കാരൻ പോയെങ്കിൽ റൂം തുറന്ന് "റൂം ഒഴിഞ്ഞു" അമർത്തുക','If the tenant left, open the room and tap "Tenant moved out"'));
+function openQuick(id){const r=S.rooms[id];if(!r)return;const t=r.tenant||{},P=propFor(r);
+  openSheet(`<form id="qf" novalidate><div class="sh"><div><h2>${T('റൂം','Room')} ${esc(r.no)}</h2><small>${isVac(r)?T('ഒഴിവ് – വാടകയ്ക്ക് കൊടുക്കാൻ പേര് ചേർക്കുക','Vacant – add a name to rent it out'):T('മാറ്റേണ്ടത് മാറ്റി സേവ് അമർത്തുക','Change what you need and tap Save')}</small></div>${X()}</div>
+   <fieldset><div class="g2 q2">${fld('q-name',T('വാടകക്കാരന്റെ പേര്','Tenant name'),t.name)}${fld('q-phone',T('ഫോൺ','Phone'),t.phone,'tel','inputmode="tel"')}
+    ${fld('q-rent',T('വാടക ₹','Rent ₹')+per(r),r.rent||'','number','inputmode="decimal" min="0" step="any"')}${fld('q-adv',T('അഡ്വാൻസ് ₹','Advance ₹'),r.advance||'','number','inputmode="decimal" min="0" step="any"')}
+    ${fld('q-in',T('റൂം എടുത്ത തീയതി','Taken from'),t.moveIn,'date')}${cyc(r)==='month'?fld('q-due',T('എല്ലാ മാസവും വാടക തീയതി','Rent due day each month'),num(r.dueDay)||5,'number','inputmode="numeric" min="1" max="31"'):''}
+    ${fld('q-no',T('റൂം നമ്പർ','Room number'),r.no)}${fld('q-floor',T('നില (G, 1, 2…)','Floor (G, 1, 2…)'),r.floor)}</div></fieldset>
+   <div class="acts"><button type="button" class="ghost" data-act="edit" data-id="${esc(id)}">${T('എല്ലാ വിവരങ്ങളും (എഗ്രിമെന്റ്, ഐഡി, കറന്റ്…)','All details (agreement, ID, electricity…)')} ›</button>${t.name?`<button type="button" class="danger" data-act="vacate" data-id="${esc(id)}">${T('റൂം ഒഴിഞ്ഞു','Tenant moved out')}</button>`:''}</div>
+   <div class="bar"><button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri">${T('സേവ്','Save')}</button></div></form>`,{kind:'quick',id})}
+const dupNo=(r,no)=>roomsOf(r.propId||'main').some(x=>x.id!==r.id&&String(x.no).trim().toLowerCase()===no.toLowerCase());
+async function saveQuick(){const id=S.ui.id,old=S.rooms[id];if(!old)return closeSheet();const g=k=>($('#'+k)?.value??'').trim(),r=structuredClone(old),name=g('q-name'),no=g('q-no');
+  if(!no){toast(T('റൂം നമ്പർ വേണം','Room number is needed'));$('#q-no').focus();return}
+  if(old.tenant?.name&&!name){goneMsg();$('#q-name').focus();return}
+  if(!name&&(num(g('q-adv'))||g('q-phone'))){toast(T('വാടകക്കാരന്റെ പേര് ചേർക്കുക','Add the tenant’s name'));$('#q-name').focus();return}
+  if(no!==String(old.no)&&dupNo(old,no)&&!(await ask(T('റൂം '+no+' നേരത്തെ ഉണ്ട്. എന്നിട്ടും സേവ് ചെയ്യണോ?','Room '+no+' already exists. Save anyway?'),T('സേവ്','Save'))))return;
+  Object.assign(r,{no,floor:g('q-floor'),rent:num(g('q-rent')),advance:num(g('q-adv')),updated:Date.now()});if($('#q-due'))r.dueDay=Math.min(31,Math.max(1,num(g('q-due'))||5));
+  r.tenant={...(r.tenant||{}),name,phone:g('q-phone'),moveIn:g('q-in')||(name?iso(new Date()):'')};
+  if(rentChg(old,r)&&await rentAsk(T(`വാടക ${money(old.rent)} → ${money(r.rent)}. ഏത് മാസം മുതൽ?`,`Rent ${money(old.rent)} → ${money(r.rent)}. From when?`)))rentKeep(old,r);
+  await Store.saveRoom(r);closeSheet();toast(T('സേവ് ചെയ്തു','Saved'))}
+function openRegAll(pid){const P=allProps()[pid],rs=roomsOf(pid).sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));if(!P)return;
+  openSheet(`<form id="raf" novalidate><div class="sh"><div><h2>${T('എല്ലാ റൂമും എഡിറ്റ്','Edit all rooms')}</h2><small>${T('പേര്, വാടക, അഡ്വാൻസ് മാറ്റി അവസാനം ഒരിക്കൽ സേവ് അമർത്തുക. പേര് ഒഴിവെങ്കിൽ റൂം ഒഴിവാണ്.','Change names, rent and advance, then Save once at the end. No name = vacant.')}</small></div>${X()}</div>
+   <div class="rah"><span>${T('റൂം','Room')}</span><span>${T('വാടകക്കാരൻ','Tenant')}</span><span>${T('വാടക ₹','Rent ₹')}</span><span>${T('അഡ്വാൻസ് ₹','Advance ₹')}</span></div>
+   ${rs.map(r=>`<div class="rar" data-rar="${esc(r.id)}"><b>${esc(r.no)}</b><input data-k="name" value="${esc(r.tenant?.name||'')}" placeholder="${T('ഒഴിവ്','Vacant')}" aria-label="${T('വാടകക്കാരൻ ','Tenant ')}${esc(r.no)}"><input data-k="rent" type="number" inputmode="decimal" step="any" min="0" value="${r.rent||''}" placeholder="0" aria-label="${T('വാടക ','Rent ')}${esc(r.no)}"><input data-k="adv" type="number" inputmode="decimal" step="any" min="0" value="${r.advance||''}" placeholder="0" aria-label="${T('അഡ്വാൻസ് ','Advance ')}${esc(r.no)}"></div>`).join('')}
+   <div class="bar"><button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri">${T('എല്ലാം സേവ്','Save all')}</button></div></form>`,{kind:'regall',id:pid})}
+async function saveRegAll(){const L=[];for(const w of document.querySelectorAll('[data-rar]')){const old=S.rooms[w.dataset.rar];if(!old)continue;const g=k=>w.querySelector(`[data-k=${k}]`).value.trim(),name=g('name'),rent=num(g('rent')),adv=num(g('adv'));
+    if(name===(old.tenant?.name||'')&&rent===num(old.rent)&&adv===num(old.advance))continue;
+    if(old.tenant?.name&&!name){goneMsg();w.querySelector('input').focus();return}
+    if(!name&&adv){toast(T('റൂം '+old.no+': പേര് ചേർക്കുക','Room '+old.no+': add the name'));w.querySelector('input').focus();return}
+    const r=structuredClone(old);Object.assign(r,{rent,advance:adv,updated:Date.now()});r.tenant={...(r.tenant||{}),name,moveIn:r.tenant?.moveIn||(name?iso(new Date()):'')};L.push([old,r])}
+  if(!L.length){closeSheet();return}
+  const ch=L.filter(([o,r])=>rentChg(o,r));if(ch.length&&await rentAsk(T(ch.length+' റൂമിന്റെ വാടക മാറി ('+ch.map(([o])=>o.no).join(', ')+'). ഏത് മാസം മുതൽ?','Rent changed for '+ch.length+' room'+(ch.length>1?'s':'')+' ('+ch.map(([o])=>o.no).join(', ')+'). From when?')))ch.forEach(([o,r])=>rentKeep(o,r));
+  for(const [,r] of L)await Store.saveRoom(r);closeSheet();toast(T(L.length+' റൂം സേവ് ചെയ്തു',L.length+' room'+(L.length>1?'s':'')+' saved'))}
+function advBox(P){const L=(P.advT||[]).slice().sort((a,b)=>a.date<b.date?1:-1),A=advSum(P,roomsOf(P.id)),ed=canProp(P);
+  return `<div class="regn"><div><span>${T('ആകെ അഡ്വാൻസ്','Total advance')}</span><b>${money(A.total)}</b></div><div><span>${T('ട്രാൻസ്ഫർ ചെയ്തത്','Transferred')}</span><b>${sgn(A.sent)}</b></div><div><span>${T('കൈയിലുള്ളത്','In hand')}</span><b class="${A.hand<0?'red':''}">${sgn(A.hand)}</b></div></div>
+   <div class="box"><h3>${T('ട്രാൻസ്ഫറുകൾ','Transfers')}</h3>${L.map(x=>`<div class="regr"><div class="regm"><span>${esc(lab(ADIR,x.dir||'out'))}${x.to?' · '+esc(x.to):''}<small>${esc(fdate(x.date))}${x.rid&&S.rooms[x.rid]?' · '+T('റൂം ','Room ')+esc(S.rooms[x.rid].no):''}${x.mode?' · '+esc(lab(MODES,x.mode)||x.mode):''}${x.note?' · '+esc(x.note):''}</small></span></div><b>${x.dir==='in'?'− ':''}${money(x.amt)}</b>${ed?`<button class="ghost rege" data-act="advedit" data-id="${esc(P.id)}" data-t="${esc(x.id)}" aria-label="${T('എഡിറ്റ്','Edit')}">✏️</button>`:''}</div>`).join('')||`<p class="hint" style="margin:0">${T('അഡ്വാൻസിൽ നിന്ന് ഉടമയ്ക്കോ ബാങ്കിലേക്കോ കൊടുത്ത തുക ഇവിടെ ചേർക്കുക.','Add here what was given from the advance to the owner or the bank.')}</p>`}
+   ${ed?`<div class="acts"><button class="pri" data-act="advnew" data-id="${esc(P.id)}">+ ${T('ട്രാൻസ്ഫർ ചേർക്കുക','Add a transfer')}</button></div>`:''}</div>`}
+function openAdvT(pid,tid){const P=allProps()[pid];if(!P)return;const x=(P.advT||[]).find(y=>y.id===tid)||{date:iso(new Date()),dir:'out',to:P.ownerName||''},rs=roomsOf(pid).filter(r=>num(r.advance)||r.id===x.rid).sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
+  openSheet(`<form id="atf" novalidate><div class="sh"><div><h2>${T('അഡ്വാൻസ് ട്രാൻസ്ഫർ','Advance transfer')}</h2><small>${esc(P.name||'')} · ${T('കൈയിലുള്ളത് ','in hand ')}${sgn(advSum(P,roomsOf(pid)).hand)}</small></div>${X()}</div>
+   <fieldset><div class="g2 q2">${fld('at-a',T('തുക ₹ *','Amount ₹ *'),x.amt||'','number','inputmode="decimal" min="0" step="any"')}${fld('at-d',T('തീയതി','Date'),x.date,'date')}${sel('at-k',T('തരം','Type'),ADIR,x.dir||'out')}${fld('at-to',T('ആർക്ക് / ഏത് അക്കൗണ്ട്','To whom / which account'),x.to||'')}
+    ${sel('at-m',T('എങ്ങനെ','Paid by'),MODES,(MODES.find(m=>m[0]===x.mode)||MODES[0])[0])}<label>${T('ഏത് റൂമിന്റെ (വേണമെങ്കിൽ)','For which room (optional)')}<select id="at-r"><option value="">—</option>${rs.map(r=>`<option value="${esc(r.id)}" ${r.id===x.rid?'selected':''}>${esc(r.no)}${r.tenant?.name?' · '+esc(r.tenant.name):''} · ${money(r.advance)}</option>`).join('')}</select></label>${fld('at-n',T('കുറിപ്പ്','Note'),x.note||'')}</div></fieldset>
+   <div class="bar">${tid?`<button type="button" class="danger" data-act="advdel" data-id="${esc(pid)}" data-t="${esc(tid)}">${T('ഡിലീറ്റ്','Delete')}</button>`:''}<button type="button" class="ghost" data-stat="adv">${T('തിരികെ','Back')}</button><button class="pri">${T('സേവ്','Save')}</button></div></form>`,{kind:'advt',id:pid,t:tid||''})}
+async function saveAdvT(){const {id,t}=S.ui,P=allProps()[id],g=k=>$('#'+k).value.trim();if(!P)return;if(!num(g('at-a'))){toast(T('തുക വേണം','Amount is needed'));$('#at-a').focus();return}
+  const x={id:t||'t'+uid(),date:g('at-d')||iso(new Date()),amt:num(g('at-a')),dir:g('at-k'),to:g('at-to'),mode:g('at-m'),rid:g('at-r'),note:g('at-n')};
+  await Store.saveProp({...P,advT:[...(P.advT||[]).filter(y=>y.id!==x.id),x]});toast(T('സേവ് ചെയ്തു','Saved'));openStat('adv')}
 // ID check (owner, 19 Dec 2026): tell when a person staying has no ID number or no ID card photo
 const idMissing=o=>!o.idNo&&!(o.photos||[]).length?T('നമ്പറും ഫോട്ടോയും ഇല്ല','number and photo missing'):!o.idNo?T('നമ്പർ ഇല്ല','number missing'):!(o.photos||[]).length?T('ഫോട്ടോ ഇല്ല','photo missing'):'';
 /* dashboard numbers open their details (owner, 19 Dec 2026): where each amount comes from */
@@ -1172,6 +1247,8 @@ function openStat(k){const now=new Date(),mo=ym(now),P=S.cur?curP():null,td=iso(
   if(k==='pend'){const L=rs.map(y=>({...y,s:status(y.r,now)})).filter(y=>y.s.bal>0).sort((a,b)=>b.s.bal-a.s.bal);
     return openSheet(head(T('വാടക കിട്ടാനുള്ളത്','Rent pending'),T('ഓരോ റൂമിന്റെയും ഓരോ മാസത്തെ (ആഴ്ച / ദിവസം) വാടക + വെള്ളം − അടച്ചത്, "കണക്ക് തുടങ്ങിയ" തീയതി മുതൽ.','For each room: rent + water − paid, each month (week / day), from its "count from" date.'),money(L.reduce((a,y)=>a+y.s.bal,0)))+(L.map(({r,p,s:st})=>row(rm(r),`${T('റൂം','Room')} ${esc(r.no)}`,pn(p)+esc(r.tenant?.name||'')+`<br><small>${st.list.map(x=>esc(plabel(x.m)+': '+money(x.bal))).join(' · ')}</small>`,`<b class="red">${money(st.bal)}</b>`)).join('')||`<p class="none">${T('കുടിശ്ശിക ഇല്ല ✓','Nothing pending ✓')}</p>`),{kind:'stat'})}
   const L=rs.filter(y=>num(y.r.advance)&&status(y.r,now).k!=='vacant').sort((a,b)=>num(b.r.advance)-num(a.r.advance));
+  const aRow=({r,p})=>{const tr=(p.advT||[]).filter(x=>x.rid===r.id).reduce((a,x)=>a+(x.dir==='in'?-1:1)*num(x.amt),0);return `<div class="regr"><button class="regm" ${rm(r)}><b>${esc(r.no)}</b><span>${esc(r.tenant?.name||'–')}<small>${T('എടുത്തത് ','from ')}${esc(fdate(r.tenant?.moveIn))}${tr?' · '+T('ട്രാൻസ്ഫർ ','transferred ')+sgn(tr):''}</small></span></button><b>${money(r.advance)}</b>${canRoom(p)?`<button class="ghost rege" data-act="qedit" data-id="${esc(r.id)}" aria-label="${T('എഡിറ്റ്: ','Edit: ')}${esc(r.no)}">✏️</button>`:''}</div>`};
+  if(P)return openSheet(head(T('അഡ്വാൻസ്','Advance'),T('വാടകയ്ക്ക് കൊടുത്ത റൂമുകളിൽ വാങ്ങിയ അഡ്വാൻസ്, അതിൽ നിന്ന് ട്രാൻസ്ഫർ ചെയ്തത്, ബാക്കി കൈയിലുള്ളത്.','Advance taken for the rented rooms, what was transferred from it, and what is still in hand.'),null)+advBox(P)+`<div class="box"><h3>${T('ഓരോ റൂമിന്റെയും അഡ്വാൻസ്','Advance of each room')}</h3>${L.map(aRow).join('')||`<p class="none">${T('ഒന്നുമില്ല','None')}</p>`}</div>`,{kind:'stat'});
   return openSheet(head(T('ആകെ അഡ്വാൻസ്','Total advance'),T('ഇപ്പോൾ താമസമുള്ള റൂമുകളിൽ വാങ്ങിയ അഡ്വാൻസ് (തിരിച്ചു കൊടുക്കേണ്ടത്).','Advance taken for the rooms now occupied (to be returned when they leave).'),money(L.reduce((a,y)=>a+num(y.r.advance),0)))+(L.map(({r,p})=>row(rm(r),`${T('റൂം','Room')} ${esc(r.no)}`,pn(p)+esc(r.tenant?.name||'')+`<br><small>${T('എടുത്തത് ','from ')}${esc(fdate(r.tenant?.moveIn))}</small>`,money(r.advance))).join('')||`<p class="none">${T('ഒന്നുമില്ല','None')}</p>`),{kind:'stat'})}
 let OF=null;
 function drawOph(){const w=$('#oph');if(!w||!OF)return;w.innerHTML=OF.o.photos.map(pk=>`<span class="pt"><span class="ph" data-ph="${esc(pk)}"></span><button type="button" class="x" data-act="rmoph" data-k="${esc(pk)}" aria-label="${T('ഫോട്ടോ നീക്കുക','Remove photo')}">✕</button></span>`).join('');loadThumbs(w,OF.pending)}
@@ -1214,7 +1291,7 @@ function openForm(id,vals,keep,pre){
   const r=id?structuredClone(S.rooms[id]):{...(pre||{}),propId:S.cur||'main',dueDay:5,usage:curP()?.ptype==='com'?'com':'res',elec:'own',waterBill:'incl'},t=r.tenant||{};
   F=keep||{id,room:r,occs:structuredClone(r.occupants||[]),agp:[...(r.agr?.photos||[])],agTill0:r.agr?agEnd(r.agr)||'':'',agRs0:r.agr?.rs||'',agRsAt0:r.agr?.rsAt||0,agRem0:r.agr?.remAt||0,pending:{},removed:[]};
   if(vals&&!keep){const n=Math.max(-1,...Object.keys(vals).map(k=>+(k.match(/^o(\d+)-/)||[])[1]).filter(x=>!isNaN(x)))+1;while(F.occs.length<n)F.occs.push({photos:[]})}
-  openSheet(`<form id="rf"><div class="sh"><div><h2>${id?T('റൂം ','Edit room ')+esc(r.no)+T(' എഡിറ്റ്',''):T('പുതിയ റൂം','New room')}</h2></div>${X()}</div>
+  openSheet(`<form id="rf" novalidate><div class="sh"><div><h2>${id?T('റൂം ','Edit room ')+esc(r.no)+T(' എഡിറ്റ്',''):T('പുതിയ റൂം','New room')}</h2></div>${X()}</div>
   <fieldset><legend>${T('റൂം','Room')}</legend><div class="g2">
    ${fld('f-no',T('റൂം നമ്പർ *','Room number *'),r.no,'text','required')}${fld('f-floor',T('നില (G, 1, 2…)','Floor (G, 1, 2…)'),r.floor)}
    ${sel('f-usage',T('ഉപയോഗം','Use'),USAGE,r.usage)}${sel('f-layout',T('റൂം തരം','Room type'),layoutsFor(propFor(r).ptype,r.layout,propFor(r).sub),r.layout||(propFor(r).ptype==='space'?{park:'park',godown:'godown',shop:'shop'}[propFor(r).sub||'park']:r.layout))}
@@ -1300,6 +1377,7 @@ async function saveForm(){readOccs();if(F.occs.some(o=>o.name)&&!$('#f-name').va
     agr:{has:g('f-agr'),name:g('f-agname'),from:g('f-agfrom'),months:num(g('f-agm')),till:g('f-agtill'),doc:g('f-agdoc'),photos:F.agp||[],...(F.agTill0&&g('f-agtill')===F.agTill0?{rs:F.agRs0||'',rsAt:F.agRsAt0||0,remAt:F.agRem0||0}:{})},
     occupants:F.occs.filter(o=>o.name||o.idNo||(o.photos||[]).length),payments:F.room.payments||{},created:F.room.created||Date.now(),updated:Date.now()};
   if(!r.tenant.moveIn&&r.tenant.name)r.tenant.moveIn=iso(new Date());
+  if(F.id&&rentChg(F.room,r)&&await rentAsk(T(`വാടക ${money(F.room.rent)} → ${money(r.rent)}. ഏത് മാസം മുതൽ?`,`Rent ${money(F.room.rent)} → ${money(r.rent)}. From when?`)))rentKeep(F.room,r);
   try{
     const used=new Set([...r.occupants.flatMap(o=>o.photos||[]),...(r.agr.photos||[])]);
     for(const [k,img] of Object.entries(F.pending))if(used.has(k))await Store.putPhoto(k,img);
@@ -2654,6 +2732,11 @@ document.addEventListener('click',async e=>{
     if(p.photo)await Store.delPhoto(p.photo);if(id==='main'){S.settings={lang:S.settings.lang};await Store.saveSettings()}if(S.props[id])await Store.delProp(id);closeSheet();goProp(null);toast(T('ഡിലീറ്റ് ചെയ്തു','Deleted'))}
   else if(act==='sample')addSamples();
   else if(act==='edit')openForm(id);
+  else if(act==='qedit')openQuick(id);
+  else if(act==='regall')openRegAll(id);
+  else if(act==='advnew')openAdvT(id);
+  else if(act==='advedit')openAdvT(id,a.dataset.t);
+  else if(act==='advdel'){const P=allProps()[id];if(P&&await ask(T('ഈ ട്രാൻസ്ഫർ ഡിലീറ്റ് ചെയ്യണോ?','Delete this transfer?'),T('ഡിലീറ്റ്','Delete'))){await Store.saveProp({...P,advT:(P.advT||[]).filter(x=>x.id!==a.dataset.t)});toast(T('ഡിലീറ്റ് ചെയ്തു','Deleted'));openStat('adv')}}
   else if(act==='pay')openPay(id,a.dataset.m);
   else if(act==='back')openRoom(S.ui.id);
   else if(act==='lang')setLang(a.dataset.l);
@@ -2680,7 +2763,7 @@ document.addEventListener('click',async e=>{
       'Has '+r.tenant.name+' moved out of room '+r.no+'? Occupant details and ID photos will be removed. The name and phone stay in “Past tenants”.'),T('ഒഴിഞ്ഞു','Moved out'))))return;
     const ph=[...(r.occupants||[]).flatMap(o=>o.photos||[]),...(r.agr?.photos||[])];
     r.past=[...(r.past||[]),{name:r.tenant.name,phone:r.tenant.phone||'',from:r.tenant.moveIn||'',to:iso(new Date()),advance:num(r.advance),agr:r.agr?.has==='yes'?(r.agr.from||'')+' / '+(num(r.agr.months)||'')+'m':''}];
-    r.tenant={};r.occupants=[];r.agr={};r.payments={};r.advance=0;r.trackFrom='';r.lastReminder='';await Store.saveRoom(r);for(const k of ph)await Store.delPhoto(k);openRoom(id);toast(T('റൂം ഒഴിവായി','Room is now vacant'))}
+    r.tenant={};r.occupants=[];r.agr={};r.payments={};r.advance=0;r.trackFrom='';r.rentHist=[];r.lastReminder='';await Store.saveRoom(r);for(const k of ph)await Store.delPhoto(k);openRoom(id);toast(T('റൂം ഒഴിവായി','Room is now vacant'))}
   else if(act==='delete'){const r=S.rooms[id];if(!(await ask(T('റൂം '+r.no+' പൂർണ്ണമായി ഡിലീറ്റ് ചെയ്യണോ? ഇത് തിരിച്ചെടുക്കാൻ പറ്റില്ല.','Delete room '+r.no+' completely? This cannot be undone.'),T('ഡിലീറ്റ്','Delete'))))return;
     const ph=[...(r.occupants||[]).flatMap(o=>o.photos||[]),...(r.agr?.photos||[])];await Store.delRoom(id);for(const k of ph)await Store.delPhoto(k);closeSheet();toast(T('ഡിലീറ്റ് ചെയ്തു','Deleted'))}
   else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({property:allProps()[S.cur]||null,rooms:roomsOf(S.cur)},null,1));toast(T('കോപ്പി ചെയ്തു','Copied'))}catch(err){toast(T('കോപ്പി ആയില്ല','Could not copy'))}}
@@ -2737,7 +2820,10 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
           try{await passwordLogin('in',ph,pw,name);closeSheet();goProp(null)}catch(e2){toast(authMsg(e2))}}
       }else toast(authMsg(err))}
     return}
-  if(f.id==='rf')saveForm();
+  if(f.id==='qf')saveQuick();
+  else if(f.id==='raf')saveRegAll();
+  else if(f.id==='atf')saveAdvT();
+  else if(f.id==='rf')saveForm();
   else if(f.id==='pf'){const r=structuredClone(S.rooms[S.ui.id]);r.payments=r.payments||{};r.payments[S.ui.m]={amt:num($('#p-amt').value),date:$('#p-date').value||iso(new Date()),mode:$('#p-mode').value,note:$('#p-note').value.trim()};
     try{await Store.saveRoom(r);toast(T('സേവ് ചെയ്തു','Saved'));openRoom(r.id)}catch(err){toast(T('സേവ് ആയില്ല','Not saved'))}}
   else if(f.id==='sf')saveProp();
@@ -2767,6 +2853,8 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 /* ---------- keep open sheet & typed values across reloads ---------- */
 function restore(){if(!pendingRestore||!S.ready)return;const {ui,vals}=pendingRestore;pendingRestore=null;
   if(ui.kind==='form'){if(!ui.id||S.rooms[ui.id])openForm(ui.id,vals)}
+  else if(ui.kind==='quick'&&S.rooms[ui.id]){openQuick(ui.id);fill(vals)}
+  else if(ui.kind==='advt'){openAdvT(ui.id,ui.t);fill(vals)}
   else if(ui.kind==='pay'&&S.rooms[ui.id]){openPay(ui.id,ui.m);fill(vals)}
   else if(ui.kind==='room'&&S.rooms[ui.id])openRoom(ui.id);
   else if(ui.kind==='rem')openReminders();
@@ -2804,7 +2892,7 @@ function drawNav(){let n=document.getElementById('navb');if(!S.login||CALONLY){i
     n.querySelector('#nv-home').onclick=()=>{S.hub=true;S.cur=null;S.find=null;try{closeSheet()}catch(e){}render();try{scrollTo(0,0)}catch(e){}};}
   n.style.display='flex';n.querySelector('#nv-home').style.fontWeight=S.hub?'700':'400';n.querySelector('#nv-find').style.fontWeight=!S.hub&&HM()==='find'?'700':'400'}
 function render(){draw();restore();navStep();drawNav();if(window.pmInst)pmInst()}
-function start(d){if(d?.ui)pendingRestore=d;render();Store.init()}
+function start(d){if(d?.ui)pendingRestore=d;try{render()}catch(e){console.log(e)}Store.init()}
 start({});
 }
 
