@@ -567,7 +567,7 @@ const WSRC=[['','—','—'],['kwa','വാട്ടർ അതോറിറ്റ
 const W24=[['','—','—'],['yes','എപ്പോഴും കിട്ടും','Always available'],['limited','ചില സമയങ്ങളിൽ മാത്രം','Only at certain times'],['short','ക്ഷാമമുണ്ട്','Often short']];
 const CONTACT=[['incharge','മാനേജർ / ഇൻചാർജ്','Manager / in-charge'],['owner','ഓണർ','Owner']];
 /* who to contact for what (owner, 20 Dec 2026): goes into WhatsApp messages and the tenant / guest page */
-const HELPS=[['rent','വാടക, പണം','Rent and payments'],['repair','റിപ്പയർ, പ്ലംബിംഗ്, ഇലക്ട്രിക്കൽ','Repairs, plumbing, electrical'],['book','ബുക്കിംഗ്, റിസപ്ഷൻ','Bookings and reception'],['clean','ക്ലീനിംഗ്, ഹൗസ്‌കീപ്പിംഗ്','Cleaning and housekeeping'],['sec','സെക്യൂരിറ്റി, അടിയന്തരം','Security and emergency'],['other','മറ്റുള്ളവ','Other']];
+const HELPS=[['rent','വാടക, പണം','Rent and payments'],['plumb','വെള്ളം, പ്ലംബിംഗ്','Water, plumbing'],['elec','കറന്റ്, ഇലക്ട്രിക്കൽ','Electricity'],['ac','AC, ഫ്രിഡ്ജ്, വാഷിംഗ് മെഷീൻ','AC, fridge, washing machine'],['lift','ലിഫ്റ്റ്','Lift'],['net','ഇന്റർനെറ്റ്, ടിവി','Internet, TV'],['repair','റിപ്പയർ (പൊതുവായി)','Repairs (general)'],['food','ഭക്ഷണം, റൂം സർവീസ്','Food, room service'],['book','ബുക്കിംഗ്, റിസപ്ഷൻ','Bookings and reception'],['clean','ക്ലീനിംഗ്, ഹൗസ്‌കീപ്പിംഗ്','Cleaning and housekeeping'],['sec','സെക്യൂരിറ്റി, അടിയന്തരം','Security and emergency'],['other','മറ്റുള്ളവ','Other']];
 const helpList=P=>(P.helps||[]).filter(h=>h&&(h.n||h.p)).map(h=>({...h,lab:h.f==='other'&&h.l?h.l:lab(HELPS,h.f)}));
 const helpLines=P=>helpList(P).map(h=>`${T('','For ')}${h.lab}${T(' – ബന്ധപ്പെടുക: ',': ')}${h.n||''}${h.p?' '+h.p:''}`).join('\n');
 const lab=(list,v)=>{const x=list.find(p=>p[0]===v||p[1]===v||p[2]===v);return x?T(x[1],x[2]):(v||'')};
@@ -584,6 +584,7 @@ const num=v=>Math.max(0,Number(v)||0);
 let S={rooms:{},props:{},bookings:{},sec:'all',settings:{},filter:'all',q:'',ready:false,ui:null,cur:null,me:'',hub:true};   // hub: the home page shows first every time (owner, 19 Dec 2026)
 const hashProp=()=>{const m=/^#prop-([A-Za-z0-9-]+)$/.exec(location.hash||'');return m?m[1]:null};
 S.cur=hashProp();
+S.qr=(()=>{const m=/^#room=(q[A-Za-z0-9_-]{4,60})(?:\/([A-Za-z0-9_-]{1,60})(?:\/(.*))?)?$/.exec(location.hash||'');if(!m)return null;let no=m[3]||'';try{no=decodeURIComponent(no)}catch(e){}return {tok:m[1],rid:m[2]||'',no,addr:location.hash.slice(6)}})();   // opened from a room QR
 /* simple login for now: name + phone, kept on this device. Password / OTP comes later */
 try{S.login=JSON.parse(localStorage.getItem('proman_login')||'null')}catch(e){S.login=null}
 const phone10=p=>String(p||'').replace(/\D/g,'').slice(-10);
@@ -954,7 +955,8 @@ function draw(){
   if((!S.login&&Store.mode==='loading')||(S.login&&S.cur&&!P)){m.innerHTML=`<div class="none">${T('ലോഡ് ചെയ്യുന്നു…','Loading…')}</div>`;return}
   if(!S.login){$('#top').style.backgroundImage='';
     const lm=S.lmode||'in',cloud=Store.mode==='db',tab=(k,l)=>`<button type="button" class="chip" data-lmode="${k}" aria-pressed="${lm===k}">${l}</button>`;
-    m.innerHTML=`<form id="lf" class="lbox" data-mode="${cloud?lm:'local'}"><h2>${lm==='new'&&cloud?T('പുതിയ അക്കൗണ്ട്','New account'):T('ലോഗിൻ','Log in')}</h2>
+    const lq=S.qr||(()=>{const l=lsGet('proman_rlast')||'';return l?{addr:l,no:(()=>{try{return decodeURIComponent(l.split('/').slice(2).join('/'))}catch(e){return ''}})()}:null})();
+    m.innerHTML=(lq?`<div class="lbox" style="margin-bottom:12px"><b>${lq.no?T('റൂം ','Room ')+esc(lq.no):T('നിങ്ങളുടെ ബിൽഡിംഗ്','Your building')}</b><p class="hint">${T('വാടകക്കാരനോ അതിഥിയോ ആണെങ്കിൽ നിങ്ങളുടെ മൊബൈൽ നമ്പറും പാസ്‌വേഡും വെച്ച് ലോഗിൻ ചെയ്യുക. ആദ്യമായാണെങ്കിൽ “പുതിയ അക്കൗണ്ട്”.','Tenant or guest: log in with your mobile number and password. First time: “New account”.')}</p><a class="wa" style="display:inline-block" href="${esc(qrBack(lq))}">📞 ${T('ആരെ വിളിക്കണം / പ്രശ്നം അറിയിക്കുക','Who to call / report a problem')}</a></div>`:'')+`<form id="lf" class="lbox" data-mode="${cloud?lm:'local'}"><h2>${lm==='new'&&cloud?T('പുതിയ അക്കൗണ്ട്','New account'):T('ലോഗിൻ','Log in')}</h2>
       ${cloud?`<div class="chips" style="margin:10px 0 4px">${tab('in',T('ലോഗിൻ','Log in'))}${tab('new',T('പുതിയ അക്കൗണ്ട്','New account'))}</div>`:`<p class="hint">${T('ഇന്റർനെറ്റ് ഇല്ല – ഈ ഫോണിൽ മാത്രം.','No internet – this phone only.')}</p>`}
       ${lm==='new'||!cloud?fld('l-name',T('പേര്','Name'),'','text','required autocomplete="name"'):''}
       ${fld('l-phone',T('മൊബൈൽ നമ്പർ','Mobile number'),'','tel','required inputmode="tel" autocomplete="username"')}
@@ -1035,7 +1037,7 @@ function draw(){
   if(!list.length){m.innerHTML=`<div class="none">${T('ഒന്നും കണ്ടില്ല','Nothing found')}</div>`;return}
   const groups={};list.forEach(r=>{const k=String(r.floor||'').trim();(groups[k]=groups[k]||[]).push(r)});
   const fl=Object.keys(groups).sort((a,b)=>floorKey(b)-floorKey(a));
-  m.innerHTML=inboxBtn(P)+agBanner(P.id)+dueBanner(P.id)+occBox(P)+typesBox(P)+amenBox(P)+'<div class="roof"></div><div class="bld">'+fl.map(f=>`<section class="floor"><h3>${esc(floorName(f))} <span class="mut">· ${groups[f].length} ${T('റൂം','rooms')}</span><button class="ghost fadd" data-act="addfl" data-fl="${esc(f)}">${T('+ ഈ നിലയിൽ റൂം','+ Room on this floor')}</button></h3><div class="tiles">${
+  m.innerHTML=`<div class="acts" style="max-width:1000px;margin:0 auto 12px">${qrTools(P)}</div>`+inboxBtn(P)+agBanner(P.id)+dueBanner(P.id)+occBox(P)+typesBox(P)+amenBox(P)+'<div class="roof"></div><div class="bld">'+fl.map(f=>`<section class="floor"><h3>${esc(floorName(f))} <span class="mut">· ${groups[f].length} ${T('റൂം','rooms')}</span><button class="ghost fadd" data-act="addfl" data-fl="${esc(f)}">${T('+ ഈ നിലയിൽ റൂം','+ Room on this floor')}</button></h3><div class="tiles">${
     groups[f].sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(r=>{const s=status(r,now);
       return `<button class="tile s-${s.k}" data-room="${esc(r.id)}"><span class="no">${esc(r.no)}</span><span class="nm">${esc(r.tenant?.name||(r.occupants||[]).find(o=>o.name)?.name||'—')}</span><small>${esc([r.layout&&lab(LAYOUT,r.layout),r.tenant?.name&&money(mdue(r))+per(r)].filter(Boolean).join(' · '))}</small><span class="st">${esc(s.t)}</span>${agWarn(r)&&r.tenant?.name?`<span class="agf">${esc(agInfo(r).t)}</span>`:''}</button>`}).join('')
   }</div></section>`).join('')+'</div>'+`<div class="acts" style="max-width:1000px;margin:12px auto 0"><button data-act="floor">${T('+ ഒരു നില മുഴുവൻ ചേർക്കുക','+ Add a whole floor')}</button></div>`+`<div class="rwrap">${visitBox(P)}${billBox(P)}${recBox(P)}</div>`;
@@ -1063,7 +1065,7 @@ function openRoom(id){
   const occs=r.occupants||[],I=esc(id);
   const ag=agInfo(r);
   const facts=[r.usage&&lab(USAGE,r.usage),r.layout&&lab(LAYOUT,r.layout),r.cooking&&T('പാചകം: ','Cooking: ')+lab(COOK,r.cooking),r.bath&&T('ബാത്ത്റൂം: ','Bathroom: ')+lab(BATH,r.bath)].filter(Boolean);
-  openSheet(`<div class="sh"><div><h2>${T('റൂം','Room')} ${esc(r.no)}</h2><small>${esc(floorName(r.floor))}</small></div><div class="acts" style="margin:0"><button class="pri" data-act="qedit" data-id="${I}">✏️ ${T('എഡിറ്റ്','Edit')}</button>${X()}</div></div>
+  openSheet(`<div class="sh"><div><h2>${T('റൂം','Room')} ${esc(r.no)}</h2><small>${esc([st?.name,floorName(r.floor)].filter(Boolean).join(' · '))}</small></div><div class="acts" style="margin:0"><button class="pri" data-act="qedit" data-id="${I}">✏️ ${T('എഡിറ്റ്','Edit')}</button>${X()}</div></div>
   ${facts.length?`<div class="facts">${facts.map(f=>`<span>${esc(f)}</span>`).join('')}</div>`:''}
   ${t.name?`<div class="box paybox s-${s.k}"><div class="mut">${T('അടയ്ക്കാനുള്ളത്','Amount due')}</div><div class="big">${s.bal?money(s.bal):'✓ '+money(pay?.amt)+T(' അടച്ചു',' paid')}</div>
     <div class="st" style="font-weight:700">${s.k==='paid'?esc(fdate(pay?.date)+' · '+lab(MODES,pay?.mode)):esc(s.t)}</div>
@@ -1074,6 +1076,11 @@ function openRoom(id){
     ${r.lastReminder?`<p class="hint" style="margin:8px 0 0">${T('അവസാന റിമൈൻഡർ: ','Last reminder: ')}${esc(ago(r.lastReminder))}</p>`:''}</div>`:
     occs.length?`<div class="box"><b>${T('ആര് റൂം എടുത്തു (വാടക നൽകുന്നയാൾ) എന്ന് ചേർത്തിട്ടില്ല.','Who took the room (pays the rent) is not added.')}</b><div class="acts"><button class="pri" data-act="edit" data-id="${I}">${T('ചേർക്കുക','Add')}</button></div></div>`
     :`<div class="box"><b>${T('ഈ റൂം ഒഴിവാണ്.','This room is vacant.')}</b><div class="acts"><button class="pri" data-act="qedit" data-id="${I}">${T('റൂം എടുത്തയാളെ ചേർക്കുക','Add who took the room')}</button><button data-act="occedit" data-id="${I}" data-i="new">+ ${T('താമസിക്കുന്ന വാടകക്കാരൻ','Tenant staying')}</button></div></div>`}
+  ${t.name||occs.length?`<div class="box"><h3>${T('താമസിക്കുന്ന വാടകക്കാർ','Tenants staying')} (${occs.length})</h3>${occs.length?occs.map((o,oi)=>`<div class="occ"><div class="t"><b>${esc(o.name||'–')}</b> ${o.phone?'· '+phoneLine(o.phone):''} <button class="ghost oedit" data-act="occedit" data-id="${I}" data-i="${oi}">✏️ ${T('എഡിറ്റ്','Edit')}</button><br><small>${esc(lab(ID_TYPES,o.idType))} ${o.idNo?'· '+esc(o.idNo):''}${o.moveIn?' · '+esc(fdate(o.moveIn))+(o.till?' → '+esc(fdate(o.till)):''):''}</small>${idMissing(o)?`<br><span class="red" style="font-size:13px;font-weight:700">⚠ ${T('ഐഡി (ആധാർ) ','ID (Aadhaar) ')}${idMissing(o)}</span>`:''}
+    <div class="thumbs">${(o.photos||[]).map(pk=>`<span class="ph" data-ph="${esc(pk)}" role="img" aria-label="${T('ഐഡി ഫോട്ടോ','ID photo')}"></span>`).join('')}</div></div></div>`).join(''):`<p class="hint">${T('താമസിക്കുന്ന ആരെയും ചേർത്തിട്ടില്ല.','No tenants staying added yet.')}</p>`}
+    <div class="acts"><button class="pri" data-act="occedit" data-id="${I}" data-i="new">+ ${T('താമസിക്കുന്ന വാടകക്കാരനെ ചേർക്കുക','Add a tenant staying')}</button></div>
+    ${(r.pastOcc||[]).length?`<details style="margin-top:8px"><summary>${T('മുമ്പ് താമസിച്ചവർ','Moved out')} (${r.pastOcc.length})</summary>${r.pastOcc.slice().reverse().map(o=>`<div class="mut" style="font-size:14px;padding:4px 0">${esc(o.name||'–')}${o.phone?' · '+esc(o.phone):''} · ${esc(fdate(o.moveIn)||'?')} → ${esc(fdate(o.out))}</div>`).join('')}</details>`:''}</div>`:''}
+  ${careBox(r)}
   ${t.name?`<div class="box"><h3>${T('റൂം എടുത്തയാൾ','Room taken by')} <small class="mut">${T('(താമസിക്കുന്നയാൾ ആകണമെന്നില്ല)','(need not be staying here)')}</small></h3><div class="kv">
     <div><span>${T('പേര്','Name')}</span><b>${esc(t.name)}</b></div>
     <div><span>${T('താമസിക്കുന്നവർ','People staying')}</span><b>${occs.length||1} ${T('പേർ','')}${(occs.length||1)===1?T('',' person'):T('',' people')}</b></div>
@@ -1113,11 +1120,7 @@ function openRoom(id){
     <div><span>${T('ആകെ മാസം','Total per month')}</span><b>${money(mdue(r))}</b></div>
     ${st.wsrc||st.w24?`<div><span>${T('വെള്ളം','Water supply')}</span><b>${esc([lab(WSRC,st.wsrc),lab(W24,st.w24)].filter(x=>x&&x!=='—').join(' · '))}</b></div>`:''}
   </div>${r.notes?`<p style="margin:12px 0 0;white-space:pre-wrap">${esc(r.notes)}</p>`:''}</div>
-  ${t.name||occs.length?`<div class="box"><h3>${T('താമസിക്കുന്ന വാടകക്കാർ','Tenants staying')} (${occs.length})</h3>${occs.length?occs.map((o,oi)=>`<div class="occ"><div class="t"><b>${esc(o.name||'–')}</b> ${o.phone?'· '+phoneLine(o.phone):''} <button class="ghost oedit" data-act="occedit" data-id="${I}" data-i="${oi}">✏️ ${T('എഡിറ്റ്','Edit')}</button><br><small>${esc(lab(ID_TYPES,o.idType))} ${o.idNo?'· '+esc(o.idNo):''}${o.moveIn?' · '+esc(fdate(o.moveIn))+(o.till?' → '+esc(fdate(o.till)):''):''}</small>${idMissing(o)?`<br><span class="red" style="font-size:13px;font-weight:700">⚠ ${T('ഐഡി (ആധാർ) ','ID (Aadhaar) ')}${idMissing(o)}</span>`:''}
-    <div class="thumbs">${(o.photos||[]).map(pk=>`<span class="ph" data-ph="${esc(pk)}" role="img" aria-label="${T('ഐഡി ഫോട്ടോ','ID photo')}"></span>`).join('')}</div></div></div>`).join(''):`<p class="hint">${T('താമസിക്കുന്ന ആരെയും ചേർത്തിട്ടില്ല.','No tenants staying added yet.')}</p>`}
-    <div class="acts"><button class="pri" data-act="occedit" data-id="${I}" data-i="new">+ ${T('താമസിക്കുന്ന വാടകക്കാരനെ ചേർക്കുക','Add a tenant staying')}</button></div>
-    ${(r.pastOcc||[]).length?`<details style="margin-top:8px"><summary>${T('മുമ്പ് താമസിച്ചവർ','Moved out')} (${r.pastOcc.length})</summary>${r.pastOcc.slice().reverse().map(o=>`<div class="mut" style="font-size:14px;padding:4px 0">${esc(o.name||'–')}${o.phone?' · '+esc(o.phone):''} · ${esc(fdate(o.moveIn)||'?')} → ${esc(fdate(o.out))}</div>`).join('')}</details>`:''}</div>
-  <div class="box"><h3>${T('വാടക ചരിത്രം','Rent history')}</h3>${(()=>{const ms=periodsFor(r,cyc(r)==='day'?31:12),pd=ms.filter(m=>num(r.payments?.[m]?.amt)>=mdueM(r,m)),dl=s.list;
+  ${t.name||occs.length?`<div class="box"><h3>${T('വാടക ചരിത്രം','Rent history')}</h3>${(()=>{const ms=periodsFor(r,cyc(r)==='day'?31:12),pd=ms.filter(m=>num(r.payments?.[m]?.amt)>=mdueM(r,m)),dl=s.list;
     return `<p class="psum"><b>${T('അടച്ചത്','Paid')}:</b> ${pd.length?pd.slice().reverse().map(m=>esc(plabel(m))).join(', '):'–'}<br><b>${T('കുടിശ്ശിക','Arrears')}:</b> ${dl.length?dl.slice().reverse().map(x=>esc(plabel(x.m))+' '+money(x.bal)).join(', ')+' = <b class="red">'+money(s.bal)+'</b>':T('ഇല്ല ✓','none ✓')}</p>`})()}<table class="hist">${periodsFor(r,cyc(r)==='day'?31:12).map(m=>{const p=r.payments?.[m],ok=p&&num(p.amt)>=mdueM(r,m),bl=billLines(r,m);
     return `<tr><td>${esc(plabel(m))}</td><td>${p?`<span class="tag${ok?'':' no'}">${money(p.amt)}</span> <small>${esc(fdate(p.date))}</small>`:`<span class="tag no">${T('അടച്ചില്ല','Not paid')}</span>`}${bl.length?`<br><small>${T('വാടക ','Rent ')+money(mbase(r,m))+bl.map(x=>' + '+esc(x.l)+' '+money(x.a)).join('')} = ${money(mdueM(r,m))}</small>`:''}</td><td class="r"><button data-act="pay" data-id="${I}" data-m="${m}">${p?T('മാറ്റുക','Change'):T('അടച്ചു','Paid')}</button></td></tr>`}).join('')}</table></div>`:''}
   ${(r.past||[]).length?`<div class="box"><h3>${T('മുൻ വാടകക്കാർ','Past tenants')}</h3>${r.past.slice().reverse().map(p=>`<div class="occ"><div class="t"><b>${esc(p.name)}</b> · ${phoneLine(p.phone)}<br><small>${esc(fdate(p.from))} – ${esc(fdate(p.to))} · ${T('അഡ്വാൻസ്','Advance')} ${money(p.advance)}</small></div></div>`).join('')}</div>`:''}
@@ -1489,7 +1492,7 @@ async function saveProp(){if($('#s-list').value==='yes'&&!$('#s-agree').checked)
   const b=$('#s-save');b.disabled=true;
   p.photos=(PF.photos||[]).slice();p.photo=p.photos[0]||'';
   try{for(const k of p.photos)if(PF.pending[k])await Store.putPhoto(k,PF.pending[k]);
-    await Store.saveProp(p);for(const k of (PF.oldPhotos||[PF.old]).filter(Boolean))if(!p.photos.includes(k))await Store.delPhoto(k);if(p.listed||old.listed)Store.pub(allProps()[p.id]||p);
+    await Store.saveProp(p);for(const k of (PF.oldPhotos||[PF.old]).filter(Boolean))if(!p.photos.includes(k))await Store.delPhoto(k);if(p.listed||old.listed)Store.pub(allProps()[p.id]||p);rqAgain(p.id);
     const isNew=!PF.id;closeSheet();toast(T('സേവ് ചെയ്തു','Saved'));if(isNew)goProp(p.id);else render()}
   catch(e){console.log(e);toast(T('സേവ് ആയില്ല','Not saved'));b.disabled=false}}
 const propMapLink=p=>p.mapLink||(p.location?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((p.name?p.name+', ':'')+p.location):'');
@@ -1578,7 +1581,7 @@ function drawResort(P,m,now){
   const nwait=booksOf(P.id).filter(b=>(b.enq||b.status==='enq')&&stageOf(b)==='new').length;
   const NAV=`<nav class="rtabs" aria-label="${T('റിസോർട്ട്','Resort')}">${TABS.map(([k,ic,l])=>`<button data-tab="${k}" aria-current="${tab===k?'page':'false'}"><span>${ic}</span>${l}${k==='enq'&&nwait?`<i>${nwait}</i>`:''}</button>`).join('')}</nav>`;
   if(tab!=='units'){m.innerHTML=`<div class="rwrap rtabbed">${tab==='today'?dueBanner(P.id)+drawToday(P,us,live,td):tab==='enq'?drawEnq(P):tab==='cal'?CALSEC:BOOKSEC+drawGuests(P)}</div>${NAV}`;return}
-  m.innerHTML=`<div class="rwrap rtabbed">${typesBox(P)}${amenBox(P)}${recBox(P)}
+  m.innerHTML=`<div class="rwrap rtabbed"><div class="acts" style="margin:0 0 12px">${qrTools(P)}</div>${typesBox(P)}${amenBox(P)}${recBox(P)}
   <section class="box avb"><h3>${T('ലഭ്യത നോക്കുക','Check availability')}</h3><div class="g2 avin">${fld('av-in',T('ചെക്ക്-ഇൻ','Check-in'),ai,'date',`min="${td}"`)}${fld('av-out',T('ചെക്ക്-ഔട്ട്','Check-out'),ao,'date',`min="${addDays(ai,1)}"`)}</div>
    <p class="avs"><b>${free.length}</b> / ${us.length} ${T('യൂണിറ്റ് ഒഴിവുണ്ട്','units free')} · ${nn} ${T('രാത്രി','nights')}</p>
    <div class="avl">${av.map(x=>`<div class="avu ${x.hard.length?'no':'yes'}"><span><b>${esc(x.u.no)}</b> <small>${esc(lab(UTYPE,x.u.utype))}${x.bf!==null?' · '+x.bf+'/'+num(x.u.beds)+T(' ബെഡ് ഒഴിവ്',' beds free'):capTxt(x.u)?' · '+capTxt(x.u):''}${x.u.rate?' · '+money(x.u.rate)+(isDorm(x.u)?T('/ബെഡ്/രാത്രി','/bed/night'):' '+lab(UPER,uPer(x.u))):''}</small>
@@ -2596,6 +2599,19 @@ document.addEventListener('click',async e=>{
   else if(act==='newp'){const k=S.sec,pt={resort:'resort',hotel:'hotel',homestay:'homestay',house:'house',pg:'pg',hall:'hall',cowork:'cowork',space:'space',bld:S.bsub&&S.bsub!=='all'?S.bsub:'res'}[k];openProp(null,pt?{'s-ptype':pt}:null)}
   else if(act==='rsample')resortSample(a.dataset.t||'resort');
   else if(act==='floor')openFloor();
+  else if(act==='rq')openRq(id);
+  else if(act==='rqk'){RQ.bld=a.dataset.k==='b';drawRq()}
+  else if(act==='rqs'){RQ.size=a.dataset.k;drawRq()}
+  else if(act==='rqr'){RQ.ids.has(id)?RQ.ids.delete(id):RQ.ids.add(id);drawRq()}
+  else if(act==='rqall'){const n=rqRooms(allProps()[RQ.pid]);RQ.ids=RQ.ids.size===n.length?new Set():new Set(n.map(x=>x.id));drawRq()}
+  else if(act==='rqgo')rqGo(a);
+  else if(act==='rqsave'){const u=URL.createObjectURL(RQ.file),l=document.createElement('a');l.href=u;l.download=RQ.file.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+  else if(act==='rqshare')navigator.share({files:[RQ.file]}).catch(()=>{});
+  else if(act==='helps')openHelps();
+  else if(act==='care')openCare(id);
+  else if(act==='scan')openScan();
+  else if(act==='qslens'){const n=await LOQR.next(QS?.st);if(n){LOQR.end(QS?.st);scanGo(n)}}
+  else if(act==='rjobs'){if(window.LOJobs)LOJobs.open()}
   else if(act==='addfl')openForm(null,null,null,{floor:a.dataset.fl});
   else if(act==='unit')openUnit(id);
   else if(act==='book')openBook(id,a.dataset.u?{units:[a.dataset.u],in:a.dataset.d||S.av?.in,out:a.dataset.d?addDays(a.dataset.d,1):S.av?.out}:null);
@@ -2843,7 +2859,7 @@ $('#open-set').addEventListener('click',async()=>{if(S.cur)return openProp(S.cur
   S.login=null;S.lmode='in';lsSet('proman_login',null);lsSet('proman_pw',null);Store.uid=null;goProp(null)});
 $('#back').addEventListener('click',()=>goProp(null));
 $('#team').addEventListener('click',()=>{if(S.cur)openTeam()});
-addEventListener('hashchange',()=>{const h=hashProp();if(h!==S.cur){S.cur=h;closeSheet();render()}});
+addEventListener('hashchange',()=>{const qr=readQr();if(qr){S.qr=qr;goQr();return}const h=hashProp();if(h!==S.cur){S.cur=h;closeSheet();render()}});
 $('#lang').addEventListener('click',()=>setLang(LANG==='en'?'ml':'en'));
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
 $('#vclose').addEventListener('click',()=>$('#viewer').classList.remove('on'));
@@ -2865,6 +2881,8 @@ const navState=()=>({h:!!S.hub,m:S.settings.mode||'',c:S.cur||null,s:S.sec||'all
 function navStep(){if(NAVBUSY||!S.login)return;const st=navState(),k=JSON.stringify(st);if(k===NAVK)return;
   const url=st.c?'#prop-'+st.c:location.pathname+location.search;try{if(!NAVK)history.replaceState({pm:st},'',url);else history.pushState({pm:st},'',url)}catch(e){}NAVK=k;drawNav()}
 document.addEventListener('input',e=>{const id=e.target.id;if(id==='f-agtill'){e.target.dataset.touched='1';return}if(id==='f-agfrom'||id==='f-agm'){const t=$('#f-agtill');if(t&&!t.dataset.touched){const v=agEnd({from:$('#f-agfrom')?.value,months:$('#f-agm')?.value});if(v)t.value=v}}});
+document.addEventListener('submit',e=>{if(e.target.id==='hf'){e.preventDefault();saveHelps(e.target)}else if(e.target.id==='cf'){e.preventDefault();saveCare(e.target)}});
+document.addEventListener('change',async e=>{if(e.target.id==='rq-wp'){RQ.withPh=e.target.checked;drawRq()}else if(e.target.id==='rq-ph'){RQ.ph=e.target.value;drawRq()}else if(e.target.id==='qsf'){const f=e.target.files[0];e.target.value='';if(!f)return;$('#qsm').textContent=T('നോക്കുന്നു…','Looking…');let x='';try{x=await LOQR.photo(f)}catch(er){}if(x)scanHit(x);else{const m=$('#qsm');if(m)m.textContent=T('QR കണ്ടില്ല. അടുത്ത് നിന്ന് വ്യക്തമായി എടുക്കുക.','No QR found. Take a clear, close photo.')}}});
 document.addEventListener('submit',async e=>{if(e.target.id!=="msgf")return;e.preventDefault();const t=S.tcur,ta=$('#m-t');if(!t||!ta||!ta.value.trim())return;
   const m={type:S.mkind==='complaint'?'complaint':S.mkind==='notice'?'notice':'msg',text:ta.value.trim()};if(m.type==='complaint'){m.cat=$('#m-cat')?.value||'other';m.st='new'}
   try{await Store.sendMsg(t,m,S.tside==='owner'?'owner':'tenant');ta.value='';toast(m.type==='complaint'?T('പരാതി അയച്ചു','Complaint sent'):T('അയച്ചു','Sent'))}catch(err){console.log(err);toast(T('അയക്കാനായില്ല','Could not send'))}});
@@ -2891,7 +2909,101 @@ function drawNav(){let n=document.getElementById('navb');if(!S.login||CALONLY){i
     n.querySelector('#nv-back').onclick=()=>history.back();n.querySelector('#nv-fwd').onclick=()=>history.forward();
     n.querySelector('#nv-home').onclick=()=>{S.hub=true;S.cur=null;S.find=null;try{closeSheet()}catch(e){}render();try{scrollTo(0,0)}catch(e){}};}
   n.style.display='flex';n.querySelector('#nv-home').style.fontWeight=S.hub?'700':'400';n.querySelector('#nv-find').style.fontWeight=!S.hub&&HM()==='find'?'700':'400'}
-function render(){draw();restore();navStep();drawNav();if(window.pmInst)pmInst()}
+/* ---------- Room and building QR (owner, 28 Dec 2026) ----------
+   A small sticker for each door (building, room number, QR, Powered by ProMan) and one QR for the building. Scanned by anybody: r/ shows who to call for what
+   and takes a message. Scanned by the owner or the team: the room opens here with everything. Only the contact numbers go to the public card promanGF/{q…};
+   who stays in the room never does. */
+const RISS=['plumb','elec','ac','lift','net','repair','clean','food','sec','book','rent','other'];
+const rqTok=P=>P.id==='main'?'qm'+ownerOf(P):'q'+P.id,rqUrl=(P,r)=>APPURL+'r/#'+rqTok(P)+(r?'/'+r.id+'/'+encodeURIComponent(r.no||''):'');
+const rqRooms=P=>isStay(P)?unitsOf(P.id):roomsOf(P.id).sort((a,b)=>floorKey(a.floor)-floorKey(b.floor)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
+const p10=p=>{const x=phone10(p);return x.length===10?x:''};
+function rqMain(P){const c=gfContacts(P)[0];return c?{n:c.n||'',p:c.p}:null}
+function rqIssues(P){const H={};(P.helps||[]).forEach(h=>{if(h&&p10(h.p))H[h.f]=h});const m=rqMain(P),st=isStay(P),base=st?['plumb','elec','clean','food']:['plumb','elec','repair','clean','rent'];
+  return RISS.map(k=>{let h=H[k];if(!h&&['plumb','elec'].includes(k))h=H.repair;if(!h&&base.includes(k))h=m;return h?{k,n:h.n||'',p:p10(h.p),...(k==='other'&&H.other?.l?{l:H.other.l}:{})}:null}).filter(Boolean)}
+async function rqPub(P){if(Store.mode!=='db')throw new Error('offline');const {F,db}=Store.fb,i=rqIssues(P),m=rqMain(P),c={};rqRooms(P).forEach(r=>{if(p10(r.care?.p))c[r.id]={n:r.care.n||'',p:p10(r.care.p)}});
+  // rules: the numbers a message may be addressed to (checked by the cloud)
+  const nums=[...new Set([...i,m,...Object.values(c)].filter(Boolean).map(x=>'91'+x.p))].join(',');
+  await F.setDoc(F.doc(db,'promanGF',rqTok(P)),clean({ownerUid:ownerOf(P),pid:P.id,name:P.name||DEF_NAME(),place:P.location||'',ptype:P.ptype||'',phone:m?.p||'',rules:nums,at:Date.now(),cts:[{i,m:m||null,c}]}))}
+const rqAgain=pid=>{const P=allProps()[pid];if(P?.qr)rqPub(P).catch(e=>console.log('qr',e))};
+let RQ=null,rqLogo=null;
+const rqLib=()=>new Promise((ok,no)=>{if(window.qrcode)return ok();const s=document.createElement('script');s.src='lib/qrcode.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+const rqImg=()=>rqLogo?Promise.resolve(rqLogo):new Promise(ok=>{const i=new Image();i.onload=()=>ok(rqLogo=i);i.onerror=()=>ok(null);i.src='brand/proman-logo-small.png'});
+function fitTxt(x,t,w,size,wt,min){let z=size;do{x.font=`${wt} ${z}px system-ui,"Noto Sans Malayalam",sans-serif`;if(x.measureText(t).width<=w)break;z-=2}while(z>min);while(x.measureText(t).width>w&&t.length>2)t=t.slice(0,-2)+'…';return [t,z]}
+function rqCode(x,url,X0,Y0,s){const q=qrcode(0,'M');q.addData(url);q.make();const n=q.getModuleCount(),c=Math.floor(s/(n+4)),z=c*n,ox=Math.round(X0+(s-z)/2),oy=Math.round(Y0+(s-z)/2);x.fillStyle='#fff';x.fillRect(X0,Y0,s,s);x.fillStyle='#000';for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(q.isDark(a,b))x.fillRect(ox+b*c,oy+a*c,c,c)}
+/* one sticker in the box x,y,w,h. big = the building's own */
+function rqDraw(x,P,r,X0,Y0,w,h,o={}){const u=w/100,cx=X0+w/2,ml=T('റൂം','Room');x.save();x.fillStyle='#fff';x.fillRect(X0,Y0,w,h);x.strokeStyle='#12542a';x.lineWidth=u*.7;x.beginPath();x.roundRect(X0+u*2,Y0+u*2,w-u*4,h-u*4,u*5);x.stroke();
+  x.textAlign='center';x.textBaseline='alphabetic';let y=Y0+u*13;x.fillStyle='#1d2420';let [t]=fitTxt(x,P.name||DEF_NAME(),w-u*14,u*(r?7.5:9),700,u*3.6);x.fillText(t,cx,y);
+  if(r){y+=u*12.5;x.fillStyle='#12542a';[t]=fitTxt(x,(r.kind==='unit'&&/\p{L}{3}/u.test(r.no||'')?'':ml+' ')+(r.no||''),w-u*14,u*13,800,u*6);x.fillText(t,cx,y)}
+  else{y+=u*7;x.fillStyle='#59635d';if(P.location){[t]=fitTxt(x,P.location,w-u*14,u*4.6,500,u*3);x.fillText(t,cx,y)}}
+  const ph=!r&&o.ph?p10(o.ph):'',foot=u*13,extra=r?u*5:u*(ph?20:9),qs=Math.min(w-u*16,Y0+h-foot-u*4-extra-(y+u*2));rqCode(x,rqUrl(P,r),cx-qs/2,y+u*2,qs);y+=u*2+qs+u*(r?3.4:5);
+  x.fillStyle='#1d2420';[t]=fitTxt(x,r?T('സഹായത്തിന് സ്കാൻ ചെയ്യുക','Scan for help'):T('സ്കാൻ ചെയ്യുക: റൂം, സഹായം, ബന്ധപ്പെടാൻ','Scan: rooms, help, who to contact'),w-u*12,u*(r?4:4.6),600,u*2.6);x.fillText(t,cx,y);
+  if(ph){y+=u*9.5;x.fillStyle='#12542a';x.font=`800 ${u*8}px system-ui,sans-serif`;x.fillText('☎ '+ph.slice(0,5)+' '+ph.slice(5),cx,y)}
+  const L=rqLogo,lh=u*8,lw=L?lh*L.width/L.height:0,by=Y0+h-u*5.5,pt='Powered by';x.fillStyle='#59635d';x.font=`500 ${u*3.4}px system-ui,sans-serif`;const pw=x.measureText(L?pt:pt+' ProMan').width,tot=pw+(L?u*2+lw:0);x.textAlign='left';x.fillText(L?pt:pt+' ProMan',cx-tot/2,by-u*2);if(L)x.drawImage(L,cx-tot/2+pw+u*2,by-lh+u*.8,lw,lh);x.restore()}
+const RQS={s:[3,4],m:[2,3]};
+function openRq(rid){const P=curP();if(!P)return;const rs=rqRooms(P);RQ={pid:P.id,bld:rid==='bld'||!rs.length,ids:new Set(rid&&rid!=='bld'?[rid]:rs.map(r=>r.id)),size:'s',ph:rqMain(P)?.p||'',withPh:true};drawRq()}
+async function drawRq(){const P=allProps()[RQ.pid],rs=rqRooms(P),is=rqIssues(P),m=rqMain(P),keep=$('#sheet').scrollTop;
+  openSheet(`<div class="sh"><div><h2>🔳 ${T('QR സ്റ്റിക്കർ','QR stickers')}</h2><small>${esc(P.name||'')}</small></div>${X()}</div>
+  <div class="chips" role="group"><button type="button" class="chip" data-act="rqk" data-k="r" aria-pressed="${!RQ.bld}" ${rs.length?'':'disabled'}>${T('റൂമുകൾക്ക്','For the rooms')}<i>${rs.length}</i></button><button type="button" class="chip" data-act="rqk" data-k="b" aria-pressed="${RQ.bld}">${T('ബിൽഡിങ്ങിന്','For the building')}</button></div>
+  <div style="text-align:center;margin:12px 0"><canvas id="rqc" style="width:${RQ.bld?230:200}px;max-width:100%;border:1px solid #d9e0db;border-radius:8px" role="img" aria-label="${T('സ്റ്റിക്കർ','Sticker')}"></canvas></div>
+  ${RQ.bld?`<label class="chk"><input type="checkbox" id="rq-wp" ${RQ.withPh?'checked':''}> ${T('ഫോൺ നമ്പർ പ്രിന്റിൽ കാണിക്കുക','Print a phone number on it')}</label>${fld('rq-ph',T('ബന്ധപ്പെടേണ്ട നമ്പർ','Number to contact'),RQ.ph,'tel','inputmode="tel"')}`
+  :`<div class="chips"><button type="button" class="chip" data-act="rqs" data-k="s" aria-pressed="${RQ.size==='s'}">${T('ചെറുത്','Small')} · 12 / A4</button><button type="button" class="chip" data-act="rqs" data-k="m" aria-pressed="${RQ.size==='m'}">${T('ഇടത്തരം','Medium')} · 6 / A4</button></div>
+   <div class="acts" style="margin:12px 0 6px"><b style="flex:1">${T('ഏതൊക്കെ റൂം','Which rooms')} (${RQ.ids.size})</b><button type="button" class="lnk" data-act="rqall">${RQ.ids.size===rs.length?T('ഒന്നും വേണ്ട','None'):T('എല്ലാം','All')}</button></div>
+   <div class="chips" style="max-height:170px;overflow:auto">${rs.map(r=>`<button type="button" class="chip" data-act="rqr" data-id="${esc(r.id)}" aria-pressed="${RQ.ids.has(r.id)}">${esc(r.no)}</button>`).join('')}</div>`}
+  <div class="box" style="margin-top:14px"><h3>📞 ${T('എന്തിന് ആരെ വിളിക്കണം','Who to call for what')}</h3>${is.length?is.map(x=>`<div class="krow"><span>${esc(x.l||lab(HELPS,x.k))}</span><b>${esc([x.n,x.p].filter(Boolean).join(' · '))}</b></div>`).join(''):`<p class="agw">${T('⚠ നമ്പർ ഒന്നും ചേർത്തിട്ടില്ല','⚠ No numbers added yet')}</p>`}<div class="acts"><button type="button" data-act="helps">✏️ ${T('പേരും നമ്പറും മാറ്റുക','Change names and numbers')}</button></div></div>
+  <p class="hint">${T('QR സ്കാൻ ചെയ്യുന്ന ആർക്കും ഈ പേരുകളും നമ്പറുകളും കാണാം. താമസക്കാരുടെ വിവരം ഉടമയ്ക്കും ടീമിനും ലോഗിൻ ചെയ്താൽ മാത്രം.','Anybody who scans the QR sees these names and numbers. Who stays in a room is shown only to the owner and the team, after login.')}</p>
+  <div class="bar"><button type="button" class="ghost" data-close>${T('അടയ്ക്കുക','Close')}</button><button type="button" class="pri" data-act="rqgo" ${m&&(RQ.bld||RQ.ids.size)?'':'disabled'}>${T('PDF ഉണ്ടാക്കുക','Make the PDF')}</button></div><div id="rqout"></div>`,{kind:'rq'});$('#sheet').scrollTop=keep;
+  try{await Promise.all([rqLib(),rqImg()]);const c=$('#rqc');if(!c)return;const r=RQ.bld?null:rs.find(z=>RQ.ids.has(z.id))||rs[0];c.width=RQ.bld?690:600;c.height=RQ.bld?960:636;rqDraw(c.getContext('2d'),P,r,0,0,c.width,c.height,{ph:RQ.withPh?RQ.ph:''})}catch(e){console.log(e)}}
+async function rqGo(b){const P=allProps()[RQ.pid];b.disabled=true;b.textContent=T('ഉണ്ടാക്കുന്നു…','Making…');
+  try{await Promise.all([rqLib(),rqImg()]);const W=1654,H=2339,pages=[],jp=c=>new Promise(ok=>c.toBlob(async z=>ok({w:W,h:H,bytes:new Uint8Array(await z.arrayBuffer())}),'image/jpeg',.9)),pg=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);return [c,x]};
+    if(RQ.bld){const [c,x]=pg(),w=1050,h=1460;rqDraw(x,P,null,(W-w)/2,(H-h)/2,w,h,{ph:RQ.withPh?RQ.ph:''});pages.push(await jp(c))}
+    else{const rs=rqRooms(P).filter(r=>RQ.ids.has(r.id)),[cx,cy]=RQS[RQ.size],mg=70,w=(W-2*mg)/cx,h=(H-2*mg)/cy,sh=Math.min(h,w*1.06),sw=sh===h?h/1.06:w;
+      for(let i=0;i<rs.length;i+=cx*cy){const [c,x]=pg();rs.slice(i,i+cx*cy).forEach((r,k)=>rqDraw(x,P,r,mg+(k%cx)*w+(w-sw)/2,mg+Math.floor(k/cx)*h+(h-sh)/2,sw,sh));pages.push(await jp(c))}}
+    let pub=true;try{await rqPub(P);if(!P.qr){const q={...P,qr:1};delete q.virtual;delete q.space;await Store.saveProp(q)}}catch(e){console.log(e);pub=false}
+    const nm=((P.name||'ProMan')+' - '+(RQ.bld?'Building QR':'Room QR')).replace(/[^\p{L}\p{M}\p{N} ._-]/gu,' ').replace(/\s+/g,' ').trim()+'.pdf',f=new File([jpegPdf(pages)],nm,{type:'application/pdf'});RQ.file=f;
+    if(!$('#rqout'))return;b.textContent=T('PDF ഉണ്ടാക്കുക','Make the PDF');b.disabled=false;let can=false;try{can=!!navigator.canShare?.({files:[f]})}catch(e){}
+    $('#rqout').innerHTML=`<div class="box"><b>✓ ${esc(nm)}</b><p class="hint">${pages.length} ${T('പേജ് (A4). പ്രിന്റ് ചെയ്യുമ്പോൾ "Actual size / 100%" തിരഞ്ഞെടുക്കുക.','page(s), A4. When printing choose “Actual size / 100%”.')}</p>${pub?'':`<p class="agw">${T('⚠ നമ്പറുകൾ ഓൺലൈനിൽ എത്തിയില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും ഉണ്ടാക്കുക; അതിന് മുമ്പ് ഒട്ടിക്കരുത്.','⚠ The numbers did not go online. Check the internet and make it again before putting it up.')}</p>`}<div class="acts"><button type="button" class="pri" data-act="rqsave">⬇ ${T('സേവ്','Save')}</button>${can?`<button type="button" data-act="rqshare">📤 ${T('ഷെയർ / പ്രിന്റ്','Share / print')}</button>`:''}</div></div>`;$('#rqout').scrollIntoView({block:'end'})}
+  catch(e){console.log(e);b.disabled=false;b.textContent=T('PDF ഉണ്ടാക്കുക','Make the PDF');toast(T('PDF ഉണ്ടാക്കാനായില്ല','Could not make the PDF'))}}
+/* names and numbers, in one short form */
+function openHelps(){const P=allProps()[RQ?.pid]||curP();if(!P)return;const H={};(P.helps||[]).forEach(h=>{if(h)H[h.f]=h});
+  openSheet(`<form id="hf" data-id="${esc(P.id)}"><div class="sh"><div><h2>📞 ${T('എന്തിന് ആരെ വിളിക്കണം','Who to call for what')}</h2><small>${esc(P.name||'')}</small></div>${X()}</div>
+  <fieldset><legend>${T('മാനേജർ / കെയർടേക്കർ (മറ്റെല്ലാത്തിനും)','Manager / caretaker (for everything else)')}</legend><div class="g2">${fld('h-mn',T('പേര്','Name'),P.inName)}${fld('h-mp',T('ഫോൺ','Phone'),P.inPhone,'tel','inputmode="tel"')}</div></fieldset>
+  ${HELPS.filter(([k])=>k!=='food'||isStay(P)).map(([k])=>{const h=H[k]||{};return `<fieldset><legend>${esc(lab(HELPS,k))}</legend>${k==='other'?fld('h-l',T('എന്ത് ആവശ്യം','For what'),h.l||''):''}<div class="g2">${fld('h-n-'+k,T('പേര്','Name'),h.n||'')}${fld('h-p-'+k,T('ഫോൺ','Phone'),h.p||'','tel','inputmode="tel"')}</div></fieldset>`}).join('')}
+  <p class="hint">${T('ടെക്നീഷ്യൻ ഈ നമ്പറിൽ ListOut-ലോ ProMan-ലോ ലോഗിൻ ചെയ്തിട്ടുണ്ടെങ്കിൽ മെസ്സേജ് ആ ആപ്പിൽ കിട്ടും.','A technician who is logged in to ListOut or ProMan with this number gets the message in that app.')}</p>
+  <div class="bar"><button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri">${T('സേവ്','Save')}</button></div></form>`,{kind:'helps'})}
+async function saveHelps(f){const P=allProps()[f.dataset.id],g=i=>($('#'+i)?.value||'').trim();if(!P)return;for(const e of f.querySelectorAll('input[type=tel]'))if(e.value.trim()&&!p10(e.value)){toast(T('10 അക്ക നമ്പർ വേണം','A 10-digit number is needed'));e.focus();return}
+  const old=(P.helps||[]).filter(h=>h&&!HELPS.some(([k])=>k===h.f)||(h&&h.f==='food'&&!isStay(P))),helps=[...HELPS.map(([k])=>({f:k,n:g('h-n-'+k),p:g('h-p-'+k),l:k==='other'?g('h-l'):''})).filter(h=>h.n||h.p),...old];
+  const q={...P,inName:g('h-mn'),inPhone:g('h-mp'),helps};delete q.virtual;delete q.space;await Store.saveProp(q);rqAgain(P.id);toast(T('സേവ് ചെയ്തു','Saved'));if(RQ&&RQ.pid===P.id&&!RQ.care){RQ.ph=RQ.ph||rqMain(allProps()[P.id])?.p||'';render();drawRq()}else{closeSheet();render()}}
+/* the caretaker of one room, a floor or all rooms */
+function openCare(id){const r=S.rooms[id];if(!r)return;openSheet(`<form id="cf" data-id="${esc(id)}"><div class="sh"><div><h2>🧑‍🔧 ${T('കെയർടേക്കർ','Caretaker')}</h2><small>${T('റൂം','Room')} ${esc(r.no)}</small></div>${X()}</div><div class="g2">${fld('c-n',T('പേര്','Name'),r.care?.n)}${fld('c-p',T('ഫോൺ','Phone'),r.care?.p,'tel','inputmode="tel"')}</div>
+  <label for="c-w">${T('ഏതൊക്കെ റൂമിന്','For')}<select id="c-w"><option value="1">${T('ഈ റൂമിന് മാത്രം','This room only')}</option>${r.kind==='unit'?'':`<option value="f">${T('ഈ നിലയിലെ എല്ലാ റൂമിനും','All rooms on this floor')}</option>`}<option value="a">${T('എല്ലാ റൂമിനും','All rooms')}</option></select></label>
+  <p class="hint">${T('റൂമിന്റെ QR സ്കാൻ ചെയ്യുന്നവർക്ക് ഈ നമ്പർ ആദ്യം കാണിക്കും. ഒഴിച്ചിട്ടാൽ മാനേജരുടെ നമ്പർ കാണിക്കും.','People who scan the room QR see this number first. Left empty, they see the manager.')}</p><div class="bar"><button type="button" class="ghost" data-close>${T('റദ്ദാക്കുക','Cancel')}</button><button class="pri">${T('സേവ്','Save')}</button></div></form>`,{kind:'care',id})}
+async function saveCare(f){const r=S.rooms[f.dataset.id],n=$('#c-n').value.trim(),p=$('#c-p').value.trim(),w=$('#c-w').value;if(!r)return;if(p&&!p10(p)){toast(T('10 അക്ക നമ്പർ വേണം','A 10-digit number is needed'));$('#c-p').focus();return}
+  const P=propFor(r),L=w==='1'?[r]:rqRooms(P).filter(x=>w==='a'||String(x.floor||'')===String(r.floor||''));for(const x of L)await Store.saveRoom({...x,care:{n,p}});rqAgain(P.id);toast(T('സേവ് ചെയ്തു','Saved'));render();r.kind==='unit'?openUv(r.id):openRoom(r.id)}
+const careBox=r=>{const P=propFor(r)||{},I=esc(r.id),c=p10(r.care?.p)?r.care:null,m=c?{n:c.n,p:p10(c.p)}:rqMain(P),is=rqIssues(P);return `<div class="box"><h3>🧑‍🔧 ${T('കെയർടേക്കർ, സർവീസ്','Caretaker and service')}</h3>${m?`<div class="krow"><span>${c?T('കെയർടേക്കർ','Caretaker'):T('മാനേജർ / ഉടമ','Manager / owner')}</span><b>${esc(m.n)} ${phoneLine(m.p)}</b></div>`:''}${is.filter(x=>!m||x.p!==m.p).map(x=>`<div class="krow"><span>${esc(x.l||lab(HELPS,x.k))}</span><b>${esc(x.n)} ${phoneLine(x.p)}</b></div>`).join('')}<div class="acts"><button data-act="care" data-id="${I}">✏️ ${T('കെയർടേക്കർ','Caretaker')}</button><button data-act="rq" data-id="${I}">🔳 ${T('റൂം QR','Room QR')}</button></div></div>`};
+/* a hotel / resort room opened from its QR: who is in it now */
+function openUv(id){const u=S.rooms[id];if(!u)return;const td=iso(new Date()),P=propFor(u),L=booksOf(u.propId).filter(b=>!dead(b)&&(b.units||[]).includes(id)&&b.out>=td).sort((a,b)=>a.in<b.in?-1:1),now=L.filter(b=>b.in<=td),nx=L.filter(b=>b.in>td).slice(0,2);
+  const row=b=>`<div class="box"><h3>${esc(b.guest||'–')}</h3><div class="kv"><div><span>${T('തീയതി','Dates')}</span><b>${esc(fdate(b.in))} → ${esc(fdate(b.out))}</b></div><div><span>${T('ആളുകൾ','People')}</span><b>${num(b.adults)}${num(b.kids)?' + '+num(b.kids):''}</b></div><div><span>${T('ഫോൺ','Phone')}</span><b>${phoneLine(b.phone)}</b></div><div><span>${T('ബാക്കി','Balance')}</span><b>${money(bal(b))}</b></div></div><div class="acts"><button class="pri" data-bk="${esc(b.id)}">${T('ബുക്കിംഗ് തുറക്കുക','Open the booking')}</button></div></div>`;
+  openSheet(`<div class="sh"><div><h2>${esc(u.no)}</h2><small>${esc(P?.name||'')}</small></div>${X()}</div>${now.length?now.map(row).join(''):`<div class="box"><b>${T('ഇന്ന് ഒഴിവാണ്.','Free today.')}</b></div>`}${nx.length?`<h3>${T('അടുത്തത്','Next')}</h3>${nx.map(row).join('')}`:''}${careBox(u)}<div class="bar"><button data-act="unit" data-id="${esc(id)}">✏️ ${T('റൂം വിവരം മാറ്റുക','Edit this room')}</button></div>`,{kind:'uv',id})}
+/* opened from a QR: #room={token}/{room}/{number} */
+const readQr=()=>{const m=/^#room=(q[A-Za-z0-9_-]{4,60})(?:\/([A-Za-z0-9_-]{1,60})(?:\/(.*))?)?$/.exec(location.hash||'');if(!m)return null;let no=m[3]||'';try{no=decodeURIComponent(no)}catch(e){}return {tok:m[1],rid:m[2]||'',no,addr:location.hash.slice(6)}};
+const qrBack=q=>'r/?c=1#'+q.addr;
+function goQr(){const q=S.qr;if(!q||!S.ready||!S.login||Store.mode==='loading')return;const r=q.rid&&S.rooms[q.rid];
+  if(r){S.qr=null;const pid=r.propId||'main';S.hub=false;S.find=null;S.cur=pid;S.sec='all';render();r.kind==='unit'?openUv(r.id):openRoom(r.id);return}
+  if(!q.rid&&allProps()[q.tok.slice(1)]){const pid=q.tok.slice(1);S.qr=null;S.hub=false;S.find=null;goProp(pid);return}
+  if(Store.mode!=='db')return;S.qr=null;
+  // a tenant or guest: his own card for this room; anybody else goes back to the page with the contact numbers
+  if(Store.anon()){location.replace(qrBack(q));return}
+  Store.tenMine().then(L=>{const t=L.find(x=>x.id==='r_'+q.rid)||L.find(x=>x.pid===q.tok.slice(1));if(!t)throw 0;S.tens=L;S.settings.mode='tenant';S.hub=false;S.cur=null;render();openThread(t,'tenant')}).catch(()=>location.replace(qrBack(q)))}
+/* the scanner inside the app, for phones whose camera does not read a QR */
+let QS=null;
+async function openScan(){const need=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)});try{if(!window.LOQR)await need('lib/qr-read.js')}catch(e){toast(T('ഇന്റർനെറ്റ് നോക്കുക','Check the internet'));return}
+  openSheet(`<div class="sh"><div><h2>📷 ${T('റൂം QR സ്കാൻ ചെയ്യുക','Scan a room QR')}</h2></div>${X()}</div><video id="qsv" playsinline muted style="width:100%;height:46vh;object-fit:cover;background:#000;border-radius:14px"></video><p class="hint" id="qsm" role="status">${T('QR ക്യാമറയ്ക്ക് മുന്നിൽ പിടിക്കുക','Hold the QR in front of the camera')}</p><div class="acts"><button type="button" data-act="qslens" id="qsl" hidden>🔄 ${T('ക്യാമറ മാറ്റുക','Change camera')}</button><label class="file">📸 ${T('QR-ന്റെ ഫോട്ടോ എടുക്കുക','Take a photo of the QR')}<input type="file" accept="image/*" capture="environment" id="qsf"></label></div>`,{kind:'scan'});scanGo()}
+async function scanGo(id){const my=QS={},on=()=>QS===my&&S.ui?.kind==='scan';let st=null;try{st=await LOQR.camera($('#qsv'),id);my.st=st;if(!on())return LOQR.end(st);LOQR.lenses().then(l=>{const b=$('#qsl');if(b)b.hidden=l.length<2});while(on()){const x=await LOQR.frame($('#qsv'));if(x&&on()&&scanHit(x))break;await new Promise(r=>setTimeout(r,150))}}catch(e){const m=$('#qsm');if(m&&on())m.textContent=T('ക്യാമറ തുറന്നില്ല. QR-ന്റെ ഫോട്ടോ എടുക്കുക.','The camera did not open. Take a photo of the QR.')}finally{LOQR.end(st)}}
+function scanHit(x){const m=/\/r\/(?:\?[^#]*)?#(q[A-Za-z0-9_-]{4,60}(?:\/[^\s]*)?)$/.exec(String(x||''));if(!m){const e=$('#qsm');if(e)e.textContent=T('ഇത് ProMan റൂം QR അല്ല','This is not a ProMan room QR');return false}QS=null;closeSheet();location.hash='room='+m[1];return true}
+/* messages from the QR page */
+function rjStart(){if(!window.LOJobs||Store.mode!=='db'||!S.ready||Store.anon())return;const k=Store.uid+Store.myKey();if(S.rjFor===k)return;S.rjFor=k;LOJobs.init({F:Store.fb.F,db:Store.fb.db,key:Store.myKey(),owner:Store.uid,pids:()=>Object.keys(Store.spc).filter(p=>['partner','staff'].includes(Store.role(p))),ml:()=>LANG!=='en',every:60})}
+const qrTools=P=>`<button class="ghost" data-act="rq">🔳 ${T('QR സ്റ്റിക്കർ','QR stickers')}</button><button class="ghost" data-act="scan">📷 ${T('QR സ്കാൻ','Scan QR')}</button><button class="ghost" data-act="rjobs">🔧 ${T('റൂം മെസ്സേജുകൾ','Room messages')}</button>`;
+function render(){draw();restore();navStep();drawNav();if(window.pmInst)pmInst();if(S.ready&&Object.values(S.rooms).length)lsSet('proman_team','1');rjStart();if(S.qr)setTimeout(goQr)}
 function start(d){if(d?.ui)pendingRestore=d;try{render()}catch(e){console.log(e)}Store.init()}
 start({});
 }
@@ -2949,6 +3061,6 @@ start({});
   document.addEventListener('change',function(ev){if(isPh(ev.target))fix(ev.target);},true);
 })();
 </script>
-<script src="lib/contact-pick.js" defer></script>
+<script src="lib/room-jobs.js" defer></script><script src="lib/contact-pick.js" defer></script>
 </body>
 </html>

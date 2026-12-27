@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#12542a">
+<title>ProMan</title>
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="ProMan">
+<!-- The page a room or building QR opens (owner, 28 Dec 2026). No login needed: only the building's name, the room number and who to call.
+     Address: r/#{token}/{room id}/{room number}; building QR: r/#{token}. Who stays in the room is never here: that needs a ProMan login. -->
+<style>
+:root{--g:#22924a;--d:#12542a;--ink:#1d2420;--mut:#59635d;--line:#d9e0db}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f3f6f4;color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Noto Sans","Noto Sans Malayalam","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Oriya",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+.top{background:#fff;padding:10px 16px}.top img{height:38px;display:block;margin:0 auto}
+header{background:var(--d);color:#fff;padding:14px 16px 20px}
+header>div,main{max-width:640px;margin:0 auto}
+#langs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}#langs button{border:1px solid #ffffff66;background:none;color:#fff;border-radius:99px;padding:7px 13px;min-height:40px;cursor:pointer}#langs [aria-pressed=true]{background:#fff;color:var(--d);font-weight:700}
+h1{font-size:22px;line-height:1.2;margin:0;overflow-wrap:anywhere}#place{opacity:.85;font-size:15px}
+#room{display:flex;align-items:baseline;gap:10px;margin-top:8px}#room b{font-size:54px;line-height:1;overflow-wrap:anywhere}
+main{padding:16px}section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+h2{font-size:19px;margin:0 0 12px;line-height:1.25}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:12px;font-weight:600;line-height:1.25;cursor:pointer;min-height:88px;overflow-wrap:anywhere}.g i{font-style:normal;font-size:28px;line-height:1}
+.g [aria-pressed=true]{border-color:var(--g);background:#e9f6ed}
+.p b{font-size:20px;display:block}.p small{color:var(--mut);font-size:15px;display:block}.p .n{font-size:22px;font-weight:700;letter-spacing:.3px}
+.a{display:flex;gap:10px;margin-top:12px}.a>*{flex:1}
+.b{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;border:1.5px solid var(--g);background:#fff;color:var(--d);font-weight:700;text-decoration:none;text-align:center;padding:8px 12px;cursor:pointer;width:100%}.b.f{background:var(--g);color:#fff}
+label{display:block;font-weight:600;margin:12px 0 4px}input,textarea{width:100%;border:1.5px solid #9aa59e;border-radius:12px;padding:12px;font-size:17px;background:#fff}
+:focus-visible{outline:3px solid #f5b301;outline-offset:2px}
+.m{color:var(--mut);font-size:15px;margin:0 0 10px}.ok{background:#e9f6ed;border-color:var(--g)}.er{color:#b42318;font-weight:600}
+ul{list-style:none;margin:0;padding:0}li{padding:10px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}li:first-child{border:0}li b{color:var(--d);text-align:right}
+footer{text-align:center;color:var(--mut);font-size:14px;padding:4px 16px 28px}
+</style>
+</head>
+<body>
+<div class="top"><img src="../brand/proman-logo-small.png" alt="ProMan"></div>
+<header><div><div id="langs" role="group" aria-label="Language"></div><h1 id="bn"></h1><div id="place"></div><div id="room" hidden><span id="rl"></span><b id="rn"></b></div></div></header>
+<main id="m"></main><footer>Powered by ProMan</footer>
+<script>
+{
+const KEY='AIzaSyATd9F50lAUA-RCVKzNyEEM1KDPSA-QLcc',DB='https://firestore.googleapis.com/v1/projects/listout-c95a3/databases/(default)/documents/';
+const $=i=>document.getElementById(i),ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),ten=p=>String(p||'').replace(/\D/g,'').slice(-10);
+const LN=[['en','English'],['ml','മലയാളം'],['hi','हिन्दी'],['bn','বাংলা'],['or','ଓଡ଼ିଆ']];
+/* order: en, ml, hi, bn, or. Hindi, Bengali and Odia still to be checked by native speakers. */
+const W={
+room:['Room','റൂം','कमरा','রুম','ରୁମ୍'],care:['Caretaker','കെയർടേക്കർ','केयरटेकर','কেয়ারটেকার','କେୟାରଟେକର'],rec:['Reception','റിസപ്ഷൻ','रिसेप्शन','রিসেপশন','ରିସେପ୍ସନ୍'],main:['Who to contact','ബന്ധപ്പെടേണ്ടയാൾ','संपर्क करें','যোগাযোগ','ଯୋଗାଯୋଗ'],
+what:['What is the problem?','എന്താണ് പ്രശ്നം?','क्या समस्या है?','কী সমস্যা?','କ’ଣ ସମସ୍ୟା?'],need:['What do you need?','നിങ്ങൾക്ക് എന്താണ് വേണ്ടത്?','आपको क्या चाहिए?','আপনার কী দরকার?','ଆପଣଙ୍କୁ କ’ଣ ଦରକାର?'],
+want:['I need a room','എനിക്ക് റൂം വേണം','मुझे कमरा चाहिए','আমার রুম দরকার','ମୋତେ ରୁମ୍ ଦରକାର'],
+plumb:['Water, plumbing','വെള്ളം, പ്ലംബിംഗ്','पानी, प्लंबिंग','জল, প্লাম্বিং','ପାଣି, ପ୍ଲମ୍ବିଂ'],elec:['Electricity','കറന്റ്, ഇലക്ട്രിക്കൽ','बिजली','বিদ্যুৎ','ବିଦ୍ୟୁତ୍'],ac:['AC, fridge, washing machine','AC, ഫ്രിഡ്ജ്, വാഷിംഗ് മെഷീൻ','एसी, फ्रिज, वॉशिंग मशीन','এসি, ফ্রিজ, ওয়াশিং মেশিন','ଏସି, ଫ୍ରିଜ୍, ୱାସିଂ ମେସିନ୍'],lift:['Lift','ലിഫ്റ്റ്','लिफ्ट','লিফট','ଲିଫ୍ଟ'],net:['Internet, TV','ഇന്റർനെറ്റ്, ടിവി','इंटरनेट, टीवी','ইন্টারনেট, টিভি','ଇଣ୍ଟରନେଟ୍, ଟିଭି'],
+repair:['Door, lock, other repair','വാതിൽ, ലോക്ക്, മറ്റ് റിപ്പയർ','दरवाज़ा, ताला, अन्य मरम्मत','দরজা, তালা, অন্য মেরামত','କବାଟ, ତାଲା, ଅନ୍ୟ ମରାମତି'],clean:['Cleaning, waste','ക്ലീനിംഗ്, മാലിന്യം','सफाई, कचरा','পরিষ্কার, আবর্জনা','ସଫେଇ, ଅଳିଆ'],food:['Food, room service','ഭക്ഷണം, റൂം സർവീസ്','खाना, रूम सर्विस','খাবার, রুম সার্ভিস','ଖାଦ୍ୟ, ରୁମ୍ ସର୍ଭିସ୍'],sec:['Security, emergency','സെക്യൂരിറ്റി, അടിയന്തരം','सुरक्षा, आपातकाल','নিরাপত্তা, জরুরি','ସୁରକ୍ଷା, ଜରୁରୀ'],rent:['Rent, payment','വാടക, പണം','किराया, भुगतान','ভাড়া, টাকা','ଭଡ଼ା, ଟଙ୍କା'],book:['Booking, reception','ബുക്കിംഗ്, റിസപ്ഷൻ','बुकिंग, रिसेप्शन','বুকিং, রিসেপশন','ବୁକିଂ, ରିସେପ୍ସନ୍'],other:['Something else','മറ്റെന്തെങ്കിലും','कुछ और','অন্য কিছু','ଅନ୍ୟ କିଛି'],
+callp:['Contact this person','ഈ ആളെ ബന്ധപ്പെടുക','इनसे संपर्क करें','এঁর সঙ্গে যোগাযোগ করুন','ଏହାଙ୍କ ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ'],call:['Call','വിളിക്കുക','कॉल करें','কল করুন','କଲ୍ କରନ୍ତୁ'],
+send:['Send a message in the app','ആപ്പ് വഴി അയക്കുക','ऐप से संदेश भेजें','অ্যাপে মেসেজ পাঠান','ଆପରେ ମେସେଜ୍ ପଠାନ୍ତୁ'],go:['Send','അയക്കുക','भेजें','পাঠান','ପଠାନ୍ତୁ'],name:['Your name','നിങ്ങളുടെ പേര്','आपका नाम','আপনার নাম','ଆପଣଙ୍କ ନାମ'],phone:['Your mobile number','നിങ്ങളുടെ മൊബൈൽ നമ്പർ','आपका मोबाइल नंबर','আপনার মোবাইল নম্বর','ଆପଣଙ୍କ ମୋବାଇଲ୍ ନମ୍ବର'],
+rno:['Room number','റൂം നമ്പർ','कमरा नंबर','রুম নম্বর','ରୁମ୍ ନମ୍ବର'],text:['Tell us more (optional)','കൂടുതൽ വിവരം (വേണമെങ്കിൽ)','और बताएं (ज़रूरी नहीं)','আরও বলুন (ঐচ্ছিক)','ଅଧିକ କୁହନ୍ତୁ (ଇଚ୍ଛାଧୀନ)'],
+sent:['Message sent','മെസ്സേജ് അയച്ചു','संदेश भेज दिया गया','মেসেজ পাঠানো হয়েছে','ମେସେଜ୍ ପଠାଗଲା'],sent2:['They see it when they open their app. If it is urgent, call.','അവർ ആപ്പ് തുറക്കുമ്പോൾ ഇത് കാണും. അത്യാവശ്യമെങ്കിൽ വിളിക്കുക.','ऐप खोलने पर उन्हें यह दिखेगा। ज़रूरी हो तो कॉल करें।','অ্যাপ খুললে তাঁরা এটি দেখবেন। জরুরি হলে কল করুন।','ଆପ୍ ଖୋଲିଲେ ସେମାନେ ଏହା ଦେଖିବେ। ଜରୁରୀ ହେଲେ କଲ୍ କରନ୍ତୁ।'],
+fail:['Could not send. Please call or use WhatsApp.','അയക്കാനായില്ല. വിളിക്കുകയോ WhatsApp അയക്കുകയോ ചെയ്യുക.','भेजा नहीं जा सका। कॉल या WhatsApp करें।','পাঠানো যায়নি। কল বা WhatsApp করুন।','ପଠାଯାଇପାରିଲା ନାହିଁ। କଲ୍ କିମ୍ବା WhatsApp କରନ୍ତୁ।'],bad:['Write your name and a 10-digit number','പേരും 10 അക്ക നമ്പറും എഴുതുക','नाम और 10 अंकों का नंबर लिखें','নাম ও ১০ সংখ্যার নম্বর লিখুন','ନାମ ଓ ୧୦ ଅଙ୍କର ନମ୍ବର ଲେଖନ୍ତୁ'],
+mine:['Messages you sent','നിങ്ങൾ അയച്ചവ','आपके भेजे संदेश','আপনার পাঠানো মেসেজ','ଆପଣ ପଠାଇଥିବା ମେସେଜ୍'],s_new:['Sent','അയച്ചു','भेजा गया','পাঠানো হয়েছে','ପଠାଗଲା'],s_seen:['Seen','കണ്ടു','देख लिया','দেখেছেন','ଦେଖିଲେ'],s_come:['Coming','വരുന്നുണ്ട്','आ रहे हैं','আসছেন','ଆସୁଛନ୍ତି'],s_done:['Fixed','ശരിയാക്കി','ठीक हो गया','ঠিক হয়েছে','ଠିକ୍ ହେଲା'],
+app:['The ProMan app','ProMan ആപ്പ്','ProMan ऐप','ProMan অ্যাপ','ProMan ଆପ୍'],app2:['Install it and log in with your mobile number and a password: your rent, receipts and messages in one place.','ഇൻസ്റ്റാൾ ചെയ്ത് മൊബൈൽ നമ്പറും പാസ്‌വേഡും വെച്ച് ലോഗിൻ ചെയ്യുക: വാടക, രസീത്, മെസ്സേജ് എല്ലാം ഒരിടത്ത്.','इंस्टॉल करें और मोबाइल नंबर व पासवर्ड से लॉगिन करें: किराया, रसीद और संदेश एक जगह।','ইনস্টল করে মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন: ভাড়া, রসিদ ও মেসেজ এক জায়গায়।','ଇନଷ୍ଟଲ୍ କରି ମୋବାଇଲ୍ ନମ୍ବର ଓ ପାସୱାର୍ଡରେ ଲଗଇନ୍ କରନ୍ତୁ: ଭଡ଼ା, ରସିଦ ଓ ମେସେଜ୍ ଗୋଟିଏ ସ୍ଥାନରେ।'],instb:['Install the app','ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക','ऐप इंस्टॉल करें','অ্যাপ ইনস্টল করুন','ଆପ୍ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ'],login:['Log in / new account','ലോഗിൻ / പുതിയ അക്കൗണ്ട്','लॉगिन / नया खाता','লগইন / নতুন অ্যাকাউন্ট','ଲଗଇନ୍ / ନୂଆ ଖାତା'],
+ios:['To install: tap the Share button, then “Add to Home Screen”.','ഇൻസ്റ്റാൾ ചെയ്യാൻ: Share ബട്ടൺ അമർത്തി “Add to Home Screen” അമർത്തുക.','इंस्टॉल: Share बटन दबाएं, फिर “Add to Home Screen”।','ইনস্টল: Share বোতাম চাপুন, তারপর “Add to Home Screen”।','ଇନଷ୍ଟଲ୍: Share ବଟନ୍ ଦବାନ୍ତୁ, ତା’ପରେ “Add to Home Screen”।'],andr:['To install: tap ⋮ at the top right, then “Install app” or “Add to Home screen”.','ഇൻസ്റ്റാൾ ചെയ്യാൻ: മുകളിലെ ⋮ അമർത്തി “Install app” / “Add to Home screen” അമർത്തുക.','इंस्टॉल: ऊपर ⋮ दबाएं, फिर “Install app” या “Add to Home screen”।','ইনস্টল: উপরে ⋮ চাপুন, তারপর “Install app” বা “Add to Home screen”।','ଇନଷ୍ଟଲ୍: ଉପରେ ⋮ ଦବାନ୍ତୁ, ତା’ପରେ “Install app” କିମ୍ବା “Add to Home screen”।'],
+load:['Loading…','ലോഡ് ചെയ്യുന്നു…','लोड हो रहा है…','লোড হচ্ছে…','ଲୋଡ୍ ହେଉଛି…'],none:['The contact numbers could not be opened. Check the internet and scan again.','നമ്പറുകൾ തുറക്കാനായില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും സ്കാൻ ചെയ്യുക.','नंबर नहीं खुल सके। इंटरनेट देखें और फिर स्कैन करें।','নম্বর খোলা যায়নি। ইন্টারনেট দেখে আবার স্ক্যান করুন।','ନମ୍ବର ଖୋଲିଲା ନାହିଁ। ଇଣ୍ଟରନେଟ୍ ଦେଖି ପୁଣି ସ୍କାନ୍ କରନ୍ତୁ।'],noqr:['Scan the QR on the door or at the building.','വാതിലിലോ ബിൽഡിങ്ങിലോ ഉള്ള QR സ്കാൻ ചെയ്യുക.','दरवाज़े या बिल्डिंग का QR स्कैन करें।','দরজা বা বিল্ডিংয়ের QR স্ক্যান করুন।','କବାଟ କିମ୍ବା ବିଲ୍ଡିଂର QR ସ୍କାନ୍ କରନ୍ତୁ।']};
+const IC={want:'🛏',plumb:'🚰',elec:'💡',ac:'❄️',lift:'🛗',net:'📶',repair:'🔧',clean:'🧹',food:'🍽',sec:'🛡',rent:'₹',book:'🛎',other:'💬'};
+let L=LN.findIndex(x=>x[0]===ls('proman_rlang'));if(L<0)L=0;const t=k=>(W[k]||[k])[L]||(W[k]||[k])[0];
+let tok='',rid='',rno='',D=null,state='load',pick='',busy=false,msg='',kv={},EV=null,sent=[];
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),alone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();EV=e;if(state==='ok')draw()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
+/* the cloud over plain web requests, so that the page is small and opens fast on a slow line */
+const un=v=>v==null?null:'stringValue' in v?v.stringValue:'integerValue' in v?+v.integerValue:'doubleValue' in v?v.doubleValue:'booleanValue' in v?v.booleanValue:v.arrayValue?(v.arrayValue.values||[]).map(un):v.mapValue?Object.fromEntries(Object.entries(v.mapValue.fields||{}).map(([k,x])=>[k,un(x)])):null;
+const wr=v=>typeof v==='number'?{integerValue:String(v)}:Array.isArray(v)?{arrayValue:{values:v.map(wr)}}:{stringValue:String(v)};
+async function get(p){const r=await fetch(DB+p+'?key='+KEY,{cache:'no-store'});if(!r.ok)throw r.status;const j=await r.json();return un({mapValue:{fields:j.fields}})}
+const mem=()=>{try{return JSON.parse(ls('proman_rmine')||'[]')}catch{return[]}};
+let addr='';
+async function open(){
+ addr=location.hash.slice(1)||ls('proman_rlast')||'';if(!location.hash&&addr)history.replaceState(null,'','#'+addr);
+ const a=addr.split('/');tok=a[0]||'';rid=a[1]||'';rno=a.slice(2).join('/');try{rno=decodeURIComponent(rno)}catch{}
+ if(!/^q[A-Za-z0-9_-]{4,60}$/.test(tok)||(rid&&!/^[A-Za-z0-9_-]{1,60}$/.test(rid))){tok='';state='noqr';return draw()}
+ ls('proman_rlast',addr);
+ // a phone that already manages rooms in ProMan goes straight to the room there; ProMan sends it back (?c=1) when the room is not its own
+ if(rid&&ls('proman_team')==='1'&&!/[?&]c=1/.test(location.search)){location.replace('../#room='+addr);return}
+ state='load';draw();
+ try{D=await get('promanGF/'+tok);ls('proman_rc_'+tok,JSON.stringify(D))}catch(e){try{D=JSON.parse(ls('proman_rc_'+tok)||'null')}catch{D=null}}
+ state=D?'ok':'none';sent=mem().filter(x=>x.tok===tok).slice(0,8);draw();
+ for(const x of sent)if(x.st!=='done')get('rjob/'+x.id).then(r=>{x.st=r.st;draw()}).catch(()=>{});
+}
+const B=()=>(D.cts&&D.cts[0])||{},stay=()=>['resort','hotel','homestay','hall','cowork'].includes(D.ptype);
+const main=()=>B().m||(D.phone?{n:'',p:D.phone}:null),care=()=>{const c=rid&&(B().c||{})[rid];return c?{n:c.n,p:c.p}:null};
+const issues=()=>B().i||[],who=k=>k==='want'?main():issues().find(x=>x.k===k)||care()||main();
+const lab=x=>x.k==='other'&&x.l?x.l:t(x.k);
+const waTxt=k=>[D.name,rno&&W.room[0]+' '+rno,k&&k!=='other'&&W[k][0],kv.x].filter(Boolean).join(' · ');
+const person=(p,k,role)=>`<div class="p"><small>${esc(role)}</small>${p.n?`<b>${esc(p.n)}</b>`:''}<span class="n">${esc(p.p)}</span></div><div class="a"><a class="b f" href="tel:+91${esc(p.p)}">📞 ${esc(t('call'))}</a><a class="b" target="_blank" rel="noopener" href="https://wa.me/91${esc(p.p)}?text=${encodeURIComponent(waTxt(k))}">WhatsApp</a></div>`;
+function keep(){for(const [k,i] of [['n','f-n'],['p','f-p'],['r','f-r'],['x','f-x']]){const e=$(i);if(e)kv[k]=e.value}}
+function draw(){
+ keep();document.documentElement.lang=LN[L][0];$('langs').innerHTML=LN.map(([k,n],i)=>`<button type="button" lang="${k}" data-l="${i}" aria-pressed="${i===L}">${n}</button>`).join('');
+ $('bn').textContent=D?D.name:'';$('place').textContent=D?D.place||'':'';$('room').hidden=!rno;$('rl').textContent=t('room');$('rn').textContent=rno;
+ const M=$('m');if(state!=='ok'){M.innerHTML=`<section role="status">${esc(t(state))}</section>`+(state==='load'?'':appBox());return}
+ const c=care()||main(),K=[...(rid?[]:[{k:'want'}]),...issues()];if(!K.some(x=>x.k==='other'))K.push({k:'other'});
+ const w=pick&&who(pick);
+ M.innerHTML=(msg==='sent'?`<section class="ok" role="status"><h2>✓ ${esc(t('sent'))}</h2>${esc(t('sent2'))}</section>`:'')
+ +(c?`<section>${person(c,'',t(care()?'care':stay()?'rec':'main'))}</section>`:'')
+ +`<section><h2>${esc(t(rid&&!stay()?'what':'need'))}</h2><div class="g">${K.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${pick===x.k}"><i>${IC[x.k]||'💬'}</i>${esc(lab(x))}</button>`).join('')}</div></section>`
+ +(pick?`<section id="sel">${w?`<h2>${esc(t('callp'))}</h2>${person(w,pick,lab(K.find(x=>x.k===pick)||{k:pick}))}`:''}
+  <form id="f"><h2 style="margin-top:22px">${esc(t('send'))}</h2>${rid||pick==='want'?'':`<label for="f-r">${esc(t('rno'))}</label><input id="f-r" maxlength="20" value="${esc(kv.r||'')}">`}
+  <label for="f-n">${esc(t('name'))}</label><input id="f-n" autocomplete="name" maxlength="60" value="${esc(kv.n??ls('proman_rn')??'')}"><label for="f-p">${esc(t('phone'))}</label><input id="f-p" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" value="${esc(kv.p??ls('proman_rp')??'')}">
+  <label for="f-x">${esc(t('text'))}</label><textarea id="f-x" rows="3" maxlength="300">${esc(kv.x||'')}</textarea>${msg==='bad'||msg==='fail'?`<p class="er" role="alert">${esc(t(msg))}</p>`:''}
+  <button class="b f" style="margin-top:14px" ${busy?'disabled':''}>${esc(t('go'))}</button></form></section>`:'')
+ +(sent.length?`<section><h2>${esc(t('mine'))}</h2><ul>${sent.map(x=>`<li><span>${esc(t(x.k))}${x.room?' · '+esc(x.room):''}<br><small>${esc(new Date(x.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</small></span><b>${esc(t('s_'+(x.st||'new')))}</b></li>`).join('')}</ul></section>`:'')+appBox();
+}
+const appBox=()=>`<section><h2>${esc(t('app'))}</h2><p class="m">${esc(t('app2'))}</p>${alone?'':EV?`<button type="button" class="b f" id="ins">📲 ${esc(t('instb'))}</button>`:`<p style="margin:0">📲 ${esc(t(ios?'ios':'andr'))}</p>`}<div class="a"><a class="b" href="../${tok?'#room='+esc(addr):''}">${esc(t('login'))}</a></div></section>`;
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.l){L=+b.dataset.l;ls('proman_rlang',LN[L][0]);return draw()}
+ if(b.dataset.k){pick=b.dataset.k;msg='';draw();$('sel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
+ if(b.id==='ins'&&EV){const v=EV;EV=null;v.prompt();await v.userChoice.catch(()=>{});draw()}});
+document.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;keep();
+ const n=(kv.n||'').trim(),p=ten(kv.p);if(!n||!/^[6-9]\d{9}$/.test(p)){msg='bad';return draw()}
+ ls('proman_rn',n);ls('proman_rp',p);busy=true;draw();
+ // the id starts with the time turned round, so the newest come first without an extra index
+ const w=who(pick),c=care()||main(),id=(9e12-Date.now()).toString(36).padStart(9,'0')+Array.from(crypto.getRandomValues(new Uint8Array(14)),x=>'abcdefghijklmnopqrstuvwxyz234567'[x%32]).join('');
+ const room=rno||(pick==='want'?'':(kv.r||'').trim()),tos=[...new Set([w,c].filter(Boolean).map(x=>'91'+x.p))];
+ const d={tok,pid:D.pid,ownerUid:D.ownerUid,b:String(D.name||'').slice(0,100),room:room.slice(0,20),rid,k:pick,text:(kv.x||'').trim().slice(0,300),n:n.slice(0,60),ph:p,tos,tn:String(w&&w.n||'').slice(0,60),lang:LN[L][0],st:'new',at:Date.now()};
+ try{const r=await fetch(DB+'rjob?documentId='+id+'&key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:Object.fromEntries(Object.entries(d).map(([k,v])=>[k,wr(v)]))})});if(!r.ok)throw r.status;
+  const x={id,tok,k:pick,room,at:d.at,st:'new'};ls('proman_rmine',JSON.stringify([x,...mem()].slice(0,30)));sent=[x,...sent].slice(0,8);pick='';const f=$('f-x');if(f)f.value='';kv.x='';msg='sent'}
+ catch(er){console.log('rjob',er);msg='fail'}
+ busy=false;draw();if(msg==='sent')scrollTo(0,0)});
+addEventListener('hashchange',()=>{pick='';msg='';D=null;open()});open();
+}
+</script>
+</body>
+</html>
