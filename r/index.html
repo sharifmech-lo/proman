@@ -115,7 +115,7 @@ const vBox=()=>{const L=vfor();if(!L.length)return '';const w=care()||main();
  +(V?`<div style="margin-top:14px" role="status">${V.st==='ask'?`<form id="vf"><p style="margin:0">${esc(t('askp'))}</p><label for="f-n">${esc(t('name'))}</label><input id="f-n" autocomplete="name" maxlength="60" value="${esc(kv.n??ls('proman_rn')??'')}"><label for="f-p">${esc(t('phone'))}</label><input id="f-p" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" value="${esc(kv.p??ls('proman_rp')??'')}">${V.er?`<p class="er" role="alert">${esc(t(V.er))}</p>`:''}<button class="b f" style="margin-top:14px" ${V.busy?'disabled':''}>🙋 ${esc(t('askb'))}</button></form>`
   :`<p style="margin:0">${esc(t(V.st))}</p>${V.st==='wait'?`<div class="a"><button type="button" class="b" data-vw="${esc(V.rid)}">🔄 ${esc(t('chk'))}</button></div>`:''}${['wait','deny'].includes(V.st)&&w?`<div class="a"><a class="b f" href="tel:+91${esc(w.p)}">📞 ${esc(t('call'))}</a><a class="b" target="_blank" rel="noopener" href="https://wa.me/91${esc(w.p)}?text=${encodeURIComponent([D.name,W.room[0]+' '+V.c.no,'I asked to see the 3D view. '+(kv.n||ls('proman_rn')||'')].join(' · '))}">WhatsApp</a></div>`:''}`}</div>`:'')+'</section>'};
 const B=()=>(D.cts&&D.cts[0])||{},stay=()=>['resort','hotel','homestay','hall','cowork'].includes(D.ptype);
-const main=()=>B().m||(D.phone?{n:'',p:D.phone}:null),care=()=>{const c=rid&&(B().c||{})[rid];return c?{n:c.n,p:c.p}:null};
+const main=()=>B().m||(D.phone?{n:'',p:D.phone}:null),care=()=>{const c=rid&&(B().c||{})[rid];return c?{n:c.n,p:c.p}:B().bc||null};   // the room's own caretaker, else the building's
 const issues=()=>B().i||[],who=k=>k==='want'?main():issues().find(x=>x.k===k)||care()||main();
 // how many are vacant: only on the building's own QR; a stay keeps one number per night, so an old card shows nothing rather than a wrong number
 const free=()=>{const v=B().v;if(rid||!v)return null;if(!v.d)return v.n;const d=new Date(),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return v.d[k]??null};
@@ -133,7 +133,7 @@ function draw(){
  M.innerHTML=(msg==='sent'?`<section class="ok" role="status"><h2>✓ ${esc(t('sent'))}</h2>${esc(t('sent2'))}</section>`:'')
 +(free()!=null?`<section class="${free()?'ok':''}">${free()?`<div class="p"><small>${esc(t(stay()?'vact':'vac'))}</small><b style="font-size:44px;line-height:1.1">${+free()}</b></div>`:`<h2 style="margin:0">${esc(t('vac0'))}</h2>`}<div class="a"><button type="button" class="b f" data-k="want">🛏 ${esc(t('want'))}</button></div></section>`:'')
  +vBox()
- +(c?`<section>${person(c,'',t(care()?'care':stay()?'rec':'main'))}</section>`:'')
+ +(c?`<section>${person(c,'',t(care()?'care':stay()?'rec':'main'))}${care()&&main()&&main().p!==c.p?`<div style="height:18px"></div>${person(main(),'',t(stay()?'rec':'main'))}`:''}</section>`:'')
  +`<section><h2>${esc(t(rid&&!stay()?'what':'need'))}</h2><div class="g">${K.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${pick===x.k}"><i>${IC[x.k]||'💬'}</i>${esc(lab(x))}</button>`).join('')}</div></section>`
  +(pick?`<section id="sel">${w?`<h2>${esc(t('callp'))}</h2>${person(w,pick,lab(K.find(x=>x.k===pick)||{k:pick}))}`:''}
   <form id="f"><h2 style="margin-top:22px">${esc(t('send'))}</h2>${rid||pick==='want'?'':`<label for="f-r">${esc(t('rno'))}</label><input id="f-r" maxlength="20" value="${esc(kv.r||'')}">`}
