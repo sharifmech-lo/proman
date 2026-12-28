@@ -2923,16 +2923,20 @@ function rqMain(P){const c=gfContacts(P)[0];return c?{n:c.n||'',p:c.p}:null}
 function rqIssues(P){const H={};(P.helps||[]).forEach(h=>{if(h&&p10(h.p))H[h.f]=h});const m=rqMain(P),st=isStay(P),base=st?['plumb','elec','clean','food']:['plumb','elec','repair','clean','rent'];
   return RISS.map(k=>{let h=H[k];if(!h&&['plumb','elec'].includes(k))h=H.repair;if(!h&&base.includes(k))h=m;return h?{k,n:h.n||'',p:p10(h.p),...(k==='other'&&H.other?.l?{l:H.other.l}:{})}:null}).filter(Boolean)}
 /* how many rooms are vacant, for the building's QR (owner, 28 Dec 2026). Only the number, never which room. A stay: the free ones for each of the next 45 nights */
-const rqFree=(P,d)=>unitsOf(P.id).filter(u=>isDorm(u)?bedsUsed(P.id,u.id,d)<num(u.beds):!booksOf(P.id).some(b=>blocks(b)&&(b.units||[]).includes(u.id)&&b.in<=d&&b.out>d)).length;
-function rqVac(P){if(P.qrv===0||!rqRooms(P).length)return null;if(!isStay(P))return {n:roomsOf(P.id).filter(isVac).length};const d={},t=iso(new Date());for(let i=0;i<45;i++){const k=addDays(t,i);d[k]=rqFree(P,k)}return {d}}
+const rqFree=(P,d,L)=>(L||unitsOf(P.id)).filter(u=>isDorm(u)?bedsUsed(P.id,u.id,d)<num(u.beds):!booksOf(P.id).some(b=>blocks(b)&&(b.units||[]).includes(u.id)&&b.in<=d&&b.out>d)).length;
+// also how many rooms there are, and the same for each kind of room (owner, 28 Dec 2026, 5:43 am): t = total, y = kinds [{e,m,t,n or d}]
+function rqVac(P){const R=rqRooms(P);if(P.qrv===0||!R.length)return null;const st=isStay(P),t=iso(new Date()),G={},two=(a,k)=>{const x=a.find(z=>z[0]===k);return x?[x[2],x[1]]:[k,k]};
+  R.forEach(r=>{const n=st&&String(r.tname||'').trim(),[m,e]=n?[n,n]:st?two(UTYPE,r.utype||'room').reverse():r.layout?two(LAYOUT,r.layout).reverse():['മറ്റുള്ളവ','Other rooms'],g=G[e.toLowerCase()]||(G[e.toLowerCase()]={e,m,L:[]});g.L.push(r)});
+  const cnt=L=>{if(!st)return {t:L.length,n:L.filter(isVac).length};const d={};for(let i=0;i<45;i++){const k=addDays(t,i);d[k]=rqFree(P,k,L)}return {t:L.length,d}},ks=Object.values(G).slice(0,10);
+  return {...cnt(R),...(ks.length>1||R.some(r=>st||r.layout)?{y:ks.map(g=>({e:g.e,m:g.m,...cnt(g.L)}))}:{})}}
 const rqNow=P=>{const v=rqVac(P);return v?v.d?v.d[iso(new Date())]:v.n:null},rqT={};
 // a room or booking changed: the QR follows by itself, a moment later, once
 const rqTouch=pid=>{if(!allProps()[pid]?.qr||Store.mode!=='db')return;clearTimeout(rqT[pid]);rqT[pid]=setTimeout(()=>rqAgain(pid),1500)};
-function rqDaily(){if(S.rqDay||!S.ready||Store.mode!=='db'||Store.anon())return;S.rqDay=1;setTimeout(()=>{const t=iso(new Date());for(const P of Object.values(allProps()))if(P.qr&&lsGet('proman_qrd_'+P.id)!==t)rqAgain(P.id)},9000)}
+function rqDaily(){if(S.rqDay||!S.ready||Store.mode!=='db'||Store.anon())return;S.rqDay=1;setTimeout(()=>{const t=iso(new Date())+'b';for(const P of Object.values(allProps()))if(P.qr&&lsGet('proman_qrd_'+P.id)!==t)rqAgain(P.id)},9000)}
 async function rqPub(P){if(Store.mode!=='db')throw new Error('offline');const {F,db}=Store.fb,v=rqVac(P),i=rqIssues(P),m=rqMain(P),c={};rqRooms(P).forEach(r=>{if(p10(r.care?.p))c[r.id]={n:r.care.n||'',p:p10(r.care.p)}});
   // rules: the numbers a message may be addressed to (checked by the cloud)
   const nums=[...new Set([...i,m,...Object.values(c)].filter(Boolean).map(x=>'91'+x.p))].join(',');
-  await F.setDoc(F.doc(db,'promanGF',rqTok(P)),clean({ownerUid:ownerOf(P),pid:P.id,name:P.name||DEF_NAME(),place:P.location||'',ptype:P.ptype||'',phone:m?.p||'',rules:nums,at:Date.now(),cts:[{i,m:m||null,c,...(v?{v}:{})}]}));lsSet('proman_qrd_'+P.id,iso(new Date()))}
+  await F.setDoc(F.doc(db,'promanGF',rqTok(P)),clean({ownerUid:ownerOf(P),pid:P.id,name:P.name||DEF_NAME(),place:P.location||'',ptype:P.ptype||'',phone:m?.p||'',rules:nums,at:Date.now(),cts:[{i,m:m||null,c,...(v?{v}:{})}]}));lsSet('proman_qrd_'+P.id,iso(new Date())+'b')}
 const rqAgain=pid=>{const P=allProps()[pid];if(P?.qr)rqPub(P).catch(e=>console.log('qr',e))};
 let RQ=null,rqLogo=null;
 const rqLib=()=>new Promise((ok,no)=>{if(window.qrcode)return ok();const s=document.createElement('script');s.src='lib/qrcode.js';s.onload=ok;s.onerror=no;document.head.append(s)});
