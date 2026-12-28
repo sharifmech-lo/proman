@@ -837,7 +837,7 @@ function setLang(l,save=true){LANG=l;if(save)setLang.touched=true;try{localStora
 function applyStatic(){
   document.documentElement.lang=LANG==='en'?'en':'ml';
   const set=(sel,ml,en)=>{const e=$(sel);if(e)e.textContent=T(ml,en)};
-  set('#tagline','ഇതിപ്പോൾ എളുപ്പമാണ്','It’s easy now');
+  set('#tagline','It’s easy now','It’s easy now');
   $('#lang').textContent=LANG==='en'?'മലയാളം':'English';
   set('#open-set','✏️ എഡിറ്റ്','✏️ Edit property');set('#team','ടീം / ഷെയർ','Team / share');set('#back','← പ്രോപ്പർട്ടികൾ','← Properties');
   set('#l-rooms','റൂമുകൾ (താമസമുള്ളത്)','Rooms (occupied)');
