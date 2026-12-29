@@ -148,7 +148,8 @@ const pay=()=>B().pay,payBox=()=>{const P=pay();if(!P)return '';const gap='<div 
  return `<h2>${esc(t('rent'))}</h2>`+[P.c&&`<div class="p"><small>💵 ${esc(t('pcash'))}</small><b>${esc([P.c.n,role(P.c.w)].filter(Boolean).join(' · '))}</b><span class="n">${esc(P.c.p)}</span></div><div class="a"><a class="b f" href="tel:+91${esc(P.c.p)}">📞 ${esc(t('call'))}</a></div>`,P.u&&nm('📱 '+t('pupi'),{n:P.u.n||' '})+[P.u.no,P.u.id].filter(Boolean).map(row).join(''),P.z&&nm('📸 '+t('pshot'),P.z)+wa(P.z)].filter(Boolean).join(gap)+gap};
 const person=(p,k,role)=>`<div class="p"><small>${esc(role)}</small>${p.n?`<b>${esc(p.n)}</b>`:''}<span class="n">${esc(p.p)}</span></div><div class="a"><a class="b f" href="tel:+91${esc(p.p)}">📞 ${esc(t('call'))}</a><a class="b" target="_blank" rel="noopener" href="https://wa.me/91${esc(p.p)}?text=${encodeURIComponent(waTxt(k))}">WhatsApp</a></div>`;
 function keep(){for(const [k,i] of [['n','f-n'],['p','f-p'],['r','f-r'],['x','f-x']]){const e=$(i);if(e)kv[k]=e.value}}
-function draw(){
+function draw(){if(D&&!keyM&&rid){const q=(B().rn||{})[rid];if(q)rno=q}   // the room got a new number after this QR was printed
+
  keep();document.documentElement.lang=LN[L][0];$('langs').innerHTML=LN.map(([k,n],i)=>`<button type="button" lang="${k}" data-l="${i}" aria-pressed="${i===L}">${n}</button>`).join('');
  $('bn').textContent=keyM?'🔑 '+t('key'):D?D.name:'';$('place').textContent=D&&!keyM?D.place||'':'';$('room').hidden=!rno||keyM;$('rl').textContent=t('room');$('rn').textContent=rno;$('bz').textContent=D&&!keyM&&rid&&(B().bn||{})[rid]||'';
  $('tg').textContent=t('tag');const dk=$('dock');dk.hidden=false;dk.innerHTML=(alone?'':`<button type="button" class="b f" id="ins">📲 ${esc(t('instb'))}</button>`)+`<a class="b" href="../${tok&&!keyM?'#room='+esc(addr):''}">🌐 ${esc(t('web'))}</a>`;
