@@ -3377,7 +3377,8 @@ setTimeout(pushStats,6000);setInterval(()=>{if(document.visibilityState==='visib
 addEventListener('popstate',e=>{const st=e.state&&e.state.pm;if(!st)return;NAVBUSY=true;S.hub=st.h;if(st.m)S.settings.mode=st.m;S.cur=st.c;S.sec=st.s;S.bsub=st.b;S.find=null;
   try{closeSheet()}catch(er){}NAVK=JSON.stringify(st);try{render()}finally{NAVBUSY=false}drawNav();try{scrollTo(0,0)}catch(er){}});
 function drawNav(){let n=document.getElementById('navb');if(!S.login||CALONLY){if(n)n.style.display='none';return}
-  if(!n){n=document.createElement('div');n.id='navb';n.style.cssText='position:sticky;top:0;z-index:40;display:flex;gap:6px;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-bottom:1px solid rgba(0,0,0,.08)';
+  if(n&&n.dataset.l!==LANG){n.remove();n=null}
+  if(!n){n=document.createElement('div');n.id='navb';n.dataset.l=LANG;n.style.cssText='position:sticky;top:0;z-index:40;display:flex;gap:6px;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-bottom:1px solid rgba(0,0,0,.08)';
     const b=(id,t,l)=>`<button id="${id}" type="button" aria-label="${l}" title="${l}" style="min-width:42px;height:36px;border-radius:10px;border:1px solid rgba(0,0,0,.15);background:#fff;font-size:18px;cursor:pointer;padding:0 10px">${t}</button>`;
     n.innerHTML=b('nv-back','‹',T('പിന്നോട്ട്','Back'))+b('nv-fwd','›',T('മുന്നോട്ട്','Forward'))+b('nv-home','⌂ '+T('ഹോം','Home'),T('ഹോം','Home'))+b('nv-find','🔍 '+T('തിരയുക','Search'),T('പ്രോപ്പർട്ടി തിരയുക','Find a property'));document.body.prepend(n);
     n.querySelector('#nv-find').onclick=()=>{S.settings.mode='find';S.hub=false;S.cur=null;S.find=null;S.sec='all';try{closeSheet()}catch(e){}Store.saveSettings();render();try{scrollTo(0,0)}catch(e){}};
