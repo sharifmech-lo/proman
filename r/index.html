@@ -38,7 +38,7 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:4px 16px 28px}
 </head>
 <body>
 <div class="top"><img src="../brand/proman-logo-small.png" alt="ProMan"></div>
-<header><div><div id="langs" role="group" aria-label="Language"></div><h1 id="bn"></h1><div id="place"></div><div id="room" hidden><span id="rl"></span><b id="rn"></b></div></div></header>
+<header><div><div id="langs" role="group" aria-label="Language"></div><h1 id="bn"></h1><div id="place"></div><div id="room" hidden><span id="rl"></span><b id="rn"></b></div><div id="bz" style="font-size:22px;font-weight:700;margin-top:6px;overflow-wrap:anywhere"></div></div></header>
 <main id="m"></main><footer>Powered by ProMan<br><span id="tg"></span></footer><nav id="dock" hidden></nav>
 <script>
 {
@@ -150,7 +150,7 @@ const person=(p,k,role)=>`<div class="p"><small>${esc(role)}</small>${p.n?`<b>${
 function keep(){for(const [k,i] of [['n','f-n'],['p','f-p'],['r','f-r'],['x','f-x']]){const e=$(i);if(e)kv[k]=e.value}}
 function draw(){
  keep();document.documentElement.lang=LN[L][0];$('langs').innerHTML=LN.map(([k,n],i)=>`<button type="button" lang="${k}" data-l="${i}" aria-pressed="${i===L}">${n}</button>`).join('');
- $('bn').textContent=keyM?'🔑 '+t('key'):D?D.name:'';$('place').textContent=D&&!keyM?D.place||'':'';$('room').hidden=!rno||keyM;$('rl').textContent=t('room');$('rn').textContent=rno;
+ $('bn').textContent=keyM?'🔑 '+t('key'):D?D.name:'';$('place').textContent=D&&!keyM?D.place||'':'';$('room').hidden=!rno||keyM;$('rl').textContent=t('room');$('rn').textContent=rno;$('bz').textContent=D&&!keyM&&rid&&(B().bn||{})[rid]||'';
  $('tg').textContent=t('tag');const dk=$('dock');dk.hidden=false;dk.innerHTML=(alone?'':`<button type="button" class="b f" id="ins">📲 ${esc(t('instb'))}</button>`)+`<a class="b" href="../${tok&&!keyM?'#room='+esc(addr):''}">🌐 ${esc(t('web'))}</a>`;
  const M=$('m');if(state!=='ok'){M.innerHTML=`<section role="status">${esc(t(state))}</section>`+(state==='load'?'':appBox());return}
  if(keyM){const c=care()||main();M.innerHTML=`<section>${c?`<p style="margin:0 0 14px">${esc(t('key2'))}</p>`+person(c,'',t('main')):esc(t('none'))}</section>`;return}
