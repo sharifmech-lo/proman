@@ -728,6 +728,7 @@ const Store={mode:'loading',fb:null,uid:null,
       if(em.endsWith('@'+PDOM))lsSet('proman_pw','1');
       this.attach();
       // anything saved on this phone while Firebase could not be reached goes online now
+      try{for(const k of Object.keys(localStorage).filter(k=>k.startsWith('proman_ph_'))){const img=lsGet(k);if(img)F.setDoc(this.ref('photos',k.slice(10)),{img}).then(()=>lsSet(k,null),e=>console.log(e))}}catch(e){}
       if(localData){for(const p of Object.values(localData.props))this.saveProp(p);for(const r of Object.values(localData.rooms))this.saveRoom(r);for(const b of Object.values(localData.bookings))this.saveBook(b);try{localStorage.removeItem(LK)}catch(e){}}
     }catch(e){clearTimeout(timer);console.log(e);this.local()}
   },
