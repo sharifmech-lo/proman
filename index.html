@@ -699,7 +699,11 @@ const discList=()=>`<ol class="disc">${DISC.map(([a,b])=>`<li>${esc(T(a,b))}</li
 function openDisc(){openSheet(`<div class="sh"><div><h2>${T('ഡിസ്ക്ലെയിമറും നിബന്ധനകളും','Disclaimer and terms')}</h2></div>${X()}</div>${discList()}<p class="mut" style="font-size:14px">${T('സംശയങ്ങൾക്ക്: ','Questions: ')}<a href="https://wa.me/91${SUPPORT_WA}" target="_blank" rel="noopener">WhatsApp ${SUPPORT_WA}</a></p>`,{kind:'disc'})}
 const Store={mode:'loading',fb:null,uid:null,
   modeText(){return this.mode==='db'?T('✓ ഓൺലൈനിൽ സേവ് ആകുന്നു (ഈ ഫോണിന്റെ അക്കൗണ്ട്)','✓ Saved online (this phone’s account)')
-    :this.mode==='local'?T('⚠ ഇന്റർനെറ്റ് ഇല്ല – ഈ ഫോണിൽ മാത്രം സേവ് ആകുന്നു','⚠ No internet – saved on this phone only'):T('ലോഡ് ചെയ്യുന്നു…','Loading…')},
+    :this.mode==='local'?this.offText():T('ലോഡ് ചെയ്യുന്നു…','Loading…')},
+  /* why it is not online, in true words (owner, 31 Dec 2026, 5:16 am: it said "no internet" also when only the online store could not be reached) */
+  offText(){return navigator.onLine===false?T('⚠ ഈ ഫോണിൽ ഇപ്പോൾ ഇന്റർനെറ്റ് കിട്ടുന്നില്ല. ചേർക്കുന്നത് ഈ ഫോണിൽ സൂക്ഷിക്കും; ഇന്റർനെറ്റ് വരുമ്പോൾ തനിയെ ഓൺലൈനിൽ കയറും.','⚠ This phone has no internet now. What you add is kept on this phone and goes online by itself when the internet is back.')
+    :T('⚠ ProMan ഓൺലൈനുമായി കണക്ട് ആയില്ല (ഇന്റർനെറ്റ് പതുക്കെയാകാം). ചേർക്കുന്നത് ഈ ഫോണിൽ സൂക്ഷിക്കും; കണക്ട് ആയാൽ തനിയെ ഓൺലൈനിൽ കയറും.','⚠ Could not connect to ProMan online (the internet may be slow). What you add is kept on this phone and goes online by itself once it connects.')},
+  retryBtn(){return `<button type="button" class="chip" data-act="netretry" style="margin-top:6px;background:#fff;color:#14532d">↻ ${T('വീണ്ടും ശ്രമിക്കുക','Try again')}</button>`},
   local(){if(this.mode==='db')return;this.mode='local';try{const d=JSON.parse(localStorage.getItem(LK)||'{}');S.rooms=d.rooms||{};S.props=d.props||{};S.bookings=d.bookings||{};if(d.settings)S.settings=d.settings}catch(e){}
     S.ready=true;render()},
   persistLocal(){try{localStorage.setItem(LK,JSON.stringify({rooms:S.rooms,props:S.props,bookings:S.bookings,settings:S.settings}))}catch(e){toast(T('സേവ് ചെയ്യാൻ സ്ഥലമില്ല','No space left to save'))}},
@@ -715,8 +719,8 @@ const Store={mode:'loading',fb:null,uid:null,
       // a phone that chose "without password" before (or was set up before passwords came) keeps its own account
       if(!auth.currentUser&&S.login&&lsGet('proman_pw')!=='1')await Au.signInAnonymously(auth);
       clearTimeout(timer);
-      const wasLocal=this.mode==='local';let localData=wasLocal?{rooms:{...S.rooms},props:{...S.props}}:null;
-      if(!localData)try{const d=JSON.parse(localStorage.getItem(LK)||'null');if(d&&(Object.keys(d.rooms||{}).length||Object.keys(d.props||{}).length))localData={rooms:d.rooms||{},props:d.props||{}}}catch(e){}
+      const wasLocal=this.mode==='local';let localData=wasLocal?{rooms:{...S.rooms},props:{...S.props},bookings:{...S.bookings}}:null;
+      if(!localData)try{const d=JSON.parse(localStorage.getItem(LK)||'null');if(d&&(Object.keys(d.rooms||{}).length||Object.keys(d.props||{}).length||Object.keys(d.bookings||{}).length))localData={rooms:d.rooms||{},props:d.props||{},bookings:d.bookings||{}}}catch(e){}
       this.fb={F,db,auth,Au};this.mode='db';
       if(!auth.currentUser){S.login=null;S.ready=true;render();return}   // new phone: the login screen
       const em=auth.currentUser.email||'';
@@ -724,7 +728,7 @@ const Store={mode:'loading',fb:null,uid:null,
       if(em.endsWith('@'+PDOM))lsSet('proman_pw','1');
       this.attach();
       // anything saved on this phone while Firebase could not be reached goes online now
-      if(localData){for(const p of Object.values(localData.props))this.saveProp(p);for(const r of Object.values(localData.rooms))this.saveRoom(r);try{localStorage.removeItem(LK)}catch(e){}}
+      if(localData){for(const p of Object.values(localData.props))this.saveProp(p);for(const r of Object.values(localData.rooms))this.saveRoom(r);for(const b of Object.values(localData.bookings))this.saveBook(b);try{localStorage.removeItem(LK)}catch(e){}}
     }catch(e){clearTimeout(timer);console.log(e);this.local()}
   },
   unsub:[],
@@ -860,7 +864,7 @@ function applyStatic(){
   $('#q').placeholder=T('റൂം, പേര്, ഫോൺ തിരയുക','Search room, name, phone');
   $('#q').setAttribute('aria-label',T('തിരയുക','Search'));
   $('#vimg').alt=T('ഐഡി ഫോട്ടോ','ID photo');
-  $('#mode').textContent=Store.modeText();
+  {const e=$('#mode');e.textContent=Store.modeText();if(Store.mode==='local')e.insertAdjacentHTML('beforeend','<br>'+Store.retryBtn())}
 }
 
 /* ---------- rent & dues ---------- */
@@ -1116,7 +1120,7 @@ function draw(){
     const lm=S.lmode||'in',cloud=Store.mode==='db',tab=(k,l)=>`<button type="button" class="chip" data-lmode="${k}" aria-pressed="${lm===k}">${l}</button>`;
     const lq=(S.qr&&!/^~keyb?$/.test(S.qr.no)?S.qr:null)||(()=>{const l=lsGet('proman_rlast')||'';return l?{addr:l,no:(()=>{try{return decodeURIComponent(l.split('/').slice(2).join('/'))}catch(e){return ''}})()}:null})();
     m.innerHTML=(lq?`<div class="lbox" style="margin-bottom:12px"><b>${lq.no?T('റൂം ','Room ')+esc(lq.no):T('നിങ്ങളുടെ ബിൽഡിംഗ്','Your building')}</b><p class="hint">${T('വാടകക്കാരനോ അതിഥിയോ ആണെങ്കിൽ നിങ്ങളുടെ മൊബൈൽ നമ്പറും പാസ്‌വേഡും വെച്ച് ലോഗിൻ ചെയ്യുക. ആദ്യമായാണെങ്കിൽ “പുതിയ അക്കൗണ്ട്”.','Tenant or guest: log in with your mobile number and password. First time: “New account”.')}</p><a class="wa" style="display:inline-block" href="${esc(qrBack(lq))}">📞 ${T('ആരെ വിളിക്കണം / പ്രശ്നം അറിയിക്കുക','Who to call / report a problem')}</a></div>`:'')+`<form id="lf" class="lbox" data-mode="${cloud?lm:'local'}"><h2>${lm==='new'&&cloud?T('പുതിയ അക്കൗണ്ട്','New account'):T('ലോഗിൻ','Log in')}</h2>
-      ${cloud?`<div class="chips" style="margin:10px 0 4px">${tab('in',T('ലോഗിൻ','Log in'))}${tab('new',T('പുതിയ അക്കൗണ്ട്','New account'))}</div>`:`<p class="hint">${T('ഇന്റർനെറ്റ് ഇല്ല – ഈ ഫോണിൽ മാത്രം.','No internet – this phone only.')}</p>`}
+      ${cloud?`<div class="chips" style="margin:10px 0 4px">${tab('in',T('ലോഗിൻ','Log in'))}${tab('new',T('പുതിയ അക്കൗണ്ട്','New account'))}</div>`:`<p class="hint">${Store.offText()}</p><p class="hint">${T('അക്കൗണ്ട് ഉണ്ടെങ്കിൽ കണക്ട് ആയ ശേഷം മാത്രം ലോഗിൻ ചെയ്യുക.','If you have an account, log in only after it connects.')}</p>${Store.retryBtn()}`}
       ${lm==='new'||!cloud?fld('l-name',T('പേര്','Name'),'','text','required autocomplete="name"'):''}
       ${fld('l-phone',T('മൊബൈൽ നമ്പർ','Mobile number'),'','tel','required inputmode="tel" autocomplete="username"')}
       ${cloud?fld('l-pw',T('പാസ്‌വേഡ്','Password'),'','password',`required minlength="6" autocomplete="${lm==='new'?'new-password':'current-password'}"`):''}
@@ -3208,6 +3212,7 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('[data-close]')){closeSheet();return}
   const a=e.target.closest('[data-act]');if(!a)return;
   const act=a.dataset.act,id=a.dataset.id;
+  if(act==='netretry'){location.reload();return}
   if(act==='add')openForm(null);
   else if(act==='prop')openProp(id||S.cur);
   else if(act==='newp'){const k=S.sec,pt={resort:'resort',hotel:'hotel',homestay:'homestay',house:'house',pg:'pg',hall:'hall',cowork:'cowork',space:'space',bld:S.bsub&&S.bsub!=='all'?S.bsub:'res'}[k];openProp(null,pt?{'s-ptype':pt}:null)}
@@ -3962,6 +3967,8 @@ async function openBqr(pid,rid){const P=allProps()[pid],R_=rid&&S.rooms[rid];if(
 async function bqrShare(pid,rid){const P=allProps()[pid],R_=S.rooms[rid],c=document.querySelector('#sheet canvas[data-bqr]');if(!P||!c)return;const b=await new Promise(k=>c.toBlob(k,'image/png')),f=new File([b],(R_?qrNo(P,R_).replace(/[^\p{L}\p{M}\p{N} ._-]/gu,' ')+' QR':'Building QR')+'.png',{type:'image/png'});try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],text:(P.qn||P.name||'')+(R_?' · '+qrNo(P,R_):'')+'\n'+rqUrl(P,R_)});return}}catch(e){if(e.name==='AbortError')return}const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=f.name;l.click()}
 const qrTools=P=>`<section class="box qrbox" style="margin:0 0 14px;width:100%"><h3>🔳 ${T('QR: റൂം, താക്കോൽ, ബിൽഡിംഗ്','QR: rooms, keys, building')}</h3>${P.qr&&rqNow(P)!=null?`<p class="hint">${T('ബിൽഡിംഗ് QR ഇപ്പോൾ കാണിക്കുന്നത്: ഒഴിവ് ','The building QR now shows: vacant ')}<b>${rqNow(P)}</b></p>`:''}<div class="acts">${rqRooms(P).length?`<button class="pri" data-act="rq" data-id="all" style="flex:1 1 100%">🖨 ${T('എല്ലാ QR-ഉം പ്രിന്റ് ചെയ്യുക: ബിൽഡിംഗ്, റൂമുകൾ, താക്കോൽ','Print every QR: building, rooms, keys')}</button>`:''}<button data-act="rq">🚪 ${T('റൂം സ്റ്റിക്കർ','Room stickers')}</button><button data-act="rq" data-id="key">🔑 ${T('കീ ടാഗ്','Key tags')}</button><button data-act="rq" data-id="bld">🏢 ${T('ബിൽഡിംഗ് QR','Building QR')}</button><button data-act="helps">📞 ${T('ആരെ വിളിക്കണം, വാടക ആർക്ക്','Who to call, rent to whom')}</button><button data-act="rjobs">🔧 ${T('റൂം മെസ്സേജുകൾ','Room messages')}</button>${!isStay(P)&&canRoom(P)?`<button data-act="wag" data-id="${esc(P.id)}">👥 ${T('WhatsApp ഗ്രൂപ്പ്','WhatsApp group')}</button>`:''}</div></section>`;
 function render(){draw();bqrDraw();restore();navStep();drawNav();if(window.pmInst)pmInst();if(S.ready&&Object.values(S.rooms).length)lsSet('proman_team','1');rjStart();rqDaily();erpDaily();tenMonth();if(S.ready)setTimeout(()=>{colLoad();flAll();acClean()},3000);if(S.qr)setTimeout(goQr)}
+// the internet is back: connect again, unless something is open or being typed
+addEventListener('online',()=>setTimeout(()=>{const a=document.activeElement;if(Store.mode==='local'&&!S.ui&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))location.reload()},1500));
 function start(d){if(d?.ui)pendingRestore=d;try{render()}catch(e){console.log(e)}Store.init()}
 start({});
 }
